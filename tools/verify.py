@@ -26,15 +26,16 @@ def strip_allowed(text):
     return text
 
 
-REQUIRED = ["상품 안내", "석·박사 학위복", "학교 점퍼", "과잠", "굿즈 각인", "행사 선물세트",
-            "현장 카드", "거래명세서", "전자세금계산서", "사업자등록증", "통장사본",
+REQUIRED = ["정산", "유니머니", "학과 코드", "상품 안내", "석·박사 학위복", "학교 점퍼", "과잠", "굿즈 각인", "행사 선물세트",
+            "현장 카드", "행정 서류 5종", "거래명세서", "전자세금계산서", "사업자등록증", "통장사본",
             "유학생", "시안", "샘플", "받는 분"]
 
 # 폐기해야 할 이전 배색·장식
 RETIRED_HEX = ["#c49b4b", "#c6a15b", "#dfc48c", "#8e6f34", "#0f1f38", "#0c2337", "#123049", "#fcfaf5",
                "#0e8577", "#0a6a5f", "#0d7a6e", "#14b8a6", "#0fb5a3"]
 RETIRED_CLASSES = ["core__no", "core__ico", "reel__badge", "reel__film", "reel__play",
-                   "reel__scene", "mmedia__play", "item__ico", "umbal__badge", "pay__ico"]
+                   "reel__scene", "mmedia__play", "item__ico", "umbal__badge", "pay__ico",
+                   "idx__row", "idx__head", "core__card", "core__title", "core__list", "core__desc"]
 
 
 def report(name, value):
@@ -137,20 +138,20 @@ def run(pw):
     # 카탈로그형 구조: 히어로 요약표 / 4대 영역 인덱스
     report("hero_facts_rows", page.evaluate("() => document.querySelectorAll('.facts tbody tr').length"))
     report("hero_facts_text", page.inner_text(".facts").replace("\n", " | ")[:160])
-    report("core_rows", page.evaluate("() => document.querySelectorAll('.core__card').length"))
-    report("core_titles", page.evaluate("() => Array.from(document.querySelectorAll('.core__title')).map(e => e.innerText)"))
-    report("core_row_boxes", page.evaluate("""() => Array.from(document.querySelectorAll('.core__card')).map(el => {
-        const s = getComputedStyle(el);
-        return [s.borderTopWidth, s.boxShadow, s.borderRadius]; })"""))
+    report("services_removed", page.evaluate("() => document.getElementById('services') === null"))
+    report("section_order", page.evaluate("() => Array.from(document.querySelectorAll('main > section')).map(s => s.id)"))
+    report("settlement_second", page.evaluate("() => document.querySelectorAll('main > section')[1].id === 'unimoney'"))
+    report("nav_labels", page.evaluate("() => Array.from(document.querySelectorAll('.nav a')).map(a => a.innerText.trim())"))
+    report("nav_targets", page.evaluate("() => Array.from(document.querySelectorAll('.nav a')).map(a => a.getAttribute('href'))"))
     report("btn_radius", page.evaluate("() => getComputedStyle(document.querySelector('.btn')).borderRadius"))
     report("card_radius", page.evaluate("""() => ['.item','.step','.reel__media','.umpanel','.form','.hero__aside']
         .map(s => s + ':' + getComputedStyle(document.querySelector(s)).borderRadius)"""))
-    report("head_fonts", page.evaluate("""() => ['.hero__title','.h2','.reel__h','.step h3','.facts td','.core__title']
+    report("head_fonts", page.evaluate("""() => ['.hero__title','.h2','.reel__h','.step h3','.facts td','.item__name']
         .map(function(s){ var f=getComputedStyle(document.querySelector(s)).fontFamily;
                           return s + ':' + (f.split(',')[0]); })"""))
     report("surfaces", page.evaluate("""() => ({ body: getComputedStyle(document.body).backgroundColor,
         hero: getComputedStyle(document.querySelector('.hero')).backgroundImage.slice(0,60),
-        services: getComputedStyle(document.getElementById('services')).backgroundColor,
+        items: getComputedStyle(document.getElementById('items')).backgroundColor,
         unimoney: getComputedStyle(document.getElementById('unimoney')).backgroundColor,
         footer: getComputedStyle(document.querySelector('.footer')).backgroundColor,
         primaryBtn: getComputedStyle(document.querySelector('.btn--primary')).backgroundColor,
@@ -167,6 +168,10 @@ def run(pw):
                    r.querySelectorAll('.reel__detail .rd__list--react li').length])"""))
     report("showcase_frame_ratio", page.evaluate("""() => { const r = document.querySelector('.reel__media').getBoundingClientRect();
         return Math.round(r.width / r.height * 100) / 100; }"""))
+    report("showcase_flags", page.evaluate("() => Array.from(document.querySelectorAll('.reel__flag')).map(e => e.innerText)"))
+    report("showcase_calls", page.evaluate("() => Array.from(document.querySelectorAll('.reel__call')).map(a => a.innerText.trim() + ' ' + a.getAttribute('href'))"))
+    report("gift_label", page.inner_text(".reel__open--live"))
+    report("gift_label_no_muted", "무음" not in page.inner_text(".reel__open--live"))
 
     # 04 실제 제작 사례 영상: 카드에서 바로 재생
     page.wait_for_function("""() => { const v = document.querySelector('.reel__video');
@@ -182,7 +187,10 @@ def run(pw):
 
     report("items_count", page.evaluate("() => document.querySelectorAll('.item').length"))
     report("item_names", page.evaluate("() => Array.from(document.querySelectorAll('.item__name')).map(e => e.innerText)"))
-    report("item_grid_cols", page.evaluate("() => getComputedStyle(document.querySelector('.ledger')).gridTemplateColumns"))
+    report("ledger_cats", page.evaluate("() => Array.from(document.querySelectorAll('.ledger__cat span')).map(e => e.innerText)"))
+    report("ledger_rows", page.evaluate("() => document.querySelectorAll('.ledger__row').length"))
+    report("ledger_row_cost", page.evaluate("() => Math.round(document.querySelector('.ledger').getBoundingClientRect().height)"))
+    report("ledger_row_cols", page.evaluate("() => getComputedStyle(document.querySelector('.ledger__row')).gridTemplateColumns"))
     report("moq_text", page.inner_text(".moq h3"))
 
     # 진행 절차 · 결제 · 서류
@@ -191,6 +199,8 @@ def run(pw):
     report("step_cols", page.evaluate("() => getComputedStyle(document.querySelector('.steps')).gridTemplateColumns"))
     report("pay_docs", page.evaluate("() => Array.from(document.querySelectorAll('.pay__doclist li')).map(e => e.innerText.replace('\\n',' '))"))
     report("pay_heading", page.inner_text(".pay__main h3"))
+    report("pay_in_settlement", page.evaluate("() => !!document.querySelector('#unimoney .pay')"))
+    report("pay_docs_in_settlement", page.evaluate("() => document.querySelectorAll('#unimoney .pay__doclist li').length"))
 
     # 유니머니 조회
     report("um_steps", page.evaluate("() => document.querySelectorAll('.umstep').length"))
@@ -258,6 +268,46 @@ def run(pw):
           .filter(el => !el.getAttribute('placeholder')).map(el => el.getAttribute('data-i18n-ph'));
         document.querySelector('.lang__btn[data-lang=\"ko\"]').click();
         return bad; }"""))
+
+    # KO/EN 버튼: 터치 영역과 실제 클릭 수신(다른 요소에 가려지지 않는지)
+    report("lang_boxes", page.evaluate("""() => Array.from(document.querySelectorAll('.lang__btn')).map(b => {
+        const r = b.getBoundingClientRect();
+        return [b.innerText.trim(), Math.round(r.width), Math.round(r.height)]; })"""))
+    report("lang_hit_test", page.evaluate("""() => Array.from(document.querySelectorAll('.lang__btn')).map(b => {
+        const r = b.getBoundingClientRect();
+        const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return [b.innerText.trim(), el === b || b.contains(el)]; })"""))
+
+    # 정산 바로가기 pill: KO/EN 옆에서 항상 보이고 #unimoney 로 이동
+    report("settle_pill", page.evaluate("""() => { const a = document.querySelector('.settle-pill');
+        if (!a) return null; const r = a.getBoundingClientRect(); const lang = document.querySelector('.lang').getBoundingClientRect();
+        return { text: a.innerText.trim(), href: a.getAttribute('href'),
+                 box: [Math.round(r.width), Math.round(r.height)], visible: r.width > 0 && r.height > 0,
+                 gap_to_lang: Math.round(lang.left - r.right) }; }"""))
+
+    # EN 전환: 페이지 전체(정산·상품·절차·문의)가 영문으로 바뀌는지
+    page.click('.lang__btn[data-lang="en"]')
+    page.wait_for_timeout(400)
+    report("en_page_sections", page.evaluate("""() => ({
+        settlement: document.querySelector('#unimoney .h2').innerText.replace(/\\n/g, ' / '),
+        umPanel: document.querySelector('.umpanel__head h3').innerText,
+        pay: document.querySelector('.pay__main h3').innerText,
+        showcase: Array.from(document.querySelectorAll('.reel__h')).map(e => e.innerText),
+        itemsTitle: document.querySelector('#items .h3').innerText,
+        process: Array.from(document.querySelectorAll('.step h3')).map(e => e.innerText),
+        contact: document.querySelector('#contact .h2').innerText.replace(/\\n/g, ' / '),
+        submit: document.querySelector('#submitBtn').innerText.trim(),
+        nav: Array.from(document.querySelectorAll('.nav a')).map(a => a.innerText.trim())
+      })"""))
+    report("en_hangul_left", page.evaluate("() => (document.body.innerText.match(/[\\uAC00-\\uD7A3]/g) || []).length"))
+    report("en_hangul_outside_footer", page.evaluate("""() => { const f = document.querySelector('.footer').innerText;
+        const rest = document.body.innerText.replace(f, '');
+        return (rest.match(/[\\uAC00-\\uD7A3]/g) || []).length; }"""))
+    report("en_settle_pill", page.inner_text(".settle-pill"))
+    report("en_hangul_sample", page.evaluate("() => (document.body.innerText.match(/[^\\n]*[\\uAC00-\\uD7A3][^\\n]*/g) || []).slice(0, 8)"))
+    page.click('.lang__btn[data-lang="ko"]')
+    page.wait_for_timeout(300)
+    report("ko_back", page.evaluate("() => document.querySelector('#unimoney .h2').innerText.replace(/\\n/g, ' / ')"))
 
     # EN view
     page.click('.lang__btn[data-lang="en"]')
@@ -384,8 +434,8 @@ def run(pw):
     page.screenshot(path=OUT + "/verify-desktop.png")
     page.screenshot(path=OUT + "/verify-desktop-full.png", full_page=True)
 
-    for sel, name in [("#services", "services"), ("#items", "items"), ("#process", "process"),
-                      ("#unimoney", "unimoney"), ("#contact", "contact")]:
+    for sel, name in [("#unimoney", "settlement"), ("#items", "items"), ("#process", "process"),
+                      ("#contact", "contact")]:
         page.evaluate("(s) => document.querySelector(s).scrollIntoView({block: 'start', behavior: 'instant'})", sel)
         page.wait_for_timeout(500)
         page.evaluate("() => window.scrollBy({top: -80, behavior: 'instant'})")
@@ -418,7 +468,7 @@ def run(pw):
     report("mobile_widths", mp.evaluate("() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]"))
     report("mobile_images_broken", mp.evaluate("""() => Array.from(document.images)
         .filter(i => !i.complete || i.naturalWidth === 0).map(i => (i.currentSrc||i.src).split('/').pop())"""))
-    report("mobile_ledger_cols", mp.evaluate("() => getComputedStyle(document.querySelector('.ledger')).gridTemplateColumns"))
+    report("mobile_ledger_cols", mp.evaluate("() => getComputedStyle(document.querySelector('.ledger__row')).gridTemplateColumns"))
 
     mp.evaluate("() => window.scrollTo(0,0)")
     mp.wait_for_timeout(200)
@@ -448,6 +498,29 @@ def run(pw):
     mp.click(".modal__x")
     mp.wait_for_timeout(300)
     report("mobile_modal_closed", mp.evaluate("() => document.getElementById('reelModal').hidden"))
+    mp.evaluate("() => window.scrollTo(0,0)")
+    mp.wait_for_timeout(200)
+    report("mobile_lang_boxes", mp.evaluate("""() => Array.from(document.querySelectorAll('.lang__btn')).map(b => {
+        const r = b.getBoundingClientRect();
+        return [b.innerText.trim(), Math.round(r.width), Math.round(r.height)]; })"""))
+    report("mobile_lang_hit_test", mp.evaluate("""() => Array.from(document.querySelectorAll('.lang__btn')).map(b => {
+        const r = b.getBoundingClientRect();
+        const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return [b.innerText.trim(), el === b || b.contains(el)]; })"""))
+    report("mobile_settle_pill", mp.evaluate("""() => { const a = document.querySelector('.settle-pill');
+        const r = a.getBoundingClientRect(); const h = document.querySelector('.header__in').getBoundingClientRect();
+        const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { text: a.innerText.trim(), box: [Math.round(r.width), Math.round(r.height)],
+                 header_h: Math.round(h.height), tappable: el === a || a.contains(el) }; }"""))
+    mp.evaluate("() => window.scrollTo(0,0)")
+    mp.wait_for_timeout(200)
+    mp.tap('.lang__btn[data-lang="en"]')
+    mp.wait_for_timeout(400)
+    report("mobile_en_title", mp.evaluate("() => document.querySelector('#unimoney .h2').innerText.replace(/\\n/g, ' / ')"))
+    report("mobile_en_hangul", mp.evaluate("() => (document.body.innerText.match(/[\\uAC00-\\uD7A3]/g) || []).length"))
+    report("mobile_en_settle_pill", mp.inner_text(".settle-pill"))
+    mp.tap('.lang__btn[data-lang="ko"]')
+    mp.wait_for_timeout(300)
     mp.evaluate("() => window.scrollTo(0,0)")
     mp.wait_for_timeout(200)
     mp.click("#burger")
