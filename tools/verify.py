@@ -13,9 +13,9 @@ OUT = ROOT
 
 FORBIDDEN = ["부산대", "산지니", "PNU", "후원의 집", "윙바디", "스타렉스", "봉고",
              "제습", "QR 대여", "학위수여식", "졸업식", "소개 영상"]
-REQUIRED = ["석·박사 학위복", "학교 점퍼", "과잠", "굿즈 각인", "행사 선물세트",
+REQUIRED = ["상품 안내", "석·박사 학위복", "학교 점퍼", "과잠", "굿즈 각인", "행사 선물세트",
             "현장 카드", "거래명세서", "전자세금계산서", "사업자등록증", "통장사본",
-            "유학생", "시안", "샘플"]
+            "유학생", "시안", "샘플", "받는 분"]
 
 
 def report(name, value):
@@ -78,6 +78,16 @@ def run(pw):
     report("core_titles", page.evaluate("() => Array.from(document.querySelectorAll('.core__title')).map(e => e.innerText.replace(/\\n/g, ' '))"))
     report("steps", page.evaluate("() => document.querySelectorAll('.step').length"))
     report("pay_docs", page.evaluate("() => Array.from(document.querySelectorAll('.pay__docs li')).map(e => e.innerText)"))
+
+    # 상품 안내 · 영상 쇼케이스
+    report("showcase_cards", page.evaluate("() => document.querySelectorAll('.reel').length"))
+    report("showcase_titles", page.evaluate("() => Array.from(document.querySelectorAll('.reel__h')).map(e => e.innerText)"))
+    report("showcase_ready", page.evaluate("() => Array.from(new Set(Array.from(document.querySelectorAll('.reel__capS')).map(e => e.innerText)))"))
+    report("showcase_section_title", page.inner_text("#items .h2").replace("\n", " / "))
+    report("showcase_order", page.evaluate("""() => Array.from(document.querySelectorAll('main section[id], main .core[id]'))
+        .map(s => s.id)"""))
+    report("showcase_pt_counts", page.evaluate("""() => Array.from(document.querySelectorAll('.reel'))
+        .map(r => [r.querySelector('.reel__pts').children.length, r.querySelectorAll('.reel__detail .rd__list--react li').length])"""))
     report("items_count", page.evaluate("() => document.querySelectorAll('.item').length"))
     report("item_names", page.evaluate("() => Array.from(document.querySelectorAll('.item__name')).map(e => e.innerText)"))
 
@@ -209,6 +219,34 @@ def run(pw):
     report("status_on_success", page.inner_text("#formStatus").strip()[:60])
     report("form_reset_after_success", page.input_value("#f-org") == "")
 
+    # 영상 카드 → 미리보기 모달 → 문의 폼 연결
+    page.evaluate("() => document.getElementById('showcase').scrollIntoView()")
+    page.wait_for_timeout(400)
+    page.locator("#showcase").screenshot(path=OUT + "/verify-showcase.png")
+    page.click(".reel:nth-child(3) .reel__media")
+    page.wait_for_timeout(450)
+    report("modal_open", page.evaluate("() => !document.getElementById('reelModal').hidden"))
+    report("modal_title", page.inner_text("#reelTitle"))
+    report("modal_tag", page.inner_text("#reelTag"))
+    report("modal_labels", page.evaluate("() => Array.from(document.querySelectorAll('#reelDetail .rd__h')).map(e => e.innerText)"))
+    report("modal_compose_items", page.evaluate("() => document.querySelectorAll('#reelDetail .rd__list:not(.rd__list--react) li').length"))
+    report("modal_react_points", page.evaluate("() => document.querySelectorAll('#reelDetail .rd__list--react li').length"))
+    report("modal_note", page.inner_text("#reelDetail .rd__note")[:52])
+    report("modal_scroll_locked", page.evaluate("() => document.body.classList.contains('is-locked')"))
+    page.screenshot(path=OUT + "/verify-showcase-modal.png")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(350)
+    report("modal_closed_esc", page.evaluate("() => document.getElementById('reelModal').hidden"))
+    report("modal_scroll_unlocked", page.evaluate("() => !document.body.classList.contains('is-locked')"))
+
+    page.click(".reel:nth-child(2) .reel__media")
+    page.wait_for_timeout(400)
+    page.click("#reelAsk")
+    page.wait_for_timeout(900)
+    report("modal_ask_closed", page.evaluate("() => document.getElementById('reelModal').hidden"))
+    report("modal_ask_items", page.input_value("#f-items"))
+    report("modal_ask_kind", page.evaluate("() => document.querySelector('input[name=\"kind\"]:checked').value"))
+
     # reload so the captures show the page as a first-time visitor sees it
     page.reload(wait_until="load")
     page.wait_for_timeout(500)
@@ -218,12 +256,12 @@ def run(pw):
     page.screenshot(path=OUT + "/verify-desktop.png")
     page.screenshot(path=OUT + "/verify-desktop-full.png", full_page=True)
 
-    for sel, name in [("#services", "services"), ("#process", "process"), ("#unimoney", "unimoney"),
-                      ("#items", "items"), ("#contact", "contact")]:
-        page.evaluate("(s) => document.querySelector(s).scrollIntoView()", sel)
-        page.wait_for_timeout(400)
-        page.evaluate("() => window.scrollBy(0, -90)")
-        page.wait_for_timeout(250)
+    for sel, name in [("#services", "services"), ("#items", "items"), ("#process", "process"),
+                      ("#unimoney", "unimoney"), ("#contact", "contact")]:
+        page.evaluate("(s) => document.querySelector(s).scrollIntoView({block: 'start', behavior: 'instant'})", sel)
+        page.wait_for_timeout(500)
+        page.evaluate("() => window.scrollBy({top: -90, behavior: 'instant'})")
+        page.wait_for_timeout(300)
         page.screenshot(path=OUT + f"/verify-sec-{name}.png")
 
     report("desktop_console_errors", errors)
@@ -259,6 +297,20 @@ def run(pw):
     mp.screenshot(path=OUT + "/verify-mobile.png")
     mp.screenshot(path=OUT + "/verify-mobile-full.png", full_page=True)
 
+    mp.evaluate("() => document.getElementById('showcase').scrollIntoView()")
+    mp.wait_for_timeout(350)
+    mp.locator("#showcase").screenshot(path=OUT + "/verify-showcase-mobile.png")
+    mp.click(".reel:nth-child(1) .reel__media")
+    mp.wait_for_timeout(450)
+    report("mobile_modal_open", mp.evaluate("() => !document.getElementById('reelModal').hidden"))
+    report("mobile_modal_size", mp.evaluate("""() => { const p = document.querySelector('.modal__panel').getBoundingClientRect();
+        return [Math.round(p.width), Math.round(p.height)]; }"""))
+    mp.screenshot(path=OUT + "/verify-showcase-modal-mobile.png")
+    mp.click(".modal__x")
+    mp.wait_for_timeout(300)
+    report("mobile_modal_closed", mp.evaluate("() => document.getElementById('reelModal').hidden"))
+    mp.evaluate("() => window.scrollTo(0,0)")
+    mp.wait_for_timeout(200)
     mp.click("#burger")
     mp.wait_for_timeout(400)
     mp.screenshot(path=OUT + "/verify-mobile-menu.png")

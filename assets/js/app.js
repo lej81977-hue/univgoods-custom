@@ -14,14 +14,14 @@
       "nav.services": "사업 안내",
       "nav.process": "진행 절차",
       "nav.money": "유니머니",
-      "nav.items": "취급 품목",
+      "nav.items": "상품 안내",
       "nav.contact": "상담 · 문의",
 
       "hero.kicker": "FOR UNIVERSITY DEPARTMENTS & EVENT STAFF",
       "hero.title": "학위복 · 과잠 · 굿즈 각인<br>행사 선물세트까지 <em>한 번에</em>",
       "hero.lead": "유니브굿즈는 대학 학과·단과대·행사 담당 선생님을 위한 제작 파트너입니다. <strong>석·박사 학위복 제작·대여</strong>부터 <strong>과잠 · 굿즈 각인 · 행사 선물세트</strong>까지 시안부터 납품·정산까지 한 번에 진행합니다. 외국인 유학생을 위한 소량 굿즈도 함께 준비합니다.",
       "hero.cta1": "상담 · 견적 요청",
-      "hero.cta2": "취급 품목 보기",
+      "hero.cta2": "상품 안내 보기",
       "hero.chip1": "로고 파일만 주시면 시안까지",
       "hero.chip2": "샘플 확인 후 제작",
       "hero.chip3": "납품 시 현장 카드 결제",
@@ -45,7 +45,7 @@
       "core3.l1": "레이저 각인 · 인쇄 커스텀",
       "core3.l2": "유학생 웰컴키트 · 기념품",
       "core3.l3": "소량 제작 · KO/EN 안내",
-      "core3.cta": "품목 보기",
+      "core3.cta": "상품 안내 보기",
 
       "core4.t": "행사 선물세트<br>주문제작",
       "core4.d": "학회·세미나·내빈·동문 행사의 답례 선물세트를 구성합니다. 품목 선정부터 포장, 수량 정리, 납품까지 한 번에 준비합니다.",
@@ -100,8 +100,64 @@
       "um.none": "등록되지 않은 학과 코드입니다. 체험용 예시 코드는 DEMO-A101, DEMO-B202입니다. 실제 운영 시 학과별 전용 코드가 발급됩니다.",
       "um.err": "학과 코드를 입력해 주세요.",
 
+      "show.kicker": "PRODUCT GUIDE · VIDEO SHOWCASE",
+      "show.title": "상품 안내<br><em>영상으로 먼저</em> 보세요",
+      "show.lead": "긴 상세 페이지 대신, 주력 상품 네 가지를 짧은 영상 카드로 먼저 보여 드립니다. 어떤 구성으로 나가고, 받는 분이 어디를 먼저 보는지 카드에서 한 번에 확인하실 수 있습니다. 실제 납품·착용 촬영본은 준비되는 대로 같은 자리에서 재생됩니다.",
+      "show.note": "카드를 누르면 상품 구성과 ‘받는 분 반응 포인트’가 열립니다.",
+
+      "reel.badge": "PREVIEW",
+      "reel.pending": "촬영본 준비 중",
+      "reel.ask": "이 상품 문의",
+      "reel.close": "미리보기 닫기",
+      "reel.open.gown": "석·박사 학위복 미리보기 열기",
+      "reel.open.jacket": "학교 점퍼(과잠) 미리보기 열기",
+      "reel.open.goods": "굿즈 각인 미리보기 열기",
+      "reel.open.gift": "행사 선물세트 미리보기 열기",
+
+      "rd.kicker": "VIDEO PREVIEW",
+      "rd.compose": "이렇게 구성됩니다",
+      "rd.react": "받는 분이 먼저 보는 것",
+      "rd.ask": "이 상품으로 문의하기",
+      "rd.note": "지금 보시는 화면은 구성 미리보기입니다. 실제 납품·착용 촬영본이 준비되는 대로 이 자리에서 바로 재생됩니다.",
+
+      "show.gown.t": "석·박사 학위복", "show.gown.tag": "제작 · 대여",
+      "show.gown.lead": "사진에 그대로 남는 옷. 학교 규정과 사이즈를 먼저 맞춥니다.",
+      "show.gown.c1": "학위복 · 학위모 · 후드 · 숄 세트 구성",
+      "show.gown.c2": "학교 규정 색상·기장에 맞춘 제작 또는 기간 대여",
+      "show.gown.c3": "키·체형을 받아 사이즈 배분, 개별 포장",
+      "show.gown.r1": "어깨선과 기장이 사진에서 먼저 보입니다. 원단과 기장을 학교 규정에 맞춰 확인합니다.",
+      "show.gown.r2": "당일 헐렁하거나 짧지 않게, 키·체형을 받아 사이즈를 나눕니다.",
+      "show.gown.r3": "대여로 드리는 경우 회수·세탁·정리 일정까지 함께 잡아 다음 행사에 차질이 없게 합니다.",
+
+      "show.jacket.t": "학교 점퍼(과잠)", "show.jacket.tag": "단체 제작",
+      "show.jacket.lead": "학생들이 매일 입는 옷. 핏과 자수 마감을 먼저 봅니다.",
+      "show.jacket.c1": "학과 · 단과대 · 동아리 단체 제작",
+      "show.jacket.c2": "로고 자수 · 패치, 등판·소매 배치 설계",
+      "show.jacket.c3": "사이즈 실측 → 인원별 배분 → 이름표 개별 포장",
+      "show.jacket.r1": "입었을 때의 핏과 무게 — 매일 입는 옷이라 원단과 안감을 먼저 확인합니다.",
+      "show.jacket.r2": "자수 마감과 색 — 로고가 뭉개지지 않도록 위치를 시안에서 맞춥니다.",
+      "show.jacket.r3": "사이즈가 안 맞아 남는 벌이 없도록, 실측을 받아 인원별로 나눕니다.",
+
+      "show.goods.t": "굿즈 각인 · 소량 굿즈", "show.goods.tag": "각인 · 소량",
+      "show.goods.lead": "받자마자 쓰는 물건. 손이 가는 품목부터 제안합니다.",
+      "show.goods.c1": "텀블러 · 볼펜 · 키링 레이저 각인",
+      "show.goods.c2": "에코백 · 스티커 · 자수 타올 · 다식접시 · 학위기 케이스",
+      "show.goods.c3": "유학생 웰컴키트, 한국어·English 안내문",
+      "show.goods.r1": "받자마자 바로 쓰는 물건인지 — 매일 손이 가는 품목부터 제안합니다.",
+      "show.goods.r2": "각인 위치와 마감 — 로고가 작아도 읽히도록 크기와 위치를 맞춥니다.",
+      "show.goods.r3": "유학생에게는 영문 이름과 안내문까지, 한국어·English로 함께 준비합니다.",
+
+      "show.gift.t": "행사 선물세트", "show.gift.tag": "주문제작",
+      "show.gift.lead": "포장을 여는 순간의 격식. 내빈 앞에서 부끄럽지 않게.",
+      "show.gift.c1": "학회 · 세미나 · 동문 행사 답례품 구성",
+      "show.gift.c2": "상자 · 완충 · 리본까지 포장 설계",
+      "show.gift.c3": "수량 · 명찰 · 좌석 순서까지 정리해 당일 배포",
+      "show.gift.r1": "포장을 여는 순간의 격식 — 상자와 완충, 리본까지 함께 준비합니다.",
+      "show.gift.r2": "무엇을 왜 넣었는지 설명되는 구성으로 짭니다.",
+      "show.gift.r3": "당일 배포가 엉키지 않게 수량·명찰·좌석 순서까지 맞춰 정리합니다.",
+
       "items.kicker": "PRODUCT LINE-UP",
-      "items.title": "취급 품목",
+      "items.title": "세부 품목",
       "items.note": "품목을 누르면 아래 상담 문의에 그대로 담깁니다.",
       "item.gown.n": "석·박사 학위복", "item.gown.d": "석사·박사 학위복과 학위모·후드. 학교 규정에 맞춘 맞춤 제작·대여",
       "item.jacket.n": "학교 점퍼(과잠)", "item.jacket.d": "학과·단과대 단체 제작. 로고 자수·패치, 사이즈 배분까지",
@@ -168,14 +224,14 @@
       "nav.services": "Services",
       "nav.process": "Process",
       "nav.money": "UniMoney",
-      "nav.items": "Products",
+      "nav.items": "Product Guide",
       "nav.contact": "Contact",
 
       "hero.kicker": "FOR UNIVERSITY DEPARTMENTS & EVENT STAFF",
       "hero.title": "One partner for gowns,<br>class jackets, engraved goods<br>and <em>event gift sets</em>",
       "hero.lead": "Univgoods is a production partner for university departments, colleges and event staff. From <strong>master's and doctoral gowns</strong> to <strong>class jackets, engraved goods and event gift sets</strong>, we run the whole job from design to delivery and settlement. Small-run orders and welcome kits for international students are welcome too.",
       "hero.cta1": "Request a quote",
-      "hero.cta2": "See the products",
+      "hero.cta2": "See the product guide",
       "hero.chip1": "Send a logo file, get a design",
       "hero.chip2": "Sample checked before production",
       "hero.chip3": "Card terminal payment on delivery",
@@ -199,7 +255,7 @@
       "core3.l1": "Laser engraving · printing",
       "core3.l2": "Welcome kits · favours",
       "core3.l3": "Small runs · KO/EN guidance",
-      "core3.cta": "See the products",
+      "core3.cta": "See the product guide",
 
       "core4.t": "Event gift sets<br>made to order",
       "core4.d": "Gift sets for conferences, seminars, VIP guests and alumni events. We handle item selection, packing, quantities and delivery in one go.",
@@ -254,8 +310,64 @@
       "um.none": "That department code is not registered. Demo codes are DEMO-A101 and DEMO-B202. Live departments each receive their own code.",
       "um.err": "Please enter a department code.",
 
+      "show.kicker": "PRODUCT GUIDE · VIDEO SHOWCASE",
+      "show.title": "The product guide,<br><em>on video first</em>",
+      "show.lead": "Instead of a long detail page, our four main products open as short video cards. See what goes into each one, and what the recipient notices first, in one place. Delivery and fitting footage will play right here as soon as it is ready.",
+      "show.note": "Tap a card to open its composition and what recipients notice first.",
+
+      "reel.badge": "PREVIEW",
+      "reel.pending": "Footage in production",
+      "reel.ask": "Ask about this",
+      "reel.close": "Close preview",
+      "reel.open.gown": "Open the gown preview",
+      "reel.open.jacket": "Open the class jacket preview",
+      "reel.open.goods": "Open the engraved goods preview",
+      "reel.open.gift": "Open the event gift set preview",
+
+      "rd.kicker": "VIDEO PREVIEW",
+      "rd.compose": "What goes in",
+      "rd.react": "What recipients notice first",
+      "rd.ask": "Enquire about this product",
+      "rd.note": "This screen is a composition preview. Delivery and fitting footage will play right here as soon as it is ready.",
+
+      "show.gown.t": "Master's / doctoral gown", "show.gown.tag": "Made or rented",
+      "show.gown.lead": "An outfit that stays in the photo. We fit regulations and sizing first.",
+      "show.gown.c1": "Gown, cap, hood and stole as one set",
+      "show.gown.c2": "Made or rented to your school's colours and length",
+      "show.gown.c3": "Sizes allocated from height and build, packed individually",
+      "show.gown.r1": "The shoulder line and length show first in a photo, so we confirm fabric and length against your school's rules.",
+      "show.gown.r2": "So nobody wears a gown that is loose or short on the day, we take heights and builds and split the sizes.",
+      "show.gown.r3": "For rentals we also book the return, cleaning and repacking, so the next ceremony is not held up.",
+
+      "show.jacket.t": "Class jacket", "show.jacket.tag": "Group order",
+      "show.jacket.lead": "Worn every day. Fit and embroidery finish come first.",
+      "show.jacket.c1": "Departments, colleges and clubs",
+      "show.jacket.c2": "Logo embroidery and patches, placed on the back and sleeve",
+      "show.jacket.c3": "Measured sizes → split per person → named individual packing",
+      "show.jacket.r1": "How it fits and how heavy it feels — worn daily, so we check fabric and lining first.",
+      "show.jacket.r2": "Embroidery finish and colour — position agreed in the design so the logo stays sharp.",
+      "show.jacket.r3": "So no one is left with the wrong size, we work from real measurements and split by person.",
+
+      "show.goods.t": "Engraved goods · small runs", "show.goods.tag": "Engraving · small run",
+      "show.goods.lead": "Something they use straight away. We start with the items hands reach for.",
+      "show.goods.c1": "Laser engraving on tumblers, pens and keyrings",
+      "show.goods.c2": "Tote bags, stickers, embroidered towels, ceramic dishes and diploma cases",
+      "show.goods.c3": "Welcome kits for international students, guidance in Korean and English",
+      "show.goods.r1": "Whether it is used the moment it is handed over — we start with the everyday items.",
+      "show.goods.r2": "Engraving position and finish — size and placement agreed so a small logo still reads.",
+      "show.goods.r3": "For international students we prepare English names and guidance in Korean and English.",
+
+      "show.gift.t": "Event gift set", "show.gift.tag": "Made to order",
+      "show.gift.lead": "The formality of opening the box. Nothing to be embarrassed about in front of guests.",
+      "show.gift.c1": "Thank-you sets for conferences, seminars and alumni events",
+      "show.gift.c2": "Box, padding and ribbon designed together",
+      "show.gift.c3": "Quantities, name cards and seating order organised for the day",
+      "show.gift.r1": "The moment the box opens — box, padding and ribbon prepared to look right in front of guests.",
+      "show.gift.r2": "A set that can be explained — items chosen for a reason, not just for price.",
+      "show.gift.r3": "Organised down to quantities, name cards and seating order so distribution does not stall.",
+
       "items.kicker": "PRODUCT LINE-UP",
-      "items.title": "What we make",
+      "items.title": "More items",
       "items.note": "Tap a product to add it to the enquiry below.",
       "item.gown.n": "Master's / doctoral gown", "item.gown.d": "Gowns, caps and hoods made or rented to your school's regulations",
       "item.jacket.n": "Class jacket", "item.jacket.d": "Group orders for departments and colleges, with embroidery, patches and sizes",
@@ -358,6 +470,7 @@
     try { localStorage.setItem("ug-lang", lang); } catch (e) {}
     syncMailto();
     if (lastUm) umRender(lastUm);
+    if (modal && !modal.hidden && activeReel) renderReel(activeReel);
   }
 
   /* ---------------------------------------------------------- header + nav */
@@ -531,20 +644,113 @@
 
   document.querySelectorAll(".item").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      if (!itemsField) return;
       var name = lang === "en" ? btn.getAttribute("data-item-en") : btn.getAttribute("data-item");
-      var kind = btn.getAttribute("data-kind");
-      var cur = itemsField.value.trim();
-      selectKind(kind);
-      if (cur && cur.indexOf(name) !== -1) {
-        goContact();
-        return;
-      }
-      itemsField.value = cur ? cur.replace(/,\s*$/, "") + ", " + name : name;
-      goContact();
-      window.setTimeout(function () { itemsField.focus({ preventScroll: true }); }, 620);
+      addItemToForm(name, btn.getAttribute("data-kind"), true);
+      window.setTimeout(function () { if (itemsField) itemsField.focus({ preventScroll: true }); }, 620);
     });
   });
+
+  /* ------------------------------------------------- showcase (video cards) */
+  function addItemToForm(name, kind, doScroll) {
+    if (!itemsField || !name) return;
+    var cur = itemsField.value.trim();
+    selectKind(kind);
+    if (!(cur && cur.indexOf(name) !== -1)) {
+      itemsField.value = cur ? cur.replace(/,\s*$/, "") + ", " + name : name;
+    }
+    syncMailto();
+    if (doScroll) goContact();
+  }
+
+  document.querySelectorAll(".reel__cta").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var name = lang === "en" ? btn.getAttribute("data-item-en") : btn.getAttribute("data-item");
+      addItemToForm(name, btn.getAttribute("data-kind"), true);
+    });
+  });
+
+  var modal = document.getElementById("reelModal");
+  var modalMedia = document.getElementById("reelMedia");
+  var modalTitle = document.getElementById("reelTitle");
+  var modalTag = document.getElementById("reelTag");
+  var modalDetail = document.getElementById("reelDetail");
+  var modalAsk = document.getElementById("reelAsk");
+  var activeReel = null;
+  var lastFocus = null;
+
+  function renderReel(card) {
+    if (!card || !modal) return;
+    var scene = card.querySelector(".reel__scene");
+    var title = card.querySelector(".reel__h");
+    var tag = card.querySelector(".reel__tag");
+    var detail = card.querySelector(".reel__detail");
+    var tTitle = title ? title.textContent : "";
+
+    modalMedia.innerHTML = '<div class="mmedia">' +
+      (scene ? scene.outerHTML : "") +
+      '<span class="mmedia__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7V5Z"/></svg></span>' +
+      '<span class="mmedia__cap"><b>' + esc(tTitle) + "</b><i>" + esc(t("reel.pending")) + "</i></span>" +
+      "</div>";
+    modalTitle.textContent = tTitle;
+    modalTag.textContent = tag ? tag.textContent : "";
+    modalDetail.innerHTML = "";
+    if (detail) {
+      var clone = detail.cloneNode(true);
+      clone.removeAttribute("hidden");
+      clone.className = "rd";
+      modalDetail.appendChild(clone);
+    }
+  }
+
+  function openReel(card) {
+    if (!modal || !card) return;
+    lastFocus = document.activeElement;
+    activeReel = card;
+    renderReel(card);
+    modal.hidden = false;
+    document.body.classList.add("is-locked");
+    var x = modal.querySelector(".modal__x");
+    if (x) x.focus();
+  }
+
+  function closeReel() {
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    document.body.classList.remove("is-locked");
+    activeReel = null;
+    if (lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus();
+  }
+
+  document.querySelectorAll(".reel").forEach(function (card) {
+    var mediaBtn = card.querySelector(".reel__media");
+    if (mediaBtn) mediaBtn.addEventListener("click", function () { openReel(card); });
+  });
+
+  if (modal) {
+    modal.querySelectorAll("[data-close]").forEach(function (el) {
+      el.addEventListener("click", closeReel);
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (modal.hidden) return;
+      if (e.key === "Escape") { closeReel(); return; }
+      if (e.key !== "Tab") return;
+      var focusables = modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+      if (!focusables.length) return;
+      var first = focusables[0];
+      var last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+
+    if (modalAsk) modalAsk.addEventListener("click", function () {
+      var card = activeReel;
+      if (!card) return;
+      var name = lang === "en" ? card.getAttribute("data-item-en") : card.getAttribute("data-item");
+      closeReel();
+      addItemToForm(name, card.getAttribute("data-kind"), true);
+    });
+  }
 
   function goContact() {
     var target = document.getElementById("contact");
