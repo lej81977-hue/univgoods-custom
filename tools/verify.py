@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Render the site in headless Chromium and verify layout, copy, i18n and the form.
 
-    python3 -m http.server 8099 --bind 127.0.0.1 &   # from the repository root's parent
+    (from /workspace) python3 -m http.server 8099 --bind 127.0.0.1 &
     python3 tools/verify.py
 """
 import os
+import re
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -17,18 +18,23 @@ REQUIRED = ["상품 안내", "석·박사 학위복", "학교 점퍼", "과잠",
             "현장 카드", "거래명세서", "전자세금계산서", "사업자등록증", "통장사본",
             "유학생", "시안", "샘플", "받는 분"]
 
+# 폐기해야 할 이전 배색·장식
+RETIRED_HEX = ["#c49b4b", "#c6a15b", "#dfc48c", "#8e6f34", "#0f1f38", "#0c2337", "#123049", "#fcfaf5"]
+RETIRED_CLASSES = ["core__no", "core__ico", "reel__badge", "reel__film", "reel__play",
+                   "reel__scene", "mmedia__play", "item__ico", "umbal__badge", "pay__ico"]
+
 
 def report(name, value):
     print(f"[{name}] {value}")
 
 
 def scroll_all(page):
-    """Walk the page so every reveal / lazy image enters the viewport, then return to top."""
+    """Walk the page so lazy video and long sections are rendered, then return to top."""
     page.evaluate("""async () => {
         const h = document.body.scrollHeight;
         for (let y = 0; y < h; y += 300) {
             window.scrollTo(0, y);
-            await new Promise(r => setTimeout(r, 130));
+            await new Promise(r => setTimeout(r, 110));
         }
         window.scrollTo(0, h);
         await new Promise(r => setTimeout(r, 400));
@@ -42,6 +48,16 @@ def scroll_all(page):
 def run(pw):
     browser = pw.chromium.launch()
     errors, issues = [], []
+
+    # ------------------------------------------------------------ stylesheet audit
+    css = open(os.path.join(ROOT, "assets/css/style.css"), encoding="utf-8").read().lower()
+    html_src = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+    report("css_retired_hex", [h for h in RETIRED_HEX if h in css])
+    report("css_retired_classes", [c for c in RETIRED_CLASSES if c in css])
+    report("html_retired_classes", [c for c in RETIRED_CLASSES if c in html_src])
+    report("css_tokens", {k: (k in css) for k in ["#f8f7f4", "#efece6", "#1b1a18", "#66635d", "#ddd9d0", "#24302c"]})
+    report("css_radius_zero_rule", "border-radius: 0" in css or "--radius" not in css)
+    report("css_no_shadow", "box-shadow" not in css)
 
     # ---------------------------------------------------------------- desktop
     ctx = browser.new_context(viewport={"width": 1440, "height": 960},
@@ -65,31 +81,38 @@ def run(pw):
         .filter(i => !i.complete || i.naturalWidth === 0)
         .map(i => i.currentSrc || i.src)""")
     report("images_broken", bad)
-    report("images_total", page.evaluate("() => document.images.length"))
-    report("literal_markup_in_text", page.evaluate(r"() => (document.body.innerText.match(/<\/?(br|strong|span|em|a)\b/gi) || []).slice(0, 5)"))
+    report("literal_markup_in_text",
+           page.evaluate(r"() => (document.body.innerText.match(/<\/?(br|strong|span|em|a)\b/gi) || []).slice(0, 5)"))
 
-    # copy checks
     body = page.inner_text("body")
     html = page.content()
     report("forbidden_in_text", [w for w in FORBIDDEN if w in body])
     report("forbidden_in_html", [w for w in FORBIDDEN if w in html])
     report("required_missing", [w for w in REQUIRED if w not in body])
-    report("core_cards", page.evaluate("() => document.querySelectorAll('.core__card').length"))
-    report("core_titles", page.evaluate("() => Array.from(document.querySelectorAll('.core__title')).map(e => e.innerText.replace(/\\n/g, ' '))"))
-    report("steps", page.evaluate("() => document.querySelectorAll('.step').length"))
-    report("pay_docs", page.evaluate("() => Array.from(document.querySelectorAll('.pay__docs li')).map(e => e.innerText)"))
 
-    # 상품 안내 · 영상 쇼케이스
+    # 카탈로그형 구조: 히어로 요약표 / 4대 영역 인덱스
+    report("hero_facts_rows", page.evaluate("() => document.querySelectorAll('.facts tbody tr').length"))
+    report("hero_facts_text", page.inner_text(".facts").replace("\n", " | ")[:160])
+    report("core_rows", page.evaluate("() => document.querySelectorAll('.core__card').length"))
+    report("core_titles", page.evaluate("() => Array.from(document.querySelectorAll('.core__title')).map(e => e.innerText)"))
+    report("core_row_boxes", page.evaluate("""() => Array.from(document.querySelectorAll('.core__card')).map(el => {
+        const s = getComputedStyle(el);
+        return [s.borderTopWidth, s.boxShadow, s.borderRadius]; })"""))
+    report("btn_radius", page.evaluate("() => getComputedStyle(document.querySelector('.btn')).borderRadius"))
+    report("cards_no_shadow", page.evaluate("""() => Array.from(document.querySelectorAll('.item,.step,.reel__media,.umpanel,.form .form'))
+        .every(el => getComputedStyle(el).boxShadow === 'none')"""))
+
+    # 상품 안내 · 쇼케이스
     report("showcase_cards", page.evaluate("() => document.querySelectorAll('.reel').length"))
     report("showcase_titles", page.evaluate("() => Array.from(document.querySelectorAll('.reel__h')).map(e => e.innerText)"))
-    report("showcase_ready", page.evaluate("() => Array.from(new Set(Array.from(document.querySelectorAll('.reel__capS')).map(e => e.innerText)))"))
-    report("showcase_section_title", page.inner_text("#items .h2").replace("\n", " / "))
-    report("showcase_order", page.evaluate("""() => Array.from(document.querySelectorAll('main section[id], main .core[id]'))
-        .map(s => s.id)"""))
+    report("showcase_states", page.evaluate("() => Array.from(document.querySelectorAll('.reel')).map(r => (r.querySelector('.reel__open') || r.querySelector('.reel__plateS') || {}).innerText)"))
     report("showcase_pt_counts", page.evaluate("""() => Array.from(document.querySelectorAll('.reel'))
-        .map(r => [r.querySelector('.reel__pts').children.length, r.querySelectorAll('.reel__detail .rd__list--react li').length])"""))
+        .map(r => [r.querySelector('.reel__pts').children.length,
+                   r.querySelectorAll('.reel__detail .rd__list--react li').length])"""))
+    report("showcase_frame_ratio", page.evaluate("""() => { const r = document.querySelector('.reel__media').getBoundingClientRect();
+        return Math.round(r.width / r.height * 100) / 100; }"""))
 
-    # 04 실제 제작 사례 영상: 카드에서 바로 재생되는지
+    # 04 실제 제작 사례 영상: 카드에서 바로 재생
     page.wait_for_function("""() => { const v = document.querySelector('.reel__video');
         return v && v.readyState >= 1 && v.videoWidth > 0; }""", timeout=20000)
     report("gift_video", page.evaluate("""() => { const v = document.querySelector('.reel__video');
@@ -97,16 +120,27 @@ def run(pw):
                  paused: v.paused, muted: v.muted, loop: v.loop,
                  src: (v.currentSrc || '').split('/').pop(),
                  poster: (v.poster || '').split('/').pop() }; }"""))
-    report("gift_badge", page.inner_text(".reel:nth-child(4) .reel__badge"))
-    report("gift_card_score", page.evaluate("""() => { const v = document.querySelector('.reel__video');
+    report("gift_video_fill", page.evaluate("""() => { const v = document.querySelector('.reel__video');
         const r = v.getBoundingClientRect(); const c = v.closest('.reel__media').getBoundingClientRect();
         return [Math.round(r.width), Math.round(r.height), Math.round(c.width), Math.round(c.height)]; }"""))
+
     report("items_count", page.evaluate("() => document.querySelectorAll('.item').length"))
     report("item_names", page.evaluate("() => Array.from(document.querySelectorAll('.item__name')).map(e => e.innerText)"))
+    report("item_grid_cols", page.evaluate("() => getComputedStyle(document.querySelector('.ledger')).gridTemplateColumns"))
+    report("moq_text", page.inner_text(".moq h3"))
 
-    # unimoney: demo code lookup
-    report("um_cards", page.evaluate("() => document.querySelectorAll('.umstep').length"))
-    report("um_guard", page.evaluate("() => Array.from(document.querySelectorAll('.umguard li')).length"))
+    # 진행 절차 · 결제 · 서류
+    report("steps", page.evaluate("() => document.querySelectorAll('.step').length"))
+    report("step_titles", page.evaluate("() => Array.from(document.querySelectorAll('.step h3')).map(e => e.innerText)"))
+    report("step_cols", page.evaluate("() => getComputedStyle(document.querySelector('.steps')).gridTemplateColumns"))
+    report("pay_docs", page.evaluate("() => Array.from(document.querySelectorAll('.pay__doclist li')).map(e => e.innerText.replace('\\n',' '))"))
+    report("pay_heading", page.inner_text(".pay__main h3"))
+
+    # 유니머니 조회
+    report("um_steps", page.evaluate("() => document.querySelectorAll('.umstep').length"))
+    report("um_guard", page.evaluate("() => document.querySelectorAll('.umguard li').length"))
+    report("um_section_bg", page.evaluate("() => getComputedStyle(document.getElementById('unimoney')).backgroundColor"))
+    report("um_panel_bg", page.evaluate("() => getComputedStyle(document.querySelector('.umpanel')).backgroundColor"))
     page.click('.umchip[data-code="DEMO-A101"]')
     page.wait_for_timeout(350)
     report("um_dept", page.inner_text(".umbal__dept"))
@@ -115,6 +149,7 @@ def run(pw):
     report("um_rows", page.evaluate("""() => Array.from(document.querySelectorAll('.umtable tbody tr'))
         .map(tr => Array.from(tr.children).map(td => td.innerText).join(' / '))"""))
     report("um_note", page.inner_text(".umbal__note")[:60])
+    report("um_state_hidden", page.evaluate("() => document.getElementById('umState').hidden"))
     page.fill("#umCode", "demo-b202")
     page.click("#umForm button[type='submit']")
     page.wait_for_timeout(300)
@@ -124,7 +159,11 @@ def run(pw):
     page.click("#umForm button[type='submit']")
     page.wait_for_timeout(300)
     report("um_unknown", page.inner_text("#umOut")[:48])
-    report("um_negative_numbers", page.evaluate("() => /\\d{1,3}(,\\d{3})+\\s*원/.test(document.querySelector('.umsec').innerText)"))
+    report("um_currency_shown", page.evaluate("() => /\\d{1,3}(,\\d{3})+\\s*원/.test(document.querySelector('.umsec').innerText)"))
+
+    # 상담·문의
+    report("contact_info_rows", page.evaluate("() => document.querySelectorAll('.cinfo tbody tr').length"))
+    report("contact_info_head", page.inner_text(".cinfo").replace("\n", " | ")[:120])
 
     over = page.evaluate("""() => {
         const w = document.documentElement.clientWidth;
@@ -134,7 +173,6 @@ def run(pw):
           .slice(0, 6).map(el => el.className || el.tagName);
     }""")
     report("overflow_desktop", over)
-    report("hidden_reveals_desktop", page.evaluate("() => document.querySelectorAll('.reveal:not(.is-in)').length"))
 
     # i18n: every key wired in the HTML must resolve in both languages
     missing = page.evaluate("""() => {
@@ -156,24 +194,31 @@ def run(pw):
         document.querySelector('.lang__btn[data-lang="ko"]').click();
         return {keys: keys.size, ko, en};
     }""")
-    report("i18n", missing)
+    report("i18n_missing", missing)
     report("html_lang_after_toggle", page.get_attribute("html", "lang"))
+    report("i18n_placeholder_missing", page.evaluate("""() => {
+        document.querySelector('.lang__btn[data-lang=\"en\"]').click();
+        const bad = Array.from(document.querySelectorAll('[data-i18n-ph]'))
+          .filter(el => !el.getAttribute('placeholder')).map(el => el.getAttribute('data-i18n-ph'));
+        document.querySelector('.lang__btn[data-lang=\"ko\"]').click();
+        return bad; }"""))
 
     # EN view
     page.click('.lang__btn[data-lang="en"]')
     page.wait_for_timeout(300)
     report("en_h1", page.inner_text("h1").replace("\n", " / "))
     report("en_nav", page.inner_text(".nav").replace("\n", " | "))
-    report("en_pay", page.inner_text(".pay__txt h3"))
-    report("en_docs", page.inner_text(".pay__docs"))
+    report("en_hero_table", page.inner_text(".facts").replace("\n", " | ")[:140])
+    report("en_pay", page.inner_text(".pay__main h3"))
+    report("en_docs", page.inner_text(".pay__doclist").replace("\n", " | "))
     report("en_submit", page.inner_text("#submitBtn").strip())
     page.click('.umchip[data-code="DEMO-A101"]')
     page.wait_for_timeout(300)
     report("en_um_title", page.inner_text("#unimoney .h2").replace("\n", " / "))
     report("en_um_dept", page.inner_text(".umbal__dept"))
-    report("en_um_remain", page.inner_text(".umbal__remain").replace("\n", " "))
+    report("en_um_stats", page.inner_text(".umbal__stats").replace("\n", " | "))
     report("en_um_headers", page.inner_text(".umtable thead").replace("\n", " | "))
-    report("en_um_note", page.inner_text(".umbal__note")[:50])
+    report("en_contact", page.inner_text(".cinfo").replace("\n", " | ")[:110])
     en_body = page.inner_text("body")
     report("en_forbidden", [w for w in ["PNU", "Pusan National", "Sanjini", "Sponsor House"] if w in en_body])
     page.evaluate("() => window.scrollTo(0,0)")
@@ -182,7 +227,7 @@ def run(pw):
     page.click('.lang__btn[data-lang="ko"]')
     page.wait_for_timeout(300)
 
-    # product card -> quote form (item name + enquiry type)
+    # product item -> quote form
     page.click('.item[data-item="학교 점퍼(과잠)"]')
     page.wait_for_timeout(900)
     report("form_items_after_jacket", page.input_value("#f-items"))
@@ -192,7 +237,7 @@ def run(pw):
     report("form_items_after_second", page.input_value("#f-items"))
     report("kind_after_tumbler", page.evaluate("() => document.querySelector('input[name=\"kind\"]:checked').value"))
 
-    # empty submit is blocked
+    # empty submit blocked
     page.evaluate("() => document.getElementById('quoteForm').reset()")
     page.click("#submitBtn")
     page.wait_for_timeout(300)
@@ -200,7 +245,6 @@ def run(pw):
     report("invalid_fields", page.evaluate("""() => Array.from(document.querySelectorAll('#quoteForm :invalid'))
         .map(el => el.id || el.name)"""))
 
-    # fill + mailto
     page.fill("#f-name", "김교직")
     page.fill("#f-org", "○○대학교 ○○학과")
     page.fill("#f-phone", "010-1234-5678")
@@ -215,18 +259,17 @@ def run(pw):
     report("mailto_href_head", href[:90])
     report("mailto_has_body", "body=" in href and "%EA%B3%BC%EC%9E%A0" in href)
 
-    # failure branch (network blocked) -> fallback message, no data lost
     err_before = len(errors)
+    net_before = len(issues)
     page.route("https://formsubmit.co/**", lambda route: route.abort())
     page.click("#submitBtn")
     page.wait_for_timeout(1200)
     report("status_on_failure", page.inner_text("#formStatus").strip()[:60])
     report("fields_kept_on_failure", page.input_value("#f-org"))
-    report("expected_abort_errors", errors[err_before:])  # 의도적으로 끊은 요청의 콘솔 로그
     del errors[err_before:]
+    del issues[net_before:]  # 의도적으로 끊은 요청
     page.screenshot(path=OUT + "/verify-form-fallback.png")
 
-    # success branch (mocked response)
     page.unroute("https://formsubmit.co/**")
     page.route("https://formsubmit.co/**", lambda route: route.fulfill(
         status=200, content_type="application/json", body='{"success":"true","message":"ok"}'))
@@ -235,7 +278,7 @@ def run(pw):
     report("status_on_success", page.inner_text("#formStatus").strip()[:60])
     report("form_reset_after_success", page.input_value("#f-org") == "")
 
-    # 영상 카드 → 미리보기 모달 → 문의 폼 연결
+    # 상품 카드 → 구성 모달 → 문의 폼
     page.evaluate("() => document.getElementById('showcase').scrollIntoView()")
     page.wait_for_timeout(700)
     page.locator("#showcase").screenshot(path=OUT + "/verify-showcase.png")
@@ -247,16 +290,16 @@ def run(pw):
     report("modal_labels", page.evaluate("() => Array.from(document.querySelectorAll('#reelDetail .rd__h')).map(e => e.innerText)"))
     report("modal_compose_items", page.evaluate("() => document.querySelectorAll('#reelDetail .rd__list:not(.rd__list--react) li').length"))
     report("modal_react_points", page.evaluate("() => document.querySelectorAll('#reelDetail .rd__list--react li').length"))
-    report("modal_note", page.inner_text("#reelDetail .rd__note")[:52])
+    report("modal_note", page.inner_text("#reelDetail .rd__note")[:60])
     report("modal_video", page.evaluate("""() => { const v = document.querySelector('#reelMedia video');
         if (!v) return null;
         return { readyState: v.readyState, videoWidth: v.videoWidth, videoHeight: v.videoHeight,
-                 paused: v.paused, controls: v.controls, currentTime: Math.round(v.currentTime * 10) / 10,
-                 src: (v.currentSrc || '').split('/').pop() }; }"""))
+                 paused: v.paused, controls: v.controls, src: (v.currentSrc || '').split('/').pop() }; }"""))
     report("modal_media_size", page.evaluate("""() => { const r = document.querySelector('#reelMedia video');
-        const p = document.querySelector('#reelMedia').getBoundingClientRect();
-        return r ? [Math.round(r.getBoundingClientRect().width), Math.round(r.getBoundingClientRect().height),
-                    Math.round(p.width), Math.round(p.height)] : null; }"""))
+        const p = document.querySelector('#reelMedia');
+        if (!r) return null; const a = r.getBoundingClientRect(), b = p.getBoundingClientRect();
+        return [Math.round(a.width), Math.round(a.height), Math.round(b.width), Math.round(b.height)]; }"""))
+    report("modal_no_play_button", page.evaluate("() => document.querySelectorAll('#reelMedia .mmedia__play').length"))
     report("modal_scroll_locked", page.evaluate("() => document.body.classList.contains('is-locked')"))
     page.screenshot(path=OUT + "/verify-showcase-modal.png")
     page.keyboard.press("Escape")
@@ -267,13 +310,14 @@ def run(pw):
 
     page.click(".reel:nth-child(2) .reel__media")
     page.wait_for_timeout(400)
+    report("modal_placeholder_plate", page.inner_text("#reelMedia").replace("\n", " / "))
     page.click("#reelAsk")
     page.wait_for_timeout(900)
     report("modal_ask_closed", page.evaluate("() => document.getElementById('reelModal').hidden"))
     report("modal_ask_items", page.input_value("#f-items"))
     report("modal_ask_kind", page.evaluate("() => document.querySelector('input[name=\"kind\"]:checked').value"))
 
-    # reload so the captures show the page as a first-time visitor sees it
+    # reload so captures show the page as a first-time visitor sees it
     page.reload(wait_until="load")
     page.wait_for_timeout(500)
     scroll_all(page)
@@ -286,7 +330,7 @@ def run(pw):
                       ("#unimoney", "unimoney"), ("#contact", "contact")]:
         page.evaluate("(s) => document.querySelector(s).scrollIntoView({block: 'start', behavior: 'instant'})", sel)
         page.wait_for_timeout(500)
-        page.evaluate("() => window.scrollBy({top: -90, behavior: 'instant'})")
+        page.evaluate("() => window.scrollBy({top: -80, behavior: 'instant'})")
         page.wait_for_timeout(300)
         page.screenshot(path=OUT + f"/verify-sec-{name}.png")
 
@@ -313,10 +357,10 @@ def run(pw):
           .slice(0, 8).map(el => (el.className || el.tagName) + ' @' + Math.round(el.getBoundingClientRect().right));
     }""")
     report("overflow_mobile", mover)
-    report("hidden_reveals_mobile", mp.evaluate("() => document.querySelectorAll('.reveal:not(.is-in)').length"))
     report("mobile_widths", mp.evaluate("() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]"))
     report("mobile_images_broken", mp.evaluate("""() => Array.from(document.images)
         .filter(i => !i.complete || i.naturalWidth === 0).map(i => (i.currentSrc||i.src).split('/').pop())"""))
+    report("mobile_ledger_cols", mp.evaluate("() => getComputedStyle(document.querySelector('.ledger')).gridTemplateColumns"))
 
     mp.evaluate("() => window.scrollTo(0,0)")
     mp.wait_for_timeout(200)
@@ -325,11 +369,13 @@ def run(pw):
 
     mp.evaluate("() => document.getElementById('showcase').scrollIntoView()")
     mp.wait_for_timeout(700)
+    mp.locator("#showcase").screenshot(path=OUT + "/verify-showcase-mobile.png")
+    mp.evaluate("() => document.querySelectorAll('.reel')[3].scrollIntoView({block: 'center'})")
+    mp.wait_for_timeout(900)
     report("mobile_gift_video", mp.evaluate("""() => { const v = document.querySelector('.reel__video');
         if (!v) return null; const r = v.getBoundingClientRect();
         return { readyState: v.readyState, videoWidth: v.videoWidth, paused: v.paused,
                  box: [Math.round(r.width), Math.round(r.height)] }; }"""))
-    mp.locator("#showcase").screenshot(path=OUT + "/verify-showcase-mobile.png")
     mp.click(".reel:nth-child(4) .reel__media")
     mp.wait_for_timeout(600)
     report("mobile_modal_video", mp.evaluate("""() => { const v = document.querySelector('#reelMedia video');

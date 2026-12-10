@@ -1,6 +1,6 @@
 /* ==========================================================================
    유니브굿즈 univgoods — sanjinimall.com
-   언어 전환 + 문의 폼 인터랙션
+   언어 전환 · 상품 구성 모달 · 유니머니 조회 · 문의 폼
    ========================================================================== */
 (function () {
   "use strict";
@@ -12,141 +12,111 @@
       "brand.line1": "학위복 · 과잠 · 굿즈 제작",
       "brand.line2": "대학 학과·행사 담당자 파트너",
       "nav.services": "사업 안내",
+      "nav.items": "상품 안내",
       "nav.process": "진행 절차",
       "nav.money": "유니머니",
-      "nav.items": "상품 안내",
       "nav.contact": "상담 · 문의",
 
-      "hero.kicker": "FOR UNIVERSITY DEPARTMENTS & EVENT STAFF",
-      "hero.title": "학위복 · 과잠 · 굿즈 각인<br>행사 선물세트까지 <em>한 번에</em>",
-      "hero.lead": "유니브굿즈는 대학 학과·단과대·행사 담당 선생님을 위한 제작 파트너입니다. <strong>석·박사 학위복 제작·대여</strong>부터 <strong>과잠 · 굿즈 각인 · 행사 선물세트</strong>까지 시안부터 납품·정산까지 한 번에 진행합니다. 외국인 유학생을 위한 소량 굿즈도 함께 준비합니다.",
+      "hero.kicker": "대학 학과 · 행사 담당자를 위한 제작 카탈로그",
+      "hero.title": "학위복 · 과잠 · 굿즈 각인<br>행사 선물세트까지",
+      "hero.lead": "유니브굿즈는 대학 학과·단과대·행사 담당 선생님의 제작을 맡는 회사입니다. 로고 파일과 수량, 사용 날짜를 주시면 시안과 견적으로 시작해 납품·정산까지 한 번에 진행합니다. 외국인 유학생을 위한 소량 굿즈와 한국어·English 안내도 함께 준비합니다.",
       "hero.cta1": "상담 · 견적 요청",
       "hero.cta2": "상품 안내 보기",
       "hero.chip1": "로고 파일만 주시면 시안까지",
       "hero.chip2": "샘플 확인 후 제작",
-      "hero.chip3": "납품 시 현장 카드 결제",
+      "hero.chip3": "납품 현장 카드 결제",
 
-      "core1.t": "석·박사 학위복<br>제작 · 대여",
+      "hero.sum.cap": "한눈 요약",
+      "hero.sum.k1": "취급 영역", "hero.sum.v1": "학위복 · 과잠 · 굿즈 각인 · 행사 선물세트",
+      "hero.sum.k2": "진행 범위", "hero.sum.v2": "시안 → 샘플 → 제작 → 검수 → 납품 → 정산",
+      "hero.sum.k3": "결제", "hero.sum.v3": "납품 현장 카드 단말기 · 계좌이체",
+      "hero.sum.k4": "행정 서류", "hero.sum.v4": "견적서 · 거래명세서 · 전자세금계산서 · 사업자등록증 · 통장사본",
+      "hero.sum.k5": "소량 · 유학생", "hero.sum.v5": "소량 제작 · 한국어·English 안내",
+      "hero.sum.k6": "문의", "hero.sum.v6": "1688-0147 · univgoods@naver.com",
+
+      "svc.kicker": "취급 영역",
+      "svc.title": "네 가지 일을 한 팀이 맡습니다",
+      "svc.note": "품목과 수량, 사용 날짜를 주시면 시안과 견적을 함께 드립니다.",
+      "svc.h1": "영역", "svc.h2": "내용", "svc.h3": "포함",
+
+      "core1.t": "석·박사 학위복", "core1.tag": "제작 · 대여",
       "core1.d": "대학·학과 단체와 개인의 석·박사 학위복을 학교 규정과 디자인에 맞춰 제작하고, 필요한 기간만 대여합니다. 박사가운 공식대리점으로 진행합니다.",
       "core1.l1": "대학 · 학과 단체 제작·대여",
       "core1.l2": "석사 · 박사 맞춤 제작",
       "core1.l3": "학위모 · 후드 · 숄 세트",
       "core1.cta": "학위복 상담",
 
-      "core2.t": "학교 점퍼(과잠)<br>단체 주문제작",
+      "core2.t": "학교 점퍼(과잠)", "core2.tag": "단체 주문",
       "core2.d": "학과·단과대·동아리 과잠을 단체로 제작합니다. 로고 자수와 패치, 사이즈 배분과 개별 포장까지 담당자가 직접 챙깁니다.",
       "core2.l1": "학과 · 단과대 단체 제작",
       "core2.l2": "로고 자수 · 패치",
       "core2.l3": "사이즈 배분 · 개별 포장",
       "core2.cta": "과잠 상담",
 
-      "core3.t": "굿즈 각인<br>· 유학생 소량 굿즈",
+      "core3.t": "굿즈 각인 · 소량 굿즈", "core3.tag": "각인 · 소량",
       "core3.d": "행사 기념품과 유학생 웰컴키트에 로고를 새깁니다. 텀블러·볼펜·키링 레이저 각인부터 소량 제작까지, 유학생 안내는 한국어·English로 함께 준비합니다.",
       "core3.l1": "레이저 각인 · 인쇄 커스텀",
       "core3.l2": "유학생 웰컴키트 · 기념품",
       "core3.l3": "소량 제작 · KO/EN 안내",
       "core3.cta": "상품 안내 보기",
 
-      "core4.t": "행사 선물세트<br>주문제작",
+      "core4.t": "행사 선물세트", "core4.tag": "주문제작",
       "core4.d": "학회·세미나·내빈·동문 행사의 답례 선물세트를 구성합니다. 품목 선정부터 포장, 수량 정리, 납품까지 한 번에 준비합니다.",
       "core4.l1": "학회 · 세미나 · 동문 행사",
       "core4.l2": "내빈 · 답례품 구성",
       "core4.l3": "선물 포장 · 납품",
       "core4.cta": "선물세트 상담",
 
-      "trust.1t": "박사가운 공식대리점", "trust.1s": "석·박사 학위복 전문",
-      "trust.2t": "전국 대학 · 학과", "trust.2s": "단체 제작 · 대여 경험",
-      "trust.3t": "시안 · 샘플 확인 후 제작", "trust.3s": "납품 일정 준수",
-      "trust.4t": "납품 시 현장 카드 결제", "trust.4s": "견적서 · 세금계산서",
+      "show.kicker": "상품 안내",
+      "show.title": "주력 상품 네 가지",
+      "show.note": "카드를 누르면 상품 구성과 ‘받는 분이 먼저 보는 것’이 열립니다.",
 
-      "proc.kicker": "PROCESS & SUPPORT",
-      "proc.title": "맡기시면 이렇게 진행됩니다",
-      "proc.lead": "로고 파일만 주시면 나머지는 저희가 준비합니다. 각 단계마다 확인받고 진행하고, 행정에 필요한 서류도 함께 챙깁니다.",
-      "proc.s1t": "상담 · 견적", "proc.s1d": "품목, 수량, 예산, 납기를 확인하고 견적서를 드립니다. 전화·이메일·방문 모두 가능합니다.",
-      "proc.s1n": "필요 자료 · 로고(AI·PDF·PNG), 수량, 사용 날짜",
-      "proc.s2t": "시안 · 샘플", "proc.s2d": "로고를 살린 시안을 먼저 보여 드리고, 필요한 품목은 샘플로 확인한 뒤 진행합니다.",
-      "proc.s2n": "확인 사항 · 인쇄 위치, 색상, 재질",
-      "proc.s3t": "제작 · 검수", "proc.s3d": "자수·각인·인쇄 후 수량과 품질을 검수하고, 개별 포장으로 정리합니다.",
-      "proc.s3n": "확인 사항 · 검수 결과 공유",
-      "proc.s4t": "납품 · 정산", "proc.s4d": "약속한 일정에 맞춰 납품하고, 납품 현장에서 카드 단말기로 결제하실 수 있습니다.",
-      "proc.s4n": "지원 · 견적서 · 거래명세서 · 세금계산서 · 사업자등록증",
-
-      "pay.t": "납품 시 현장 카드 결제 · 학교 행정 서류 일체",
-      "pay.d": "학과 법인카드로 납품 현장에서 카드 단말기로 바로 결제하실 수 있습니다. 학교 행정 집행에 맞춰 견적서, 거래명세서, 전자세금계산서, 사업자등록증, 통장사본 등 필요한 서류를 함께 준비해 드립니다.",
-      "pay.doc1": "견적서", "pay.doc2": "거래명세서", "pay.doc3": "전자세금계산서",
-      "pay.doc4": "사업자등록증", "pay.doc5": "통장사본",
-
-      "um.kicker": "UNIMONEY · DEPARTMENT PREPAID LIMIT",
-      "um.title": "선결제 후 주문,<br>학과 <em>유니머니</em>로 관리합니다",
-      "um.lead": "학과에서 예산을 먼저 집행하시면 학과 전용 코드와 함께 유니머니 한도가 부여됩니다. 주문·출고 때마다 자동으로 차감되고, 담당 선생님은 학과 코드로 잔여 한도와 사용 내역을 확인하실 수 있습니다.",
-      "um.s1t": "한도 부여", "um.s1d": "선결제를 진행하시면 학과 전용 코드와 함께 유니머니 한도가 발급됩니다.",
-      "um.s2t": "주문 시 자동 차감", "um.s2d": "학위복 대여, 행사 선물세트, 굿즈 각인 등 출고 때마다 해당 학과 유니머니에서 차감됩니다.",
-      "um.s3t": "코드로 확인", "um.s3d": "금액이 그대로 노출되지 않습니다. 학과 전용 코드로만 잔여 유니머니와 사용 내역을 확인합니다.",
-      "um.gt": "보안 · 관리 원칙",
-      "um.g1": "학과별 고유 코드를 발급하고, 다른 학과의 내역은 열람할 수 없도록 차단합니다.",
-      "um.g2": "코드 분실이나 담당자 변경 시 즉시 재발급하고 기존 코드는 폐기합니다.",
-      "um.g3": "출고·차감 건마다 거래명세서와 차감 확인 내역을 증빙으로 드립니다. 담당자 확인 후 차감됩니다.",
-      "um.panelT": "학과 코드로 잔여 유니머니 확인",
-      "um.panelD": "학과 전용 코드를 입력하시면 부여·차감·잔여 내역을 확인하실 수 있습니다.",
-      "um.codeLabel": "학과 코드", "um.codeph": "예) DEMO-A101", "um.check": "잔여 한도 확인",
-      "um.demoT": "체험용 예시 코드", "um.demoA": "(공학계열 A학과)", "um.demoB": "(인문계열 B학과)",
-      "um.demoNote": "실제 운영 시 학과별 전용 코드가 발급됩니다.",
-      "um.codeIs": "학과 코드", "um.unit": "유니머니",
-      "um.remainCap": "잔여 유니머니", "um.remain": "잔여", "um.granted": "부여 유니머니", "um.used": "누적 차감",
-      "um.histT": "출고 · 차감 내역",
-      "um.th1": "일자", "um.th2": "출고 품목", "um.th3": "차감", "um.th4": "잔여", "um.th5": "확인",
-      "um.ok": "확인 완료",
-      "um.note": "금액은 숫자로 표시되지 않습니다. 학과 코드로만 확인할 수 있고, 출고·차감 건마다 거래명세서와 확인 내역으로 증빙됩니다. 차감은 담당자 확인 후 확정됩니다.",
-      "um.none": "등록되지 않은 학과 코드입니다. 체험용 예시 코드는 DEMO-A101, DEMO-B202입니다. 실제 운영 시 학과별 전용 코드가 발급됩니다.",
-      "um.err": "학과 코드를 입력해 주세요.",
-
-      "show.kicker": "PRODUCT GUIDE · VIDEO SHOWCASE",
-      "show.title": "상품 안내<br><em>영상으로 먼저</em> 보세요",
-      "show.lead": "긴 상세 페이지 대신, 주력 상품 네 가지를 짧은 영상 카드로 먼저 보여 드립니다. 어떤 구성으로 나가고, 받는 분이 어디를 먼저 보는지 카드에서 한 번에 확인하실 수 있습니다. 행사 선물세트는 실제 납품 사례 영상으로 지금 재생되고, 나머지 촬영본은 준비되는 대로 같은 자리에서 재생됩니다.",
-      "show.note": "카드를 누르면 상품 구성과 ‘받는 분 반응 포인트’가 열립니다.",
-
-      "reel.badge": "PREVIEW",
-      "reel.actual": "실제 제작 사례",
       "reel.pending": "촬영본 준비 중",
+      "reel.open2": "구성 보기",
+      "reel.live": "실제 제작 사례 · 무음 반복",
       "reel.ask": "이 상품 문의",
-      "reel.close": "미리보기 닫기",
-      "reel.open.gown": "석·박사 학위복 미리보기 열기",
-      "reel.open.jacket": "학교 점퍼(과잠) 미리보기 열기",
-      "reel.open.goods": "굿즈 각인 미리보기 열기",
+      "reel.close": "구성 닫기",
+      "reel.open.gown": "석·박사 학위복 구성 열기",
+      "reel.open.jacket": "학교 점퍼(과잠) 구성 열기",
+      "reel.open.goods": "굿즈 각인 구성 열기",
       "reel.open.gift": "행사 선물세트 실제 제작 사례 영상 열기",
 
-      "rd.kicker": "VIDEO PREVIEW",
+      "rd.kicker": "상품 구성",
       "rd.compose": "이렇게 구성됩니다",
       "rd.react": "받는 분이 먼저 보는 것",
       "rd.ask": "이 상품으로 문의하기",
-      "rd.note": "지금 보시는 화면은 구성 미리보기입니다. 실제 납품·착용 촬영본이 준비되는 대로 이 자리에서 바로 재생됩니다.",
+      "rd.note": "지금 보시는 화면은 구성 안내입니다. 실제 납품·착용 촬영본이 준비되는 대로 이 자리에서 재생됩니다.",
+      "um.state": "학과 코드를 조회하면 이곳에 잔여 유니머니와 출고·차감 내역이 표시됩니다.",
       "rd.note.actual": "실제 납품·제작 사례 영상입니다.",
 
       "show.gown.t": "석·박사 학위복", "show.gown.tag": "제작 · 대여",
+      "show.gown.spec": "학위복 · 학위모 · 후드 · 숄 / 제작 또는 대여",
       "show.gown.lead": "사진에 그대로 남는 옷. 학교 규정과 사이즈를 먼저 맞춥니다.",
       "show.gown.c1": "학위복 · 학위모 · 후드 · 숄 세트 구성",
       "show.gown.c2": "학교 규정 색상·기장에 맞춘 제작 또는 기간 대여",
       "show.gown.c3": "키·체형을 받아 사이즈 배분, 개별 포장",
-      "show.gown.r1": "어깨선과 기장이 사진에서 먼저 보입니다. 원단과 기장을 학교 규정에 맞춰 확인합니다.",
-      "show.gown.r2": "당일 헐렁하거나 짧지 않게, 키·체형을 받아 사이즈를 나눕니다.",
+      "show.gown.r1": "어깨선과 기장. 원단과 기장을 학교 규정에 맞춰 확인합니다.",
+      "show.gown.r2": "당일 헐렁하거나 짧지 않게, 키·체형으로 사이즈를 나눕니다.",
       "show.gown.r3": "대여로 드리는 경우 회수·세탁·정리 일정까지 함께 잡아 다음 행사에 차질이 없게 합니다.",
 
       "show.jacket.t": "학교 점퍼(과잠)", "show.jacket.tag": "단체 제작",
+      "show.jacket.spec": "로고 자수 · 패치 / 사이즈 배분 · 개별 포장",
       "show.jacket.lead": "학생들이 매일 입는 옷. 핏과 자수 마감을 먼저 봅니다.",
       "show.jacket.c1": "학과 · 단과대 · 동아리 단체 제작",
       "show.jacket.c2": "로고 자수 · 패치, 등판·소매 배치 설계",
       "show.jacket.c3": "사이즈 실측 → 인원별 배분 → 이름표 개별 포장",
-      "show.jacket.r1": "입었을 때의 핏과 무게 — 매일 입는 옷이라 원단과 안감을 먼저 확인합니다.",
-      "show.jacket.r2": "자수 마감과 색 — 로고가 뭉개지지 않도록 위치를 시안에서 맞춥니다.",
+      "show.jacket.r1": "입었을 때의 핏과 무게. 원단과 안감을 먼저 확인합니다.",
+      "show.jacket.r2": "자수 마감과 색. 로고가 뭉개지지 않도록 위치를 맞춥니다.",
       "show.jacket.r3": "사이즈가 안 맞아 남는 벌이 없도록, 실측을 받아 인원별로 나눕니다.",
 
       "show.goods.t": "굿즈 각인 · 소량 굿즈", "show.goods.tag": "각인 · 소량",
+      "show.goods.spec": "텀블러 · 볼펜 · 키링 / 레이저 각인",
       "show.goods.lead": "받자마자 쓰는 물건. 손이 가는 품목부터 제안합니다.",
       "show.goods.c1": "텀블러 · 볼펜 · 키링 레이저 각인",
       "show.goods.c2": "에코백 · 스티커 · 자수 타올 · 다식접시 · 학위기 케이스",
       "show.goods.c3": "유학생 웰컴키트, 한국어·English 안내문",
-      "show.goods.r1": "받자마자 바로 쓰는 물건인지 — 매일 손이 가는 품목부터 제안합니다.",
-      "show.goods.r2": "각인 위치와 마감 — 로고가 작아도 읽히도록 크기와 위치를 맞춥니다.",
+      "show.goods.r1": "받자마자 바로 쓰는 물건인지. 매일 손이 가는 품목부터 제안합니다.",
+      "show.goods.r2": "각인 위치와 마감. 로고가 작아도 읽히도록 맞춥니다.",
       "show.goods.r3": "유학생에게는 영문 이름과 안내문까지, 한국어·English로 함께 준비합니다.",
 
       "show.gift.t": "행사 선물세트", "show.gift.tag": "주문제작",
@@ -154,14 +124,16 @@
       "show.gift.c1": "학회 · 세미나 · 동문 행사 답례품 구성",
       "show.gift.c2": "상자 · 완충 · 리본까지 포장 설계",
       "show.gift.c3": "수량 · 명찰 · 좌석 순서까지 정리해 당일 배포",
-      "show.gift.r1": "포장을 여는 순간의 격식 — 상자와 완충, 리본까지 함께 준비합니다.",
+      "show.gift.r1": "포장을 여는 순간. 상자와 완충, 리본까지 함께 준비합니다.",
       "show.gift.r2": "무엇을 왜 넣었는지 설명되는 구성으로 짭니다.",
       "show.gift.r3": "당일 배포가 엉키지 않게 수량·명찰·좌석 순서까지 맞춰 정리합니다.",
 
-      "items.kicker": "PRODUCT LINE-UP",
-      "items.title": "세부 품목",
+      "items.kicker": "세부 품목",
+      "items.title": "품목별로 고르시면 됩니다",
       "items.note": "품목을 누르면 아래 상담 문의에 그대로 담깁니다.",
-      "item.gown.n": "석·박사 학위복", "item.gown.d": "석사·박사 학위복과 학위모·후드. 학교 규정에 맞춘 맞춤 제작·대여",
+      "item.act": "문의에 담기",
+
+      "item.gown.n": "석·박사 학위복", "item.gown.d": "학위복과 학위모·후드. 학교 규정에 맞춘 맞춤 제작·대여",
       "item.jacket.n": "학교 점퍼(과잠)", "item.jacket.d": "학과·단과대 단체 제작. 로고 자수·패치, 사이즈 배분까지",
       "item.gift.n": "행사 선물세트", "item.gift.d": "학회·세미나·동문 행사 답례품. 구성부터 포장·납품까지",
       "item.tumbler.n": "텀블러", "item.tumbler.d": "스테인리스 텀블러, 레이저 각인",
@@ -181,7 +153,51 @@
       "moq.d": "학위복·과잠·단체 굿즈는 수량과 재질, 인쇄·자수 방식에 따라 견적이 달라집니다. 소량 행사와 유학생 기념품은 적은 수량도 가능합니다. 희망 수량과 납기를 알려 주시면 시안과 견적을 함께 안내드립니다.",
       "moq.cta": "수량 상담하기",
 
-      "ct.kicker": "CONTACT",
+      "proc.kicker": "진행 절차 · 납품 · 행정",
+      "proc.title": "맡기시면 이렇게 진행됩니다",
+      "proc.lead": "로고 파일만 주시면 나머지는 저희가 준비합니다. 각 단계마다 확인받고 진행하고, 행정에 필요한 서류도 함께 챙깁니다.",
+      "proc.s1t": "상담 · 견적", "proc.s1d": "품목, 수량, 예산, 납기를 확인하고 견적서를 드립니다. 전화·이메일·방문 모두 가능합니다.",
+      "proc.s1n": "필요 자료 · 로고(AI·PDF·PNG), 수량, 사용 날짜",
+      "proc.s2t": "시안 · 샘플", "proc.s2d": "로고를 살린 시안을 먼저 보여 드리고, 필요한 품목은 샘플로 확인한 뒤 진행합니다.",
+      "proc.s2n": "확인 사항 · 인쇄 위치, 색상, 재질",
+      "proc.s3t": "제작 · 검수", "proc.s3d": "자수·각인·인쇄 후 수량과 품질을 검수하고, 개별 포장으로 정리합니다.",
+      "proc.s3n": "확인 사항 · 검수 결과 공유",
+      "proc.s4t": "납품 · 정산", "proc.s4d": "약속한 일정에 맞춰 납품하고, 납품 현장에서 카드 단말기로 결제하실 수 있습니다.",
+      "proc.s4n": "지원 · 견적서 · 거래명세서 · 세금계산서 · 사업자등록증",
+
+      "pay.kick": "납품 · 정산",
+      "pay.t": "납품 시 현장 카드 결제, 학교 행정 서류 일체",
+      "pay.d": "학과 법인카드로 납품 현장에서 카드 단말기로 바로 결제하실 수 있습니다. 학교 행정 집행에 맞춰 필요한 서류를 함께 준비해 드립니다. 계좌이체도 가능하며, 서류는 담당 선생님께 먼저 보내 드립니다.",
+      "pay.cta": "정산 방식 상담",
+      "pay.docsT": "행정 서류 5종",
+      "pay.doc1": "견적서", "pay.doc2": "거래명세서", "pay.doc3": "전자세금계산서",
+      "pay.doc4": "사업자등록증", "pay.doc5": "통장사본",
+
+      "um.kicker": "UNIMONEY · 학과 선결제 한도",
+      "um.title": "선결제 후 주문,<br>학과 유니머니로 관리합니다",
+      "um.lead": "학과에서 예산을 먼저 집행하시면 학과 전용 코드와 함께 유니머니 한도가 부여됩니다. 주문·출고 때마다 자동으로 차감되고, 담당 선생님은 학과 코드로 잔여 한도와 사용 내역을 확인하실 수 있습니다.",
+      "um.s1t": "한도 부여", "um.s1d": "선결제를 진행하시면 학과 전용 코드와 함께 유니머니 한도가 발급됩니다.",
+      "um.s2t": "주문 시 자동 차감", "um.s2d": "학위복 대여, 행사 선물세트, 굿즈 각인 등 출고 때마다 해당 학과 유니머니에서 차감됩니다.",
+      "um.s3t": "코드로 확인", "um.s3d": "금액이 그대로 노출되지 않습니다. 학과 전용 코드로만 잔여 유니머니와 사용 내역을 확인합니다.",
+      "um.gt": "보안 · 관리 원칙",
+      "um.g1": "학과별 고유 코드를 발급하고, 다른 학과의 내역은 열람할 수 없도록 차단합니다.",
+      "um.g2": "코드 분실이나 담당자 변경 시 즉시 재발급하고 기존 코드는 폐기합니다.",
+      "um.g3": "출고·차감 건마다 거래명세서와 차감 확인 내역을 증빙으로 드립니다. 담당자 확인 후 차감됩니다.",
+      "um.panelT": "학과 코드로 잔여 유니머니 확인",
+      "um.panelD": "학과 전용 코드를 입력하시면 부여·차감·잔여 내역을 확인하실 수 있습니다.",
+      "um.codeLabel": "학과 코드", "um.codeph": "예) DEMO-A101", "um.check": "잔여 한도 확인",
+      "um.demoT": "체험용 예시 코드", "um.demoA": "(공학계열 A학과)", "um.demoB": "(인문계열 B학과)",
+      "um.demoNote": "실제 운영 시 학과별 전용 코드가 발급됩니다.",
+      "um.codeIs": "학과 코드", "um.unit": "유니머니",
+      "um.remainCap": "잔여 유니머니", "um.remain": "잔여", "um.granted": "부여", "um.used": "누적 차감",
+      "um.histT": "출고 · 차감 내역",
+      "um.th1": "일자", "um.th2": "출고 품목", "um.th3": "차감", "um.th4": "잔여", "um.th5": "확인",
+      "um.ok": "확인 완료",
+      "um.note": "금액은 숫자로 표시되지 않습니다. 학과 코드로만 확인할 수 있고, 출고·차감 건마다 거래명세서와 확인 내역으로 증빙됩니다. 차감은 담당자 확인 후 확정됩니다.",
+      "um.none": "등록되지 않은 학과 코드입니다. 체험용 예시 코드는 DEMO-A101, DEMO-B202입니다. 실제 운영 시 학과별 전용 코드가 발급됩니다.",
+      "um.err": "학과 코드를 입력해 주세요.",
+
+      "ct.kicker": "상담 · 문의",
       "ct.title": "행사 준비,<br>편하게 문의하세요",
       "ct.lead": "학위복·과잠·굿즈 각인·행사 선물세트 모두 아래로 문의하시면 담당자가 확인 후 연락드립니다. 로고 파일과 수량, 사용 날짜를 함께 적어 주시면 더 빠르게 안내드릴 수 있습니다. 결제와 행정 서류는 학교 절차에 맞춰 준비해 드립니다.",
       "ct.phone": "전화", "ct.email": "이메일", "ct.copy": "복사",
@@ -224,155 +240,127 @@
       "brand.line1": "Gowns · Jackets · Goods production",
       "brand.line2": "For university departments & events",
       "nav.services": "Services",
+      "nav.items": "Product guide",
       "nav.process": "Process",
       "nav.money": "UniMoney",
-      "nav.items": "Product Guide",
       "nav.contact": "Contact",
 
-      "hero.kicker": "FOR UNIVERSITY DEPARTMENTS & EVENT STAFF",
-      "hero.title": "One partner for gowns,<br>class jackets, engraved goods<br>and <em>event gift sets</em>",
-      "hero.lead": "Univgoods is a production partner for university departments, colleges and event staff. From <strong>master's and doctoral gowns</strong> to <strong>class jackets, engraved goods and event gift sets</strong>, we run the whole job from design to delivery and settlement. Small-run orders and welcome kits for international students are welcome too.",
+      "hero.kicker": "Production catalogue for university departments & event staff",
+      "hero.title": "Gowns · class jackets · engraved goods<br>and event gift sets",
+      "hero.lead": "Univgoods takes on production for university departments, colleges and event staff. Send a logo file, quantities and the date you need, and we start with a design and a quote, then carry the job through delivery and settlement. Small runs and welcome kits for international students come with guidance in Korean and English.",
       "hero.cta1": "Request a quote",
       "hero.cta2": "See the product guide",
       "hero.chip1": "Send a logo file, get a design",
       "hero.chip2": "Sample checked before production",
       "hero.chip3": "Card terminal payment on delivery",
 
-      "core1.t": "Master's & doctoral gowns<br>production · rental",
-      "core1.d": "We make and rent master's and doctoral gowns for university departments, groups and individuals, to your school's regulations and design. Delivered as Baksa Gown's official reseller.",
+      "hero.sum.cap": "At a glance",
+      "hero.sum.k1": "What we make", "hero.sum.v1": "Gowns · class jackets · engraved goods · event gift sets",
+      "hero.sum.k2": "How far we go", "hero.sum.v2": "Design → sample → production → QC → delivery → settlement",
+      "hero.sum.k3": "Payment", "hero.sum.v3": "Card terminal on delivery · bank transfer",
+      "hero.sum.k4": "Paperwork", "hero.sum.v4": "Quotation · delivery note · e-tax invoice · business registration · bank account copy",
+      "hero.sum.k5": "Small runs", "hero.sum.v5": "Small quantities · guidance in Korean and English",
+      "hero.sum.k6": "Contact", "hero.sum.v6": "1688-0147 · univgoods@naver.com",
+
+      "svc.kicker": "What we handle",
+      "svc.title": "Four kinds of work, one team",
+      "svc.note": "Send us the items, quantities and dates, and a design and quote come together.",
+      "svc.h1": "Area", "svc.h2": "Details", "svc.h3": "Included",
+
+      "core1.t": "Master's & doctoral gowns", "core1.tag": "Made · rented",
+      "core1.d": "We make master's and doctoral gowns for university departments, groups and individuals to your school's regulations and design, and rent them for the period you need. Delivered as Baksa Gown's official reseller.",
       "core1.l1": "Department & group orders",
       "core1.l2": "Made to measure",
       "core1.l3": "Cap · hood · stole set",
       "core1.cta": "Ask about gowns",
 
-      "core2.t": "Class jackets<br>group orders",
-      "core2.d": "Group production of class jackets for departments, colleges and clubs. We take care of logo embroidery, patches, size allocation and individual packing.",
+      "core2.t": "Class jackets", "core2.tag": "Group orders",
+      "core2.d": "Group production of class jackets for departments, colleges and clubs. We look after logo embroidery, patches, size allocation and individual packing ourselves.",
       "core2.l1": "Departments & colleges",
       "core2.l2": "Logo embroidery · patches",
       "core2.l3": "Size allocation · packing",
       "core2.cta": "Ask about jackets",
 
-      "core3.t": "Engraved goods<br>· student small runs",
-      "core3.d": "We engrave logos on event favours and welcome kits for international students. Laser engraving on tumblers, pens and keyrings, small quantities included, with guidance in Korean and English.",
+      "core3.t": "Engraved goods · small runs", "core3.tag": "Engraving · small run",
+      "core3.d": "We engrave logos on event favours and welcome kits for international students. Laser engraving on tumblers, pens and keyrings through to small runs, with student guidance in Korean and English.",
       "core3.l1": "Laser engraving · printing",
       "core3.l2": "Welcome kits · favours",
       "core3.l3": "Small runs · KO/EN guidance",
       "core3.cta": "See the product guide",
 
-      "core4.t": "Event gift sets<br>made to order",
-      "core4.d": "Gift sets for conferences, seminars, VIP guests and alumni events. We handle item selection, packing, quantities and delivery in one go.",
+      "core4.t": "Event gift sets", "core4.tag": "Made to order",
+      "core4.d": "Gift sets for conferences, seminars, VIP guests and alumni events. Item selection, packing, quantities and delivery handled in one go.",
       "core4.l1": "Conferences · seminars · alumni",
       "core4.l2": "VIP & thank-you gifts",
       "core4.l3": "Gift packing · delivery",
       "core4.cta": "Ask about gift sets",
 
-      "trust.1t": "Official Baksa Gown reseller", "trust.1s": "Master's & doctoral gowns",
-      "trust.2t": "Universities nationwide", "trust.2s": "Group orders & rental",
-      "trust.3t": "Design & sample approval", "trust.3s": "Delivery on schedule",
-      "trust.4t": "Card terminal on delivery", "trust.4s": "Quotation · tax invoice",
+      "show.kicker": "Product guide",
+      "show.title": "Four main products",
+      "show.note": "Open a card for what goes into the product and what recipients notice first.",
 
-      "proc.kicker": "PROCESS & SUPPORT",
-      "proc.title": "How we handle your order",
-      "proc.lead": "Send us the logo file and we prepare the rest. You approve each step, and we take care of the paperwork your office needs.",
-      "proc.s1t": "Brief & quotation", "proc.s1d": "We confirm items, quantities, budget and deadline, then send a quotation. Phone, email or a visit all work.",
-      "proc.s1n": "What we need · logo (AI, PDF, PNG), quantity, event date",
-      "proc.s2t": "Design & sample", "proc.s2d": "You see a design built around your logo first, then a sample where it matters before the full run.",
-      "proc.s2n": "To confirm · print position, colour, material",
-      "proc.s3t": "Production & QC", "proc.s3d": "Embroidery, engraving or printing, then a check of quantity and quality, packed individually.",
-      "proc.s3n": "To confirm · QC result shared",
-      "proc.s4t": "Delivery & settlement", "proc.s4d": "We deliver on the agreed date, and you can pay by card terminal on site.",
-      "proc.s4n": "Provided · quotation · delivery note · tax invoice · business registration",
-
-      "pay.t": "Card payment on delivery · full university paperwork",
-      "pay.d": "You can pay on site with the department's corporate card through our card terminal. We also prepare the documents your university's finance office asks for — quotation, delivery note, electronic tax invoice, business registration certificate and a copy of our bank account.",
-      "pay.doc1": "Quotation", "pay.doc2": "Delivery note", "pay.doc3": "E-tax invoice",
-      "pay.doc4": "Business registration", "pay.doc5": "Bank account copy",
-
-      "um.kicker": "UNIMONEY · DEPARTMENT PREPAID LIMIT",
-      "um.title": "Prepay first, order later —<br>tracked in department <em>UniMoney</em>",
-      "um.lead": "When a department processes its budget in advance, we issue a department code together with a UniMoney limit. Every order and release is deducted automatically, and staff can check the remaining limit and history with the code alone.",
-      "um.s1t": "Limit issued", "um.s1d": "Once the prepayment goes through, the department code and its UniMoney limit are issued.",
-      "um.s2t": "Deducted on order", "um.s2d": "Gown rental, event gift sets and engraving are deducted from that department's UniMoney at each release.",
-      "um.s3t": "Checked by code", "um.s3d": "No currency figures are shown. Only the department code reveals the remaining UniMoney and history.",
-      "um.gt": "Security & controls",
-      "um.g1": "Every department gets its own code; other departments' records cannot be viewed.",
-      "um.g2": "If a code is lost or the contact changes, we reissue it immediately and void the old one.",
-      "um.g3": "Each release comes with a delivery note and a deduction record; the deduction is final once your contact confirms it.",
-      "um.panelT": "Check remaining UniMoney by department code",
-      "um.panelD": "Enter your department code to see the limit granted, what has been deducted and what remains.",
-      "um.codeLabel": "Department code", "um.codeph": "e.g. DEMO-A101", "um.check": "Check balance",
-      "um.demoT": "Demo codes", "um.demoA": "(Engineering Dept. A)", "um.demoB": "(Humanities Dept. B)",
-      "um.demoNote": "Live departments each receive their own code.",
-      "um.codeIs": "Department code", "um.unit": "UniMoney",
-      "um.remainCap": "Remaining UniMoney", "um.remain": "Remaining", "um.granted": "Granted", "um.used": "Deducted",
-      "um.histT": "Release & deduction history",
-      "um.th1": "Date", "um.th2": "Item released", "um.th3": "Deducted", "um.th4": "Balance", "um.th5": "Status",
-      "um.ok": "Confirmed",
-      "um.note": "No currency figures are shown — only the department code reveals them. Every release is backed by a delivery note and a confirmation record, and deductions are final once your contact confirms.",
-      "um.none": "That department code is not registered. Demo codes are DEMO-A101 and DEMO-B202. Live departments each receive their own code.",
-      "um.err": "Please enter a department code.",
-
-      "show.kicker": "PRODUCT GUIDE · VIDEO SHOWCASE",
-      "show.title": "The product guide,<br><em>on video first</em>",
-      "show.lead": "Instead of a long detail page, our four main products open as short video cards. See what goes into each one, and what the recipient notices first, in one place. The event gift set already plays real delivery footage; the rest will play here as soon as filming is ready.",
-      "show.note": "Tap a card to open its composition and what recipients notice first.",
-
-      "reel.badge": "PREVIEW",
-      "reel.actual": "Actual Production",
       "reel.pending": "Footage in production",
+      "reel.open2": "See what's in it",
+      "reel.live": "Actual production footage · muted loop",
       "reel.ask": "Ask about this",
-      "reel.close": "Close preview",
-      "reel.open.gown": "Open the gown preview",
-      "reel.open.jacket": "Open the class jacket preview",
-      "reel.open.goods": "Open the engraved goods preview",
+      "reel.close": "Close",
+      "reel.open.gown": "Open the gown details",
+      "reel.open.jacket": "Open the class jacket details",
+      "reel.open.goods": "Open the engraved goods details",
       "reel.open.gift": "Open the event gift set production video",
 
-      "rd.kicker": "VIDEO PREVIEW",
+      "rd.kicker": "What goes in",
       "rd.compose": "What goes in",
       "rd.react": "What recipients notice first",
       "rd.ask": "Enquire about this product",
-      "rd.note": "This screen is a composition preview. Delivery and fitting footage will play right here as soon as it is ready.",
-      "rd.note.actual": "Actual production & delivery showcase.",
+      "rd.note": "This is the composition guide. Delivery and fitting footage will play here as soon as it is ready.",
+      "um.state": "Enter a department code and the remaining UniMoney and deduction history appear here.",
+      "rd.note.actual": "Actual production & delivery footage.",
 
-      "show.gown.t": "Master's / doctoral gown", "show.gown.tag": "Made or rented",
-      "show.gown.lead": "An outfit that stays in the photo. We fit regulations and sizing first.",
+      "show.gown.t": "Master's / doctoral gown", "show.gown.tag": "Made · rented",
+      "show.gown.spec": "Gown · cap · hood · stole / made or rented",
+      "show.gown.lead": "An outfit that stays in the photo. Regulations and sizing come first.",
       "show.gown.c1": "Gown, cap, hood and stole as one set",
       "show.gown.c2": "Made or rented to your school's colours and length",
       "show.gown.c3": "Sizes allocated from height and build, packed individually",
-      "show.gown.r1": "The shoulder line and length show first in a photo, so we confirm fabric and length against your school's rules.",
-      "show.gown.r2": "So nobody wears a gown that is loose or short on the day, we take heights and builds and split the sizes.",
-      "show.gown.r3": "For rentals we also book the return, cleaning and repacking, so the next ceremony is not held up.",
+      "show.gown.r1": "The shoulder line and length. Fabric and length are checked against your school's rules.",
+      "show.gown.r2": "So no one wears a gown that is loose or short, we split sizes from heights and builds.",
+      "show.gown.r3": "For rentals we book the return, cleaning and repacking so the next ceremony is not held up.",
 
       "show.jacket.t": "Class jacket", "show.jacket.tag": "Group order",
+      "show.jacket.spec": "Logo embroidery · patches / size split · individual packing",
       "show.jacket.lead": "Worn every day. Fit and embroidery finish come first.",
       "show.jacket.c1": "Departments, colleges and clubs",
       "show.jacket.c2": "Logo embroidery and patches, placed on the back and sleeve",
       "show.jacket.c3": "Measured sizes → split per person → named individual packing",
-      "show.jacket.r1": "How it fits and how heavy it feels — worn daily, so we check fabric and lining first.",
-      "show.jacket.r2": "Embroidery finish and colour — position agreed in the design so the logo stays sharp.",
+      "show.jacket.r1": "How it fits and how heavy it feels. Fabric and lining are checked first.",
+      "show.jacket.r2": "Embroidery finish and colour, with placement agreed so the logo stays sharp.",
       "show.jacket.r3": "So no one is left with the wrong size, we work from real measurements and split by person.",
 
       "show.goods.t": "Engraved goods · small runs", "show.goods.tag": "Engraving · small run",
+      "show.goods.spec": "Tumblers · pens · keyrings / laser engraving",
       "show.goods.lead": "Something they use straight away. We start with the items hands reach for.",
       "show.goods.c1": "Laser engraving on tumblers, pens and keyrings",
       "show.goods.c2": "Tote bags, stickers, embroidered towels, ceramic dishes and diploma cases",
       "show.goods.c3": "Welcome kits for international students, guidance in Korean and English",
-      "show.goods.r1": "Whether it is used the moment it is handed over — we start with the everyday items.",
-      "show.goods.r2": "Engraving position and finish — size and placement agreed so a small logo still reads.",
-      "show.goods.r3": "For international students we prepare English names and guidance in Korean and English.",
+      "show.goods.r1": "Whether it is used the moment it is handed over. We start with everyday items.",
+      "show.goods.r2": "Engraving position and finish, sized and placed so a small logo still reads.",
+      "show.goods.r3": "For international students we prepare English names and guidance in both languages.",
 
       "show.gift.t": "Event gift set", "show.gift.tag": "Made to order",
       "show.gift.lead": "The formality of opening the box. Nothing to be embarrassed about in front of guests.",
       "show.gift.c1": "Thank-you sets for conferences, seminars and alumni events",
       "show.gift.c2": "Box, padding and ribbon designed together",
       "show.gift.c3": "Quantities, name cards and seating order organised for the day",
-      "show.gift.r1": "The moment the box opens — box, padding and ribbon prepared to look right in front of guests.",
-      "show.gift.r2": "A set that can be explained — items chosen for a reason, not just for price.",
-      "show.gift.r3": "Organised down to quantities, name cards and seating order so distribution does not stall.",
+      "show.gift.r1": "The moment the box opens. Box, padding and ribbon prepared together.",
+      "show.gift.r2": "A set that can be explained, with items chosen for a reason.",
+      "show.gift.r3": "Organised down to quantities, name cards and seating so distribution does not stall.",
 
-      "items.kicker": "PRODUCT LINE-UP",
-      "items.title": "More items",
-      "items.note": "Tap a product to add it to the enquiry below.",
+      "items.kicker": "Item list",
+      "items.title": "Pick by item",
+      "items.note": "Tap an item and it is added to the enquiry below.",
+      "item.act": "Add to enquiry",
+
       "item.gown.n": "Master's / doctoral gown", "item.gown.d": "Gowns, caps and hoods made or rented to your school's regulations",
       "item.jacket.n": "Class jacket", "item.jacket.d": "Group orders for departments and colleges, with embroidery, patches and sizes",
       "item.gift.n": "Event gift set", "item.gift.d": "Thank-you sets for conferences, seminars and alumni events, packed and delivered",
@@ -393,7 +381,51 @@
       "moq.d": "Prices for gowns, jackets and group goods depend on quantity, material and the print or embroidery method. Small event orders and student favours are fine too. Send the quantity and the date you need, and we reply with a design and a quote together.",
       "moq.cta": "Ask about quantity",
 
-      "ct.kicker": "CONTACT",
+      "proc.kicker": "Process · delivery · paperwork",
+      "proc.title": "How we handle your order",
+      "proc.lead": "Send us the logo file and we prepare the rest. You approve each step, and we take care of the paperwork your office needs.",
+      "proc.s1t": "Brief & quotation", "proc.s1d": "We confirm items, quantities, budget and deadline, then send a quotation. Phone, email or a visit all work.",
+      "proc.s1n": "What we need · logo (AI, PDF, PNG), quantity, event date",
+      "proc.s2t": "Design & sample", "proc.s2d": "You see a design built around your logo first, then a sample where it matters before the full run.",
+      "proc.s2n": "To confirm · print position, colour, material",
+      "proc.s3t": "Production & QC", "proc.s3d": "Embroidery, engraving or printing, then a check of quantity and quality, packed individually.",
+      "proc.s3n": "To confirm · QC result shared",
+      "proc.s4t": "Delivery & settlement", "proc.s4d": "We deliver on the agreed date, and you can pay by card terminal on site.",
+      "proc.s4n": "Provided · quotation · delivery note · tax invoice · business registration",
+
+      "pay.kick": "Delivery · settlement",
+      "pay.t": "Card payment on delivery, with the university's paperwork",
+      "pay.d": "You can pay on site with the department's corporate card through our card terminal. We prepare the documents your university's finance office asks for, and can send them to the contact before delivery. Bank transfer is also available.",
+      "pay.cta": "Ask about settlement",
+      "pay.docsT": "Five documents",
+      "pay.doc1": "Quotation", "pay.doc2": "Delivery note", "pay.doc3": "E-tax invoice",
+      "pay.doc4": "Business registration", "pay.doc5": "Bank account copy",
+
+      "um.kicker": "UNIMONEY · Department prepaid limit",
+      "um.title": "Prepay first, order later —<br>tracked in department UniMoney",
+      "um.lead": "When a department processes its budget in advance, we issue a department code together with a UniMoney limit. Every order and release is deducted automatically, and staff can check the remaining limit and history with the code alone.",
+      "um.s1t": "Limit issued", "um.s1d": "Once the prepayment goes through, the department code and its UniMoney limit are issued.",
+      "um.s2t": "Deducted on order", "um.s2d": "Gown rental, event gift sets and engraving are deducted from that department's UniMoney at each release.",
+      "um.s3t": "Checked by code", "um.s3d": "No currency figures are shown. Only the department code reveals the remaining UniMoney and history.",
+      "um.gt": "Security & controls",
+      "um.g1": "Every department gets its own code; other departments' records cannot be viewed.",
+      "um.g2": "If a code is lost or the contact changes, we reissue it immediately and void the old one.",
+      "um.g3": "Each release comes with a delivery note and a deduction record; the deduction is final once your contact confirms it.",
+      "um.panelT": "Check remaining UniMoney by department code",
+      "um.panelD": "Enter your department code to see the limit granted, what has been deducted and what remains.",
+      "um.codeLabel": "Department code", "um.codeph": "e.g. DEMO-A101", "um.check": "Check balance",
+      "um.demoT": "Demo codes", "um.demoA": "(Engineering Dept. A)", "um.demoB": "(Humanities Dept. B)",
+      "um.demoNote": "Live departments each receive their own code.",
+      "um.codeIs": "Department code", "um.unit": "UniMoney",
+      "um.remainCap": "Remaining UniMoney", "um.remain": "Remaining", "um.granted": "Granted", "um.used": "Deducted",
+      "um.histT": "Release & deduction history",
+      "um.th1": "Date", "um.th2": "Item released", "um.th3": "Deducted", "um.th4": "Balance", "um.th5": "Status",
+      "um.ok": "Confirmed",
+      "um.note": "No currency figures are shown; only the department code reveals them. Every release is backed by a delivery note and a confirmation record, and deductions are final once your contact confirms.",
+      "um.none": "That department code is not registered. Demo codes are DEMO-A101 and DEMO-B202. Live departments each receive their own code.",
+      "um.err": "Please enter a department code.",
+
+      "ct.kicker": "Contact",
       "ct.title": "Planning an event?<br>Just ask us",
       "ct.lead": "Gowns, jackets, engraved goods and gift sets — send your enquiry below and our staff will get back to you. Adding your logo file, quantity and date helps us answer faster. Payment and paperwork are handled to fit your university's procedures.",
       "ct.phone": "Phone", "ct.email": "Email", "ct.copy": "Copy",
@@ -481,15 +513,16 @@
   var header = document.getElementById("header");
   var burger = document.getElementById("burger");
   var nav = document.getElementById("nav");
-
   var fab = document.querySelector(".fab");
   var contactSection = document.getElementById("contact");
+  var footerEl = document.querySelector(".footer");
 
   function onScroll() {
     if (header) header.classList.toggle("is-scrolled", window.scrollY > 8);
     if (fab && contactSection) {
       var nearContact = contactSection.getBoundingClientRect().top < window.innerHeight * 0.9;
-      fab.classList.toggle("is-shown", window.scrollY > 560 && !nearContact);
+      var nearFooter = footerEl && footerEl.getBoundingClientRect().top < window.innerHeight * 0.95;
+      fab.classList.toggle("is-shown", window.scrollY > 560 && !nearContact && !nearFooter);
     }
   }
   window.addEventListener("scroll", onScroll, { passive: true });
@@ -519,19 +552,6 @@
   try { saved = localStorage.getItem("ug-lang"); } catch (e) {}
   var fromUrl = new URLSearchParams(location.search).get("lang");
   apply(fromUrl === "en" || fromUrl === "ko" ? fromUrl : (saved === "en" ? "en" : "ko"));
-
-  /* ---------------------------------------------------------- reveal */
-  var reveals = document.querySelectorAll(".reveal");
-  if ("IntersectionObserver" in window) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) { en.target.classList.add("is-in"); io.unobserve(en.target); }
-      });
-    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
-    reveals.forEach(function (el) { io.observe(el); });
-  } else {
-    reveals.forEach(function (el) { el.classList.add("is-in"); });
-  }
 
   /* ---------------------------------------------------------- unimoney */
   var UMDATA = {
@@ -564,6 +584,8 @@
   function umRender(code) {
     var out = document.getElementById("umOut");
     if (!out) return;
+    var state = document.getElementById("umState");
+    if (state) state.hidden = true;
     var data = UMDATA[code];
     if (!data) {
       out.innerHTML = '<p class="umempty">' + esc(t("um.none")) + "</p>";
@@ -585,18 +607,16 @@
         '<div class="umbal__head"><div>' +
           '<p class="umbal__dept">' + esc(data.dept[lang] || data.dept.ko) + "</p>" +
           '<p class="umbal__code">' + esc(t("um.codeIs")) + " <b>" + esc(code) + "</b></p>" +
-        "</div><span class=\"umbal__badge\">UniMoney</span></div>" +
-        '<div class="umbal__sum">' +
-          '<div class="umbal__remain">' +
-            '<span class="umbal__num">' + remain + "</span>" +
-            '<span class="umbal__unit">' + esc(t("um.unit")) + "</span>" +
-            '<span class="umbal__cap">' + esc(t("um.remainCap")) + "</span>" +
-          "</div>" +
-          '<div class="umbal__stats">' +
-            "<div><span>" + esc(t("um.granted")) + "</span><b>" + data.granted + "</b></div>" +
-            "<div><span>" + esc(t("um.used")) + "</span><b>" + total + "</b></div>" +
-            "<div><span>" + esc(t("um.remain")) + "</span><b>" + remain + "</b></div>" +
-          "</div>" +
+        "</div></div>" +
+        '<div class="umbal__remain">' +
+          '<span class="umbal__cap">' + esc(t("um.remainCap")) + "</span>" +
+          '<span class="umbal__line"><b class="umbal__num">' + remain + "</b>" +
+          '<span class="umbal__unit">' + esc(t("um.unit")) + "</span></span>" +
+        "</div>" +
+        '<div class="umbal__stats">' +
+          "<div><span>" + esc(t("um.granted")) + "</span><b>" + data.granted + "</b></div>" +
+          "<div><span>" + esc(t("um.used")) + "</span><b>" + total + "</b></div>" +
+          "<div><span>" + esc(t("um.remain")) + "</span><b>" + remain + "</b></div>" +
         "</div>" +
         '<div class="umbal__bar"><i style="width:' + pct + '%"></i></div>' +
         '<div class="umbal__hist">' +
@@ -646,15 +666,6 @@
     }
   }
 
-  document.querySelectorAll(".item").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var name = lang === "en" ? btn.getAttribute("data-item-en") : btn.getAttribute("data-item");
-      addItemToForm(name, btn.getAttribute("data-kind"), true);
-      window.setTimeout(function () { if (itemsField) itemsField.focus({ preventScroll: true }); }, 620);
-    });
-  });
-
-  /* ------------------------------------------------- showcase (video cards) */
   function addItemToForm(name, kind, doScroll) {
     if (!itemsField || !name) return;
     var cur = itemsField.value.trim();
@@ -666,6 +677,14 @@
     if (doScroll) goContact();
   }
 
+  document.querySelectorAll(".item").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var name = lang === "en" ? btn.getAttribute("data-item-en") : btn.getAttribute("data-item");
+      addItemToForm(name, btn.getAttribute("data-kind"), true);
+      window.setTimeout(function () { if (itemsField) itemsField.focus({ preventScroll: true }); }, 620);
+    });
+  });
+
   document.querySelectorAll(".reel__cta").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var name = lang === "en" ? btn.getAttribute("data-item-en") : btn.getAttribute("data-item");
@@ -673,6 +692,7 @@
     });
   });
 
+  /* ------------------------------------------------- showcase (catalog modal) */
   var modal = document.getElementById("reelModal");
   var modalMedia = document.getElementById("reelMedia");
   var modalTitle = document.getElementById("reelTitle");
@@ -684,15 +704,15 @@
 
   function renderReel(card) {
     if (!card || !modal) return;
-    var scene = card.querySelector(".reel__scene");
     var title = card.querySelector(".reel__h");
     var tag = card.querySelector(".reel__tag");
     var detail = card.querySelector(".reel__detail");
+    var plate = card.querySelector(".reel__plateT");
+    var plateNote = card.querySelector(".reel__plateS");
     var tTitle = title ? title.textContent : "";
     var videoSrc = card.getAttribute("data-video");
 
     if (videoSrc) {
-      /* 실제 제작 사례: 왼쪽 프레임에서 영상이 바로 재생되고, 컨트롤로 멈추거나 되감아 볼 수 있게 */
       var poster = card.getAttribute("data-poster") || "";
       modal.classList.add("modal--video");
       modalMedia.innerHTML = '<div class="mmedia mmedia--video">' +
@@ -707,11 +727,10 @@
       }
     } else {
       modal.classList.remove("modal--video");
-      modalMedia.innerHTML = '<div class="mmedia">' +
-        (scene ? scene.outerHTML : "") +
-        '<span class="mmedia__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7V5Z"/></svg></span>' +
-        '<span class="mmedia__cap"><b>' + esc(tTitle) + "</b><i>" + esc(t("reel.pending")) + "</i></span>" +
-        "</div>";
+      modalMedia.innerHTML = '<div class="mmedia"><span class="mmedia__plate">' +
+        "<b>" + esc(plate ? plate.textContent : tTitle) + "</b>" +
+        "<i>" + esc(plateNote ? plateNote.textContent : t("reel.pending")) + "</i>" +
+        "</span></div>";
     }
     modalTitle.textContent = tTitle;
     modalTag.textContent = tag ? tag.textContent : "";
@@ -753,7 +772,7 @@
     if (mediaBtn) mediaBtn.addEventListener("click", function () { openReel(card); });
   });
 
-  /* 카드 영상: 화면에 들어올 때만 내려받아 재생하고, 벗어나면 멈춪다(모바일 데이터·배터리) */
+  /* 카드 영상: 화면에 들어올 때만 내려받아 재생하고, 벗어나면 멈춥니다 (모바일 데이터·배터리) */
   (function () {
     var vids = Array.prototype.slice.call(document.querySelectorAll("video[data-src]"));
     if (!vids.length) return;
@@ -771,7 +790,7 @@
       if (p && p.catch) p.catch(function () {});
     }
 
-    if (reduce) return; /* 움직임 최소화 설정이면 포스터 이미지만 보여 준다 */
+    if (reduce) return;
 
     if ("IntersectionObserver" in window) {
       var io = new IntersectionObserver(function (entries) {
@@ -867,7 +886,7 @@
   }
 
   function syncMailto() {
-    if (mailBtn) mailBtn.setAttribute("href", buildMailto());
+    if (mailBtn && form) mailBtn.setAttribute("href", buildMailto());
   }
   if (form) {
     form.addEventListener("input", syncMailto);

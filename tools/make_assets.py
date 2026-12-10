@@ -5,8 +5,8 @@
 
 Outputs (assets/img/): logo lockups, favicons and the Open Graph card.
 Source lockups: work/baksagaunsa/promo/v6/assets/logo_univgoods*.png
-The page uses no photographs — the hero is a typographic / card layout — so
-this script only builds the marks and the social card.
+The page uses no photographs — the hero is a typographic layout with a summary
+table — so this script only builds the marks and the social card.
 """
 import os
 from PIL import Image, ImageChops, ImageDraw, ImageFont
@@ -18,11 +18,13 @@ OUT = ROOT + "/work/univgoods-custom/assets/img"
 FONT_R = "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.otf"
 FONT_S = "/usr/share/fonts/pickle-hwp/NotoSerifCJKkr-Regular.otf"
 
-NAVY = (12, 35, 55)
-GOLD = (198, 161, 91)
-GOLD_2 = (223, 196, 140)
-WHITE = (255, 255, 255)
-TEXT_2 = (214, 224, 233)
+BG = (248, 247, 244)      # 오프화이트 바탕
+WARM = (239, 236, 230)
+INK = (27, 26, 24)        # 딥 차콜 글자
+MUTED = (102, 99, 93)
+LINE = (221, 217, 208)
+GRID = (241, 238, 232)
+ACCENT = (36, 48, 44)     # 딥 포레스트 (한 색만)
 
 
 def fit(draw, text, font_path, start, min_size, max_width):
@@ -38,48 +40,44 @@ def fit(draw, text, font_path, start, min_size, max_width):
 
 def og_image():
     W, H = 1200, 630
-    im = Image.new("RGB", (W, H), NAVY)
+    im = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(im)
 
-    # soft gold glow, right side
-    for i in range(70):
-        r = 560 - i * 8
-        if r < 40:
-            break
-        a = 5 + i // 4
-        d.ellipse([W - 190 - r, -r + 40, W - 190 + r, r + 40], fill=(12 + a, 35 + a, 55 + a))
-    # hairline grid
+    # 1px hairline grid — 카탈로그 종이 느낌
     for x in range(0, W, 60):
-        d.line([(x, 0), (x, H)], fill=(16, 42, 65), width=1)
+        d.line([(x, 0), (x, H)], fill=GRID, width=1)
     for y in range(0, H, 60):
-        d.line([(0, y), (W, y)], fill=(16, 42, 65), width=1)
+        d.line([(0, y), (W, y)], fill=GRID, width=1)
 
-    logo = Image.open(A + "logo_univgoods_light.png").convert("RGBA")
-    lw = 280
+    logo = Image.open(OUT + "/logo-univgoods-header.png").convert("RGB")
+    lw = 250
     logo = logo.resize((lw, int(logo.height * lw / logo.width)), Image.LANCZOS)
-    im.paste(logo, (72, 52), logo)
+    # 바탕과 같은 색은 투명하게 — 격자선이 로고 뒤로 이어지도록
+    mask = ImageChops.difference(logo, Image.new("RGB", logo.size, BG)).convert("L")
+    mask = mask.point(lambda v: 255 if v > 12 else 0)
+    im.paste(logo, (70, 52), mask)
 
     max_w = W - 148
-    fk = ImageFont.truetype(FONT_R, 19)
-    d.text((74, 236), "대학 굿즈 전문 기업 · 학과·행사 담당자 제작 파트너", font=fk, fill=GOLD)
+    d.rectangle([74, 254, 82, 262], fill=ACCENT)
+    fk = ImageFont.truetype(FONT_R, 18)
+    d.text((94, 247), "대학 굿즈 전문 기업 · 학과·행사 담당자 제작 파트너", font=fk, fill=MUTED)
 
     headline = "학위복 · 과잠 · 굿즈 각인"
-    fs = fit(d, headline, FONT_S, 60, 40, max_w)
-    d.text((72, 268), headline, font=fs, fill=WHITE)
-    d.line([(76, 358), (188, 358)], fill=GOLD, width=3)
+    fs = fit(d, headline, FONT_S, 54, 34, max_w)
+    d.text((72, 290), headline, font=fs, fill=INK)
+    d.text((72, 290 + fs.size + 20), "행사 선물세트까지", font=fs, fill=INK)
 
-    l1 = "석·박사 학위복 제작·대여 · 학교 점퍼(과잠) 단체 제작"
-    l2 = "굿즈 각인 · 행사 선물세트 · 유학생 소량 굿즈"
-    fr = fit(d, l1, FONT_R, 25, 17, max_w)
-    d.text((74, 388), l1, font=fr, fill=GOLD_2)
-    d.text((74, 430), l2, font=fr, fill=TEXT_2)
+    y = 290 + (fs.size + 20) * 2 + 26
+    d.line([(72, y), (W - 72, y)], fill=LINE, width=1)
 
-    fm = ImageFont.truetype(FONT_R, 20)
-    d.text((74, 540), "sanjinimall.com", font=fm, fill=GOLD)
-    d.text((360, 540), "대학 굿즈 전문 기업", font=fm, fill=TEXT_2)
-    d.text((650, 540), "1688-0147", font=fm, fill=TEXT_2)
+    fr = fit(d, "석·박사 학위복 · 학교 점퍼(과잠) · 굿즈 각인 · 행사 선물세트", FONT_R, 21, 16, max_w)
+    d.text((72, y + 24), "석·박사 학위복 · 학교 점퍼(과잠) · 굿즈 각인 · 행사 선물세트", font=fr, fill=MUTED)
 
-    im.save(OUT + "/og-image.jpg", "JPEG", quality=88, optimize=True)
+    fm = ImageFont.truetype(FONT_R, 18)
+    d.text((72, H - 58), "sanjinmall.com", font=fm, fill=INK)
+    d.text((330, H - 58), "1688-0147 · univgoods@naver.com", font=fm, fill=MUTED)
+
+    im.save(OUT + "/og-image.jpg", "JPEG", quality=90, optimize=True)
     print("og-image.jpg", im.size)
 
 
@@ -88,7 +86,7 @@ def favicons():
     # gift-box mark sits in the upper middle of the lockup
     box = src.crop((int(src.width * .34), 0, int(src.width * .66), int(src.height * .55)))
     for size, name in ((32, "favicon-32.png"), (180, "apple-touch-icon.png")):
-        canvas = Image.new("RGB", (size, size), NAVY)
+        canvas = Image.new("RGB", (size, size), INK)
         pad = int(size * .16)
         bw = size - pad * 2
         bh = int(box.height * bw / box.width)
@@ -106,6 +104,9 @@ def logos():
     # same lockup multiplied onto the page's paper colour, so the header needs no blend mode
     ImageChops.multiply(base, Image.new("RGB", base.size, (252, 250, 245)))\
         .save(OUT + "/logo-univgoods-paper.png", "PNG", optimize=True)
+    # 현재 헤더 바탕색(#F8F7F4)에 맞춘 잠금 이미지
+    ImageChops.multiply(base, Image.new("RGB", base.size, BG))\
+        .save(OUT + "/logo-univgoods-header.png", "PNG", optimize=True)
     light = Image.open(A + "logo_univgoods_light.png").convert("RGBA").resize((408, 182), Image.LANCZOS)
     light.save(OUT + "/logo-univgoods-light.png", "PNG", optimize=True)
     print("logos ok")
