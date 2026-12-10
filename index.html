@@ -107,7 +107,6 @@
 
     <nav class="nav" id="nav" aria-label="주요 메뉴">
       <a href="#items" data-i18n="nav.items">상품 안내</a>
-      <a href="#unimoney" data-i18n="nav.money">정산 · 유니머니</a>
       <a href="#process" data-i18n="nav.process">진행 절차</a>
       <a class="nav__cta" href="#contact" data-i18n="nav.contact">상담 · 문의</a>
     </nav>
@@ -442,92 +441,6 @@
   </div>
 </section>
 
-<!-- ===================== UNIMONEY ===================== -->
-<section class="section section--mint umsec" id="unimoney">
-  <div class="wrap um__grid">
-    <div class="um__intro">
-      <p class="kicker" data-i18n="um.kicker">정산 · 유니머니 학과 선결제 한도</p>
-      <h2 class="h2" data-i18n-html="um.title">정산은 유니머니 선결제부터<br>납품 현장 결제까지</h2>
-      <p class="um__lead" data-i18n="um.lead">학과에서 예산을 먼저 집행하시면 학과 전용 코드와 함께 유니머니 한도가 부여됩니다. 주문·출고 때마다 자동으로 차감되고, 담당 선생님은 학과 코드로 잔여 한도와 사용 내역을 확인하실 수 있습니다.</p>
-
-      <ol class="umsteps">
-        <li class="umstep">
-          <div>
-            <h3 data-i18n="um.s1t">한도 부여</h3>
-            <p data-i18n="um.s1d">선결제를 진행하시면 학과 전용 코드와 함께 유니머니 한도가 발급됩니다.</p>
-          </div>
-        </li>
-        <li class="umstep">
-          <div>
-            <h3 data-i18n="um.s2t">주문 시 자동 차감</h3>
-            <p data-i18n="um.s2d">학위복 대여, 행사 선물세트, 굿즈 각인 등 출고 때마다 해당 학과 유니머니에서 차감됩니다.</p>
-          </div>
-        </li>
-        <li class="umstep">
-          <div>
-            <h3 data-i18n="um.s3t">코드로 확인</h3>
-            <p data-i18n="um.s3d">금액이 그대로 노출되지 않습니다. 학과 전용 코드로만 잔여 유니머니와 사용 내역을 확인합니다.</p>
-          </div>
-        </li>
-      </ol>
-
-      <div class="umsec__guard">
-        <p class="guard__t" data-i18n="um.gt">보안 · 관리 원칙</p>
-        <ul class="umguard">
-          <li data-i18n="um.g1">학과별 고유 코드를 발급하고, 다른 학과의 내역은 열람할 수 없도록 차단합니다.</li>
-          <li data-i18n="um.g2">코드 분실이나 담당자 변경 시 즉시 재발급하고 기존 코드는 폐기합니다.</li>
-          <li data-i18n="um.g3">출고·차감 건마다 거래명세서와 차감 확인 내역을 증빙으로 드립니다. 담당자 확인 후 차감됩니다.</li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="umpanel">
-      <div class="umpanel__head">
-        <h3 data-i18n="um.panelT">학과 코드로 잔여 유니머니 확인</h3>
-        <p data-i18n="um.panelD">학과 전용 코드를 입력하시면 부여·차감·잔여 내역을 확인하실 수 있습니다.</p>
-      </div>
-
-      <form class="umform" id="umForm" novalidate>
-        <label class="umform__label" for="umCode" data-i18n="um.codeLabel">학과 코드</label>
-        <div class="umform__row">
-          <input id="umCode" name="code" type="text" spellcheck="false" autocomplete="off" placeholder="예) DEMO-A101" data-i18n-ph="um.codeph" aria-describedby="umDemo">
-          <button class="btn btn--primary" type="submit"><span data-i18n="um.check">잔여 한도 확인</span></button>
-        </div>
-        <p class="umform__demo" id="umDemo"><span data-i18n="um.demoT">체험용 예시 코드</span>
-          <button type="button" class="umchip" data-code="DEMO-A101">DEMO-A101</button>
-          <span data-i18n="um.demoA">(공학계열 A학과)</span>
-          <button type="button" class="umchip" data-code="DEMO-B202">DEMO-B202</button>
-          <span data-i18n="um.demoB">(인문계열 B학과)</span></p>
-        <p class="umform__note" data-i18n="um.demoNote">실제 운영 시 학과별 전용 코드가 발급됩니다.</p>
-      </form>
-
-      <div class="umout" id="umOut" role="status" aria-live="polite"></div>
-      <p class="umstate" id="umState" data-i18n="um.state">학과 코드를 조회하면 이곳에 잔여 유니머니와 출고·차감 내역이 표시됩니다.</p>
-    </div>
-  </div>
-
-    <div class="wrap">
-      <div class="pay">
-      <div class="pay__main">
-        <p class="pay__kick" data-i18n="pay.kick">납품 · 정산</p>
-        <h3 data-i18n="pay.t">납품 시 현장 카드 결제, 학교 행정 서류 일체</h3>
-        <p data-i18n="pay.d">학과 법인카드로 납품 현장에서 카드 단말기로 바로 결제하실 수 있습니다. 학교 행정 집행에 맞춰 필요한 서류를 함께 준비해 드립니다. 계좌이체도 가능하며, 서류는 담당 선생님께 먼저 보내 드립니다.</p>
-        <a class="btn btn--line" href="#contact" data-i18n="pay.cta">정산 방식 상담</a>
-      </div>
-      <div class="pay__docs">
-        <p class="pay__docsT" data-i18n="pay.docsT">행정 서류 5종</p>
-        <ul class="pay__doclist">
-          <li><span data-i18n="pay.doc1">견적서</span><i aria-hidden="true">✓</i></li>
-          <li><span data-i18n="pay.doc2">거래명세서</span><i aria-hidden="true">✓</i></li>
-          <li><span data-i18n="pay.doc3">전자세금계산서</span><i aria-hidden="true">✓</i></li>
-          <li><span data-i18n="pay.doc4">사업자등록증</span><i aria-hidden="true">✓</i></li>
-          <li><span data-i18n="pay.doc5">통장사본</span><i aria-hidden="true">✓</i></li>
-        </ul>
-      </div>
-    </div>
-    </div>
-</section>
-
 <!-- ===================== PROCESS ===================== -->
 <section class="section section--white section--ruled" id="process">
   <div class="wrap">
@@ -565,6 +478,25 @@
         <span class="step__need" data-i18n="proc.s4n">지원 · 견적서 · 거래명세서 · 세금계산서 · 사업자등록증</span>
       </li>
     </ol>
+
+    <div class="pay">
+      <div class="pay__main">
+        <p class="pay__kick" data-i18n="pay.kick">납품 · 정산</p>
+        <h3 data-i18n="pay.t">납품 시 현장 카드 결제, 학교 행정 서류 일체</h3>
+        <p data-i18n="pay.d">학과 법인카드로 납품 현장에서 카드 단말기로 바로 결제하실 수 있습니다. 학교 행정 집행에 맞춰 필요한 서류를 함께 준비해 드립니다. 계좌이체도 가능하며, 서류는 담당 선생님께 먼저 보내 드립니다.</p>
+        <a class="btn btn--line" href="#contact" data-i18n="pay.cta">정산 방식 상담</a>
+      </div>
+      <div class="pay__docs">
+        <p class="pay__docsT" data-i18n="pay.docsT">행정 서류 5종</p>
+        <ul class="pay__doclist">
+          <li><span data-i18n="pay.doc1">견적서</span><i aria-hidden="true">✓</i></li>
+          <li><span data-i18n="pay.doc2">거래명세서</span><i aria-hidden="true">✓</i></li>
+          <li><span data-i18n="pay.doc3">전자세금계산서</span><i aria-hidden="true">✓</i></li>
+          <li><span data-i18n="pay.doc4">사업자등록증</span><i aria-hidden="true">✓</i></li>
+          <li><span data-i18n="pay.doc5">통장사본</span><i aria-hidden="true">✓</i></li>
+        </ul>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -664,6 +596,87 @@
     </form>
   </div>
 </section>
+
+<!-- ===================== UNIMONEY (학과 담당자 전용 · 조용히 접힘) ===================== -->
+<section class="umquiet" id="unimoney" aria-label="유니머니 · 학과 담당자 전용" data-i18n-aria="um.secLabel">
+  <div class="wrap">
+    <div class="umquiet__bar">
+      <p class="umquiet__q"><i class="umquiet__dot" aria-hidden="true"></i><span data-i18n="um.q">이미 등록된 학과·기관 담당자이신가요?</span></p>
+      <button class="umquiet__toggle" type="button" id="umToggle" aria-expanded="false" aria-controls="umBody">
+        <span class="umquiet__whenClosed" data-i18n="um.toggle">유니머니 잔여한도 조회 · 제도 안내 열기</span>
+        <span class="umquiet__whenOpen" data-i18n="um.toggleClose">유니머니 잔여한도 조회 · 제도 안내 접기</span>
+        <svg class="umquiet__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+    </div>
+
+    <div class="umquiet__body" id="umBody">
+      <div class="umquiet__inner">
+        <div class="um__grid">
+          <div class="um__intro">
+            <p class="kicker" data-i18n="um.kicker">학과 · 기관 담당자 전용</p>
+            <h2 class="h2 um__title" data-i18n="um.title">유니머니 — 학과 선결제 한도</h2>
+            <p class="um__lead" data-i18n="um.lead">학과에서 예산을 먼저 집행하시면 학과 전용 코드와 함께 유니머니 한도가 부여됩니다. 주문·출고 때마다 자동으로 차감되고, 담당 선생님은 학과 코드로 잔여 한도와 사용 내역을 확인하실 수 있습니다.</p>
+
+            <ol class="umsteps">
+              <li class="umstep">
+                <div>
+                  <h3 data-i18n="um.s1t">한도 부여</h3>
+                  <p data-i18n="um.s1d">선결제를 진행하시면 학과 전용 코드와 함께 유니머니 한도가 발급됩니다.</p>
+                </div>
+              </li>
+              <li class="umstep">
+                <div>
+                  <h3 data-i18n="um.s2t">주문 시 자동 차감</h3>
+                  <p data-i18n="um.s2d">학위복 대여, 행사 선물세트, 굿즈 각인 등 출고 때마다 해당 학과 유니머니에서 차감됩니다.</p>
+                </div>
+              </li>
+              <li class="umstep">
+                <div>
+                  <h3 data-i18n="um.s3t">코드로 확인</h3>
+                  <p data-i18n="um.s3d">금액이 그대로 노출되지 않습니다. 학과 전용 코드로만 잔여 유니머니와 사용 내역을 확인합니다.</p>
+                </div>
+              </li>
+            </ol>
+
+            <div class="umsec__guard">
+              <p class="guard__t" data-i18n="um.gt">보안 · 관리 원칙</p>
+              <ul class="umguard">
+                <li data-i18n="um.g1">학과별 고유 코드를 발급하고, 다른 학과의 내역은 열람할 수 없도록 차단합니다.</li>
+                <li data-i18n="um.g2">코드 분실이나 담당자 변경 시 즉시 재발급하고 기존 코드는 폐기합니다.</li>
+                <li data-i18n="um.g3">출고·차감 건마다 거래명세서와 차감 확인 내역을 증빙으로 드립니다. 담당자 확인 후 차감됩니다.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="umpanel">
+            <div class="umpanel__head">
+              <h3 data-i18n="um.panelT">학과 코드로 잔여 유니머니 확인</h3>
+              <p data-i18n="um.panelD">학과 전용 코드를 입력하시면 부여·차감·잔여 내역을 확인하실 수 있습니다.</p>
+            </div>
+
+            <form class="umform" id="umForm" novalidate>
+              <label class="umform__label" for="umCode" data-i18n="um.codeLabel">학과 코드</label>
+              <div class="umform__row">
+                <input id="umCode" name="code" type="text" spellcheck="false" autocomplete="off" placeholder="예) DEMO-A101" data-i18n-ph="um.codeph" aria-describedby="umDemo">
+                <button class="btn btn--primary" type="submit"><span data-i18n="um.check">잔여 한도 확인</span></button>
+              </div>
+              <p class="umform__demo" id="umDemo"><span data-i18n="um.demoT">체험용 예시 코드</span>
+                <button type="button" class="umchip" data-code="DEMO-A101">DEMO-A101</button>
+                <span data-i18n="um.demoA">(공학계열 A학과)</span>
+                <button type="button" class="umchip" data-code="DEMO-B202">DEMO-B202</button>
+                <span data-i18n="um.demoB">(인문계열 B학과)</span></p>
+              <p class="umform__note" data-i18n="um.demoNote">실제 운영 시 학과별 전용 코드가 발급됩니다.</p>
+            </form>
+
+            <div class="umout" id="umOut" role="status" aria-live="polite"></div>
+            <p class="umstate" id="umState" data-i18n="um.state">학과 코드를 조회하면 이곳에 잔여 유니머니와 출고·차감 내역이 표시됩니다.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 </main>
 
 <!-- ===================== SHOWCASE MODAL ===================== -->
@@ -697,7 +710,6 @@
 
     <nav class="footer__menu" aria-label="푸터 메뉴">
       <a href="#items" data-i18n="nav.items">상품 안내</a>
-      <a href="#unimoney" data-i18n="nav.money">정산 · 유니머니</a>
       <a href="#process" data-i18n="nav.process">진행 절차</a>
       <a href="#contact" data-i18n="nav.contact">상담 · 문의</a>
       <a href="https://smartstore.naver.com/univgoods" target="_blank" rel="noopener" data-i18n="foot.store">스마트스토어</a>

@@ -127,7 +127,7 @@
 
       "proc.kicker": "진행 절차",
       "proc.title": "맡기시면 이렇게 진행됩니다",
-      "proc.lead": "로고 파일만 주시면 나머지는 저희가 준비합니다. 각 단계마다 확인받고 진행하며, 정산과 행정 서류는 위 정산 안내에서 먼저 확인하실 수 있습니다.",
+      "proc.lead": "로고 파일만 주시면 나머지는 저희가 준비합니다. 각 단계마다 확인받고 진행하며, 납품 현장 결제와 행정 서류는 이어서 한눈에 확인하실 수 있습니다.",
       "proc.s1t": "상담 · 견적", "proc.s1d": "품목, 수량, 예산, 납기를 확인하고 견적서를 드립니다. 전화·이메일·방문 모두 가능합니다.",
       "proc.s1n": "필요 자료 · 로고(AI·PDF·PNG), 수량, 사용 날짜",
       "proc.s2t": "시안 · 샘플", "proc.s2d": "로고를 살린 시안을 먼저 보여 드리고, 필요한 품목은 샘플로 확인한 뒤 진행합니다.",
@@ -145,8 +145,12 @@
       "pay.doc1": "견적서", "pay.doc2": "거래명세서", "pay.doc3": "전자세금계산서",
       "pay.doc4": "사업자등록증", "pay.doc5": "통장사본",
 
-      "um.kicker": "정산 · 유니머니 학과 선결제 한도",
-      "um.title": "정산은 유니머니 선결제부터<br>납품 현장 결제까지",
+      "um.secLabel": "유니머니 · 학과 담당자 전용",
+      "um.q": "이미 등록된 학과·기관 담당자이신가요?",
+      "um.toggle": "유니머니 잔여한도 조회 · 제도 안내 열기",
+      "um.toggleClose": "유니머니 잔여한도 조회 · 제도 안내 접기",
+      "um.kicker": "학과 · 기관 담당자 전용",
+      "um.title": "유니머니 — 학과 선결제 한도",
       "um.lead": "학과에서 예산을 먼저 집행하시면 학과 전용 코드와 함께 유니머니 한도가 부여됩니다. 주문·출고 때마다 자동으로 차감되고, 담당 선생님은 학과 코드로 잔여 한도와 사용 내역을 확인하실 수 있습니다.",
       "um.s1t": "한도 부여", "um.s1d": "선결제를 진행하시면 학과 전용 코드와 함께 유니머니 한도가 발급됩니다.",
       "um.s2t": "주문 시 자동 차감", "um.s2d": "학위복 대여, 행사 선물세트, 굿즈 각인 등 출고 때마다 해당 학과 유니머니에서 차감됩니다.",
@@ -327,7 +331,7 @@
 
       "proc.kicker": "Process",
       "proc.title": "How we handle your order",
-      "proc.lead": "Send us the logo file and we prepare the rest. You approve each step; settlement and paperwork are set out above.",
+      "proc.lead": "Send us the logo file and we prepare the rest. You approve each step; card payment on delivery and the paperwork are set out just below.",
       "proc.s1t": "Brief & quotation", "proc.s1d": "We confirm items, quantities, budget and deadline, then send a quotation. Phone, email or a visit all work.",
       "proc.s1n": "What we need · logo (AI, PDF, PNG), quantity, event date",
       "proc.s2t": "Design & sample", "proc.s2d": "You see a design built around your logo first, then a sample where it matters before the full run.",
@@ -345,8 +349,12 @@
       "pay.doc1": "Quotation", "pay.doc2": "Delivery note", "pay.doc3": "E-tax invoice",
       "pay.doc4": "Business registration", "pay.doc5": "Bank account copy",
 
-      "um.kicker": "Settlement · UniMoney department prepaid limit",
-      "um.title": "Settlement from the UniMoney prepayment<br>to the card payment on delivery",
+      "um.secLabel": "UniMoney — for department contacts",
+      "um.q": "Already a registered department or institution contact?",
+      "um.toggle": "Open UniMoney balance & scheme guide",
+      "um.toggleClose": "Close the UniMoney balance & scheme guide",
+      "um.kicker": "For department & institution contacts",
+      "um.title": "UniMoney — department prepaid limit",
       "um.lead": "When a department processes its budget in advance, we issue a department code together with a UniMoney limit. Every order and release is deducted automatically, and staff can check the remaining limit and history with the code alone.",
       "um.s1t": "Limit issued", "um.s1d": "Once the prepayment goes through, the department code and its UniMoney limit are issued.",
       "um.s2t": "Deducted on order", "um.s2d": "Gown rental, event gift sets and engraving are deducted from that department's UniMoney at each release.",
@@ -597,6 +605,32 @@
       });
     });
   }
+
+  /* ------------------------------------------- unimoney (quiet, folded by default) */
+  var umSec = document.getElementById("unimoney");
+  var umToggle = document.getElementById("umToggle");
+  var umBody = document.getElementById("umBody");
+
+  function setUm(open) {
+    if (!umSec || !umToggle || !umBody) return;
+    umSec.classList.toggle("is-open", open);
+    umToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) umBody.removeAttribute("inert");
+    else umBody.setAttribute("inert", "");
+  }
+
+  if (umToggle) {
+    setUm(false);
+    umToggle.addEventListener("click", function () {
+      setUm(!umSec.classList.contains("is-open"));
+    });
+  }
+
+  function umFromHash() {
+    if (location.hash === "#unimoney") setUm(true);
+  }
+  umFromHash();
+  window.addEventListener("hashchange", umFromHash);
 
   /* ---------------------------------------------------------- item -> form */
   var itemsField = document.getElementById("f-items");
