@@ -102,23 +102,25 @@
 
       "show.kicker": "PRODUCT GUIDE · VIDEO SHOWCASE",
       "show.title": "상품 안내<br><em>영상으로 먼저</em> 보세요",
-      "show.lead": "긴 상세 페이지 대신, 주력 상품 네 가지를 짧은 영상 카드로 먼저 보여 드립니다. 어떤 구성으로 나가고, 받는 분이 어디를 먼저 보는지 카드에서 한 번에 확인하실 수 있습니다. 실제 납품·착용 촬영본은 준비되는 대로 같은 자리에서 재생됩니다.",
+      "show.lead": "긴 상세 페이지 대신, 주력 상품 네 가지를 짧은 영상 카드로 먼저 보여 드립니다. 어떤 구성으로 나가고, 받는 분이 어디를 먼저 보는지 카드에서 한 번에 확인하실 수 있습니다. 행사 선물세트는 실제 납품 사례 영상으로 지금 재생되고, 나머지 촬영본은 준비되는 대로 같은 자리에서 재생됩니다.",
       "show.note": "카드를 누르면 상품 구성과 ‘받는 분 반응 포인트’가 열립니다.",
 
       "reel.badge": "PREVIEW",
+      "reel.actual": "실제 제작 사례",
       "reel.pending": "촬영본 준비 중",
       "reel.ask": "이 상품 문의",
       "reel.close": "미리보기 닫기",
       "reel.open.gown": "석·박사 학위복 미리보기 열기",
       "reel.open.jacket": "학교 점퍼(과잠) 미리보기 열기",
       "reel.open.goods": "굿즈 각인 미리보기 열기",
-      "reel.open.gift": "행사 선물세트 미리보기 열기",
+      "reel.open.gift": "행사 선물세트 실제 제작 사례 영상 열기",
 
       "rd.kicker": "VIDEO PREVIEW",
       "rd.compose": "이렇게 구성됩니다",
       "rd.react": "받는 분이 먼저 보는 것",
       "rd.ask": "이 상품으로 문의하기",
       "rd.note": "지금 보시는 화면은 구성 미리보기입니다. 실제 납품·착용 촬영본이 준비되는 대로 이 자리에서 바로 재생됩니다.",
+      "rd.note.actual": "실제 납품·제작 사례 영상입니다.",
 
       "show.gown.t": "석·박사 학위복", "show.gown.tag": "제작 · 대여",
       "show.gown.lead": "사진에 그대로 남는 옷. 학교 규정과 사이즈를 먼저 맞춥니다.",
@@ -312,23 +314,25 @@
 
       "show.kicker": "PRODUCT GUIDE · VIDEO SHOWCASE",
       "show.title": "The product guide,<br><em>on video first</em>",
-      "show.lead": "Instead of a long detail page, our four main products open as short video cards. See what goes into each one, and what the recipient notices first, in one place. Delivery and fitting footage will play right here as soon as it is ready.",
+      "show.lead": "Instead of a long detail page, our four main products open as short video cards. See what goes into each one, and what the recipient notices first, in one place. The event gift set already plays real delivery footage; the rest will play here as soon as filming is ready.",
       "show.note": "Tap a card to open its composition and what recipients notice first.",
 
       "reel.badge": "PREVIEW",
+      "reel.actual": "Actual Production",
       "reel.pending": "Footage in production",
       "reel.ask": "Ask about this",
       "reel.close": "Close preview",
       "reel.open.gown": "Open the gown preview",
       "reel.open.jacket": "Open the class jacket preview",
       "reel.open.goods": "Open the engraved goods preview",
-      "reel.open.gift": "Open the event gift set preview",
+      "reel.open.gift": "Open the event gift set production video",
 
       "rd.kicker": "VIDEO PREVIEW",
       "rd.compose": "What goes in",
       "rd.react": "What recipients notice first",
       "rd.ask": "Enquire about this product",
       "rd.note": "This screen is a composition preview. Delivery and fitting footage will play right here as soon as it is ready.",
+      "rd.note.actual": "Actual production & delivery showcase.",
 
       "show.gown.t": "Master's / doctoral gown", "show.gown.tag": "Made or rented",
       "show.gown.lead": "An outfit that stays in the photo. We fit regulations and sizing first.",
@@ -685,12 +689,30 @@
     var tag = card.querySelector(".reel__tag");
     var detail = card.querySelector(".reel__detail");
     var tTitle = title ? title.textContent : "";
+    var videoSrc = card.getAttribute("data-video");
 
-    modalMedia.innerHTML = '<div class="mmedia">' +
-      (scene ? scene.outerHTML : "") +
-      '<span class="mmedia__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7V5Z"/></svg></span>' +
-      '<span class="mmedia__cap"><b>' + esc(tTitle) + "</b><i>" + esc(t("reel.pending")) + "</i></span>" +
-      "</div>";
+    if (videoSrc) {
+      /* 실제 제작 사례: 왼쪽 프레임에서 영상이 바로 재생되고, 컨트롤로 멈추거나 되감아 볼 수 있게 */
+      var poster = card.getAttribute("data-poster") || "";
+      modal.classList.add("modal--video");
+      modalMedia.innerHTML = '<div class="mmedia mmedia--video">' +
+        '<video class="mmedia__video" src="' + esc(videoSrc) + '"' +
+        (poster ? ' poster="' + esc(poster) + '"' : "") +
+        ' controls muted loop playsinline preload="auto" aria-label="' + esc(tTitle) + '"></video>' +
+        "</div>";
+      var mv = modalMedia.querySelector("video");
+      if (mv) {
+        var pr = mv.play();
+        if (pr && pr.catch) pr.catch(function () {});
+      }
+    } else {
+      modal.classList.remove("modal--video");
+      modalMedia.innerHTML = '<div class="mmedia">' +
+        (scene ? scene.outerHTML : "") +
+        '<span class="mmedia__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7V5Z"/></svg></span>' +
+        '<span class="mmedia__cap"><b>' + esc(tTitle) + "</b><i>" + esc(t("reel.pending")) + "</i></span>" +
+        "</div>";
+    }
     modalTitle.textContent = tTitle;
     modalTag.textContent = tag ? tag.textContent : "";
     modalDetail.innerHTML = "";
@@ -716,7 +738,12 @@
   function closeReel() {
     if (!modal || modal.hidden) return;
     modal.hidden = true;
+    modal.classList.remove("modal--video");
     document.body.classList.remove("is-locked");
+    if (modalMedia) {
+      Array.prototype.forEach.call(modalMedia.querySelectorAll("video"), function (v) { v.pause(); });
+      modalMedia.innerHTML = "";
+    }
     activeReel = null;
     if (lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus();
   }
@@ -725,6 +752,39 @@
     var mediaBtn = card.querySelector(".reel__media");
     if (mediaBtn) mediaBtn.addEventListener("click", function () { openReel(card); });
   });
+
+  /* 카드 영상: 화면에 들어올 때만 내려받아 재생하고, 벗어나면 멈춪다(모바일 데이터·배터리) */
+  (function () {
+    var vids = Array.prototype.slice.call(document.querySelectorAll("video[data-src]"));
+    if (!vids.length) return;
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function load(v) {
+      if (!v.getAttribute("src")) {
+        v.setAttribute("src", v.getAttribute("data-src"));
+        v.load();
+      }
+    }
+    function play(v) {
+      load(v);
+      var p = v.play();
+      if (p && p.catch) p.catch(function () {});
+    }
+
+    if (reduce) return; /* 움직임 최소화 설정이면 포스터 이미지만 보여 준다 */
+
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) play(e.target);
+          else e.target.pause();
+        });
+      }, { rootMargin: "240px 0px", threshold: 0.2 });
+      vids.forEach(function (v) { io.observe(v); });
+    } else {
+      vids.forEach(play);
+    }
+  })();
 
   if (modal) {
     modal.querySelectorAll("[data-close]").forEach(function (el) {

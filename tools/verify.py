@@ -88,6 +88,19 @@ def run(pw):
         .map(s => s.id)"""))
     report("showcase_pt_counts", page.evaluate("""() => Array.from(document.querySelectorAll('.reel'))
         .map(r => [r.querySelector('.reel__pts').children.length, r.querySelectorAll('.reel__detail .rd__list--react li').length])"""))
+
+    # 04 실제 제작 사례 영상: 카드에서 바로 재생되는지
+    page.wait_for_function("""() => { const v = document.querySelector('.reel__video');
+        return v && v.readyState >= 1 && v.videoWidth > 0; }""", timeout=20000)
+    report("gift_video", page.evaluate("""() => { const v = document.querySelector('.reel__video');
+        return { readyState: v.readyState, videoWidth: v.videoWidth, videoHeight: v.videoHeight,
+                 paused: v.paused, muted: v.muted, loop: v.loop,
+                 src: (v.currentSrc || '').split('/').pop(),
+                 poster: (v.poster || '').split('/').pop() }; }"""))
+    report("gift_badge", page.inner_text(".reel:nth-child(4) .reel__badge"))
+    report("gift_card_score", page.evaluate("""() => { const v = document.querySelector('.reel__video');
+        const r = v.getBoundingClientRect(); const c = v.closest('.reel__media').getBoundingClientRect();
+        return [Math.round(r.width), Math.round(r.height), Math.round(c.width), Math.round(c.height)]; }"""))
     report("items_count", page.evaluate("() => document.querySelectorAll('.item').length"))
     report("item_names", page.evaluate("() => Array.from(document.querySelectorAll('.item__name')).map(e => e.innerText)"))
 
@@ -203,11 +216,14 @@ def run(pw):
     report("mailto_has_body", "body=" in href and "%EA%B3%BC%EC%9E%A0" in href)
 
     # failure branch (network blocked) -> fallback message, no data lost
+    err_before = len(errors)
     page.route("https://formsubmit.co/**", lambda route: route.abort())
     page.click("#submitBtn")
     page.wait_for_timeout(1200)
     report("status_on_failure", page.inner_text("#formStatus").strip()[:60])
     report("fields_kept_on_failure", page.input_value("#f-org"))
+    report("expected_abort_errors", errors[err_before:])  # 의도적으로 끊은 요청의 콘솔 로그
+    del errors[err_before:]
     page.screenshot(path=OUT + "/verify-form-fallback.png")
 
     # success branch (mocked response)
@@ -221,10 +237,10 @@ def run(pw):
 
     # 영상 카드 → 미리보기 모달 → 문의 폼 연결
     page.evaluate("() => document.getElementById('showcase').scrollIntoView()")
-    page.wait_for_timeout(400)
+    page.wait_for_timeout(700)
     page.locator("#showcase").screenshot(path=OUT + "/verify-showcase.png")
-    page.click(".reel:nth-child(3) .reel__media")
-    page.wait_for_timeout(450)
+    page.click(".reel:nth-child(4) .reel__media")
+    page.wait_for_timeout(600)
     report("modal_open", page.evaluate("() => !document.getElementById('reelModal').hidden"))
     report("modal_title", page.inner_text("#reelTitle"))
     report("modal_tag", page.inner_text("#reelTag"))
@@ -232,11 +248,21 @@ def run(pw):
     report("modal_compose_items", page.evaluate("() => document.querySelectorAll('#reelDetail .rd__list:not(.rd__list--react) li').length"))
     report("modal_react_points", page.evaluate("() => document.querySelectorAll('#reelDetail .rd__list--react li').length"))
     report("modal_note", page.inner_text("#reelDetail .rd__note")[:52])
+    report("modal_video", page.evaluate("""() => { const v = document.querySelector('#reelMedia video');
+        if (!v) return null;
+        return { readyState: v.readyState, videoWidth: v.videoWidth, videoHeight: v.videoHeight,
+                 paused: v.paused, controls: v.controls, currentTime: Math.round(v.currentTime * 10) / 10,
+                 src: (v.currentSrc || '').split('/').pop() }; }"""))
+    report("modal_media_size", page.evaluate("""() => { const r = document.querySelector('#reelMedia video');
+        const p = document.querySelector('#reelMedia').getBoundingClientRect();
+        return r ? [Math.round(r.getBoundingClientRect().width), Math.round(r.getBoundingClientRect().height),
+                    Math.round(p.width), Math.round(p.height)] : null; }"""))
     report("modal_scroll_locked", page.evaluate("() => document.body.classList.contains('is-locked')"))
     page.screenshot(path=OUT + "/verify-showcase-modal.png")
     page.keyboard.press("Escape")
     page.wait_for_timeout(350)
     report("modal_closed_esc", page.evaluate("() => document.getElementById('reelModal').hidden"))
+    report("modal_video_stopped", page.evaluate("() => document.querySelectorAll('#reelMedia video').length"))
     report("modal_scroll_unlocked", page.evaluate("() => !document.body.classList.contains('is-locked')"))
 
     page.click(".reel:nth-child(2) .reel__media")
@@ -298,14 +324,23 @@ def run(pw):
     mp.screenshot(path=OUT + "/verify-mobile-full.png", full_page=True)
 
     mp.evaluate("() => document.getElementById('showcase').scrollIntoView()")
-    mp.wait_for_timeout(350)
+    mp.wait_for_timeout(700)
+    report("mobile_gift_video", mp.evaluate("""() => { const v = document.querySelector('.reel__video');
+        if (!v) return null; const r = v.getBoundingClientRect();
+        return { readyState: v.readyState, videoWidth: v.videoWidth, paused: v.paused,
+                 box: [Math.round(r.width), Math.round(r.height)] }; }"""))
     mp.locator("#showcase").screenshot(path=OUT + "/verify-showcase-mobile.png")
-    mp.click(".reel:nth-child(1) .reel__media")
-    mp.wait_for_timeout(450)
+    mp.click(".reel:nth-child(4) .reel__media")
+    mp.wait_for_timeout(600)
+    report("mobile_modal_video", mp.evaluate("""() => { const v = document.querySelector('#reelMedia video');
+        if (!v) return null; const r = v.getBoundingClientRect();
+        const m = document.querySelector('#reelMedia').getBoundingClientRect();
+        return { readyState: v.readyState, paused: v.paused, controls: v.controls,
+                 box: [Math.round(r.width), Math.round(r.height)], media: [Math.round(m.width), Math.round(m.height)] }; }"""))
+    mp.screenshot(path=OUT + "/verify-showcase-modal-mobile.png")
     report("mobile_modal_open", mp.evaluate("() => !document.getElementById('reelModal').hidden"))
     report("mobile_modal_size", mp.evaluate("""() => { const p = document.querySelector('.modal__panel').getBoundingClientRect();
         return [Math.round(p.width), Math.round(p.height)]; }"""))
-    mp.screenshot(path=OUT + "/verify-showcase-modal-mobile.png")
     mp.click(".modal__x")
     mp.wait_for_timeout(300)
     report("mobile_modal_closed", mp.evaluate("() => document.getElementById('reelModal').hidden"))
