@@ -333,9 +333,15 @@
   var burger = document.getElementById("burger");
   var nav = document.getElementById("nav");
 
+  var fab = document.querySelector(".fab");
+  var contactSection = document.getElementById("contact");
+
   function onScroll() {
-    if (!header) return;
-    header.classList.toggle("is-scrolled", window.scrollY > 8);
+    if (header) header.classList.toggle("is-scrolled", window.scrollY > 8);
+    if (fab && contactSection) {
+      var nearContact = contactSection.getBoundingClientRect().top < window.innerHeight * 0.9;
+      fab.classList.toggle("is-shown", window.scrollY > 560 && !nearContact);
+    }
   }
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
