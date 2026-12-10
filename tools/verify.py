@@ -140,7 +140,7 @@ def run(pw):
     report("hero_facts_text", page.inner_text(".facts").replace("\n", " | ")[:160])
     report("services_removed", page.evaluate("() => document.getElementById('services') === null"))
     report("section_order", page.evaluate("() => Array.from(document.querySelectorAll('main > section')).map(s => s.id)"))
-    report("settlement_second", page.evaluate("() => document.querySelectorAll('main > section')[1].id === 'unimoney'"))
+    report("items_second", page.evaluate("() => document.querySelectorAll('main > section')[1].id === 'items'"))
     report("nav_labels", page.evaluate("() => Array.from(document.querySelectorAll('.nav a')).map(a => a.innerText.trim())"))
     report("nav_targets", page.evaluate("() => Array.from(document.querySelectorAll('.nav a')).map(a => a.getAttribute('href'))"))
     report("btn_radius", page.evaluate("() => getComputedStyle(document.querySelector('.btn')).borderRadius"))
