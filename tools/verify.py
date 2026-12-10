@@ -130,7 +130,7 @@ def run(pw):
     report("manager_space_phrase", "전용 공간" in body)
     # 이름 의미: 여러 대학·학과의 제작·예산·정산(算)을 한곳에 통합해 지니처럼 해결하는 관리자 전용 공간
     report("sanjini_meaning_ko", {"통합": "통합" in body, "지니": "지니" in body,
-                                   "예산·정산": "예산·정산" in body})
+                                   "척척": "척척" in body, "예산·정산": "예산·정산" in body})
 
     # 카탈로그형 구조: 히어로 요약표 / 4대 영역 인덱스
     report("hero_facts_rows", page.evaluate("() => document.querySelectorAll('.facts tbody tr').length"))
@@ -278,6 +278,7 @@ def run(pw):
            (["Sanjini(character)"] if re.search(r"Sanjini(?!\s*Mall)", en_body, re.I) else []))
     report("en_sanjinimall", "Sanjini Mall" in en_body)
     report("en_sanjini_meaning", {"genie": "genie" in en_body.lower(),
+                                  "smoothly": "smoothly" in en_body.lower(),
                                   "budgets": "budgets" in en_body.lower(),
                                   "settlement": "settlement" in en_body.lower()})
     page.evaluate("() => window.scrollTo(0,0)")
