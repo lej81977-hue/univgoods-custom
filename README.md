@@ -1,6 +1,8 @@
-# sanjinimall.com — 유니브굿즈 커스텀 주문제작 전용몰
+# sanjinimall.com — 유니브굿즈 univgoods
 
-유니브굿즈 × 박사가운 공식대리점의 커스텀 주문제작 전용 정적 홈페이지입니다.
+대학 학과·행사 담당자를 위한 제작 파트너 사이트입니다.
+**석·박사 학위복 제작·대여 · 학교 점퍼(과잠) 단체 제작 · 굿즈 각인·유학생 소량 굿즈 · 행사 선물세트** 네 가지 업무를
+시안 → 샘플 → 제작·검수 → 납품·정산 흐름으로 안내합니다.
 빌드 도구 없이 그대로 배포되는 순수 HTML/CSS/JS 사이트입니다.
 
 ## 구성
@@ -8,60 +10,57 @@
 ```
 index.html                     단일 페이지 (KO/EN 전환, 앵커 섹션)
 assets/css/style.css           디자인 시스템·레이아웃·반응형
-assets/js/app.js               한/영 사전, 언어 전환, 폼 전송, 인터랙션
+assets/js/app.js               한/영 사전, 언어 전환, 품목→문의 자동 입력, 폼 전송
 assets/fonts/                  제목용 세리프 서브셋 woff2 (55KB)
-assets/img/                    사진(압축본), 로고, OG 이미지, 파비콘
-assets/video/univgoods-promo.mp4   매장 2분 소개 영상 (115초 / 18MB, faststart)
+assets/img/                    로고 3종·파비콘·OG 카드 (사진 없음 — Hero는 타이포/카드 레이아웃)
 robots.txt · sitemap.xml · CNAME · .nojekyll
-tools/make_assets.py           사진·영상·OG 이미지 생성 스크립트 (재생성용)
+tools/make_assets.py           로고·파비콘·OG 카드 재생성
 tools/verify.py                headless Chromium 검증 스크립트
 verify-*.png                   검증 스크린샷
 ```
 
 ## 섹션
 
-1. Hero — 커스텀 주문제작 전용몰 (CTA: 시안·견적 요청 / 품목 보기)
-2. 주문제작 소개 4원칙 → 품목 9종(카드 클릭 시 견적서로 이동) + 최소 수량 안내
-3. 제작 과정 4단계 (상담·시안 → 샘플·견적 → 제작·검수 → 납품·정산)
-4. 학위복 파트 — 제작·대여 / 케어 / 행사 운영 + 학과 QR 대여·반납 시스템 링크
-5. 2분 소개 영상
-6. 시설·자체 물류 + 학위수여식 현장 사진
-7. 견적 문의 폼 (FormSubmit + mailto/전화 대체 경로)
+1. Hero — 네 가지 업무 요약 + CTA(상담·견적 / 취급 품목)
+2. 사업 안내 `#services` — 4개 카드 (학위복 / 과잠 / 굿즈 각인·유학생 소량 / 행사 선물세트)
+3. 진행 절차 `#process` — 상담·견적 → 시안·샘플 → 제작·검수 → 납품·정산
+   + 납품 시 현장 카드 단말기 결제, 견적서·거래명세서·전자세금계산서·사업자등록증·통장사본 지원
+4. 유니머니 `#unimoney` — 선결제·차감 제도 안내(3단계 + 보안·관리 원칙 3가지), 학과 코드 잔여 한도/차감 내역 조회 위젯
+   (데모 코드 `DEMO-A101`, `DEMO-B202` / 데이터는 `assets/js/app.js`의 `UMDATA`)
+5. 취급 품목 `#items` — 12종 카드(클릭 시 문의 폼에 품목·문의 구분 자동 입력) + 수량·견적 안내
+6. 상담 · 문의 `#contact` — 전화/이메일/주소/결제·행정 서류 안내 + FormSubmit 문의 폼
 
-## 배포
+## 언어
 
-1. GitHub에서 공개 저장소 생성 (예: `univgoods-custom`).
-2. 이 폴더를 그대로 push.
-3. Settings → Pages → Source: `Deploy from a branch` / Branch: `main` (root).
-4. Custom domain에 `sanjinimall.com` 입력 (CNAME 파일이 이미 포함되어 있음).
-5. 도메인 DNS에 CNAME 레코드 추가:
-   `custom` → `lej81977-hue.github.io`
-6. DNS 전파 후 Pages의 `Enforce HTTPS`를 켭니다.
+- 헤더 `KO | EN` 버튼, `?lang=en` 쿼리, `localStorage('ug-lang')` 순으로 적용됩니다.
+- 문구는 모두 `assets/js/app.js`의 `I18N` 사전에 있습니다. HTML의 `data-i18n*` 속성 키와 사전 키가 일치해야 합니다.
 
-## 배포 전 확인 3가지
+## 문의 폼 (FormSubmit)
 
-1. **저장소 생성** — GitHub 계정에 공개 저장소 `univgoods-custom`을 만든 뒤 push.
-2. **QR 대여 시스템 링크** — 사이트의 `QR 대여 시스템 열기` 버튼은
-   `https://lej81977-hue.github.io/univgoods-gone/` 를 가리킵니다.
-   현재 이 주소는 **404**입니다(저장소 `lej81977-hue/univgoods-gone`에 GitHub Pages가 꺼져 있음).
-   해당 저장소 Settings → Pages → Source: `Deploy from a branch` / `main` / `root` 로 켜면 살아납니다.
-   주소가 달라지면 `index.html`의 링크 2곳(gown 섹션 버튼, 푸터)만 바꾸면 됩니다.
-3. **FormSubmit 활성화** — 아래 항목 참고(첫 제출 때 수신 주소로 오는 활성화 메일 1회 확인).
+- 수신 `univgoods@naver.com` (`https://formsubmit.co/univgoods@naver.com`), AJAX 전송 후 실패 시 `mailto:` + 전화(1688-0147) 대체 경로를 안내합니다.
+- **최초 1회** FormSubmit이 보내는 활성화 메일에서 링크를 눌러야 실제 전달이 시작됩니다.
 
-## 견적 폼 (FormSubmit)
+## 유니머니 (UniMoney)
 
-- 기본 수신 주소: `univgoods@naver.com` (`https://formsubmit.co/univgoods@naver.com`)
-- JS가 `https://formsubmit.co/ajax/...`로 전송하고, 실패하면 `mailto:` + 전화(1688-0147) 안내로 대체합니다.
-- **최초 1회**: FormSubmit이 수신 주소로 보내는 활성화 메일에서 링크를 눌러야 실제 전달이 시작됩니다.
-  (활성화 전에는 전송이 실패로 처리되어 사이트가 이메일/전화 대체 안내를 보여 줍니다.)
+- 금액(원) 대신 쓰는 학과 전용 예치 한도 단위입니다. 학과 코드 조회는 **데모 데이터**로만 동작하며 서버·API 호출이 없습니다.
+- 실제 운영 시 코드별 한도·차감 내역은 별도 관리(스프레드시트·백엔드)가 필요합니다.
+- 데모 코드: `DEMO-A101`(공학계열 A학과), `DEMO-B202`(인문계열 B학과). 데이터는 `assets/js/app.js`의 `UMDATA`.
+- 코드 오입력·미등록 코드는 안내 문구만 보여 주고 조회하지 않습니다.
 
 ## 재생성 · 검증
 
 ```bash
-python3 tools/make_assets.py                       # 사진·영상·OG·파비콘 재생성
-python3 -m http.server 8099 --bind 127.0.0.1 &     # 저장소 루트(또는 이 폴더)에서 서버 실행
+python3 tools/make_assets.py                       # 로고·파비콘·OG 카드 재생성
+python3 -m http.server 8099 --bind 127.0.0.1 &     # 저장소 루트에서 서버 실행
 python3 tools/verify.py                            # 데스크톱/모바일 스크린샷 + 자동 점검
 ```
 
-검증 항목: 콘솔 오류·404, 이미지 로딩, 가로 넘침(데스크톱 1440 / 모바일 390), KO↔EN 사전 누락,
-품목→폼 자동 입력, 폼 검증·mailto 본문 생성, 모바일 메뉴 동작.
+검증 항목: 콘솔 오류·404, 이미지 로딩, 가로 넘침(데스크톱 1440 / 모바일 390),
+KO↔EN 사전 누락, 품목→폼 자동 입력(문의 구분 포함), 폼 검증·mailto 본문, 모바일 메뉴,
+금지 표현('부산대'·'산지니'·'PNU'·'윙바디'·'QR 대여') 잔존 여부, 유니머니 데모 코드 조회(잔여·내역 표·미등록 코드 안내).
+
+## 배포
+
+GitHub 저장소 `lej81977-hue/univgoods-custom`, `main` 브랜치 루트를 GitHub Pages로 배포하며
+`CNAME`(sanjinimall.com)으로 커스텀 도메인이 연결되어 있습니다. `git push origin main` 후
+Actions/Pages 빌드가 끝나면 https://sanjinimall.com 에 반영됩니다.
