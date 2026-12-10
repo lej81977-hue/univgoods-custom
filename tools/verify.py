@@ -28,7 +28,7 @@ def strip_allowed(text):
 
 REQUIRED = ["상품 안내", "석·박사 학위복", "학교 점퍼", "과잠", "굿즈 각인", "행사 선물세트",
             "현장 카드", "거래명세서", "전자세금계산서", "사업자등록증", "통장사본",
-            "유학생", "시안", "샘플", "받는 분", "산지니몰"]
+            "유학생", "시안", "샘플", "받는 분"]
 
 # 폐기해야 할 이전 배색·장식
 RETIRED_HEX = ["#c49b4b", "#c6a15b", "#dfc48c", "#8e6f34", "#0f1f38", "#0c2337", "#123049", "#fcfaf5",
@@ -124,14 +124,15 @@ def run(pw):
         if (!el) return null; try { const j = JSON.parse(el.textContent);
           return {name: j.name, alternateName: j.alternateName, desc: j.description}; } catch (e) { return 'parse_error'; } }"""))
     report("sanjinimall_visible", {
-        "count_in_text": body.count("산지니몰"),
+        "count_in_body_text": body.count("산지니몰"),   # 화면 문구에는 넣지 않음(0이 정상)
         "topbar": page.inner_text(".topbar__brand"),
         "footer": page.inner_text(".footer__brand p").replace("\n", " ")})
-    report("manager_space_phrase", "전용공간" in body)
-    # 이름 의미: 여러 대학·학과의 제작·예산·정산(算)을 한곳에 통합해 지니처럼 해결하는 관리자 전용 공간
-    report("sanjini_meaning_ko", {"통합": "통합" in body, "지니": "지니" in body,
-                                   "척척": "척척" in body, "예산·정산": "예산·정산" in body,
-                                   "한 곳에 통합": "한 곳에 통합" in body, "한곳(붙임) 없음": "한곳에 통합" not in body})
+    # 화면 문구는 기존 그대로, 검색엔진용 태그에만 '산지니몰' 반영
+    meta_desc = page.evaluate("() => (document.querySelector('meta[name=\"description\"]')||{}).content || ''")
+    report("manager_space_phrase", "관리자 전용공간" in meta_desc)
+    report("sanjini_meaning_in_meta", {"통합": "통합" in meta_desc, "지니": "지니" in meta_desc,
+                                        "척척": "척척" in meta_desc, "예산·정산": "예산·정산" in meta_desc,
+                                        "한 곳에 통합": "한 곳에 통합" in meta_desc})
 
     # 카탈로그형 구조: 히어로 요약표 / 4대 영역 인덱스
     report("hero_facts_rows", page.evaluate("() => document.querySelectorAll('.facts tbody tr').length"))
@@ -277,11 +278,7 @@ def run(pw):
     en_body = page.inner_text("body")
     report("en_forbidden", [w for w in ["PNU", "Pusan National", "Sponsor House"] if w in en_body] +
            (["Sanjini(character)"] if re.search(r"Sanjini(?!\s*Mall)", en_body, re.I) else []))
-    report("en_sanjinimall", "Sanjini Mall" in en_body)
-    report("en_sanjini_meaning", {"genie": "genie" in en_body.lower(),
-                                  "smoothly": "smoothly" in en_body.lower(),
-                                  "budgets": "budgets" in en_body.lower(),
-                                  "settlement": "settlement" in en_body.lower()})
+    report("en_sanjinimall", "Sanjini Mall" in page.title())
     page.evaluate("() => window.scrollTo(0,0)")
     page.wait_for_timeout(200)
     page.screenshot(path=OUT + "/verify-desktop-en.png")
