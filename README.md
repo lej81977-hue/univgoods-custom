@@ -38,6 +38,16 @@ verify-*.png                   검증 스크린샷
    `custom` → `lej81977-hue.github.io`
 6. DNS 전파 후 Pages의 `Enforce HTTPS`를 켭니다.
 
+## 배포 전 확인 3가지
+
+1. **저장소 생성** — GitHub 계정에 공개 저장소 `univgoods-custom`을 만든 뒤 push.
+2. **QR 대여 시스템 링크** — 사이트의 `QR 대여 시스템 열기` 버튼은
+   `https://lej81977-hue.github.io/univgoods-gone/` 를 가리킵니다.
+   현재 이 주소는 **404**입니다(저장소 `lej81977-hue/univgoods-gone`에 GitHub Pages가 꺼져 있음).
+   해당 저장소 Settings → Pages → Source: `Deploy from a branch` / `main` / `root` 로 켜면 살아납니다.
+   주소가 달라지면 `index.html`의 링크 2곳(gown 섹션 버튼, 푸터)만 바꾸면 됩니다.
+3. **FormSubmit 활성화** — 아래 항목 참고(첫 제출 때 수신 주소로 오는 활성화 메일 1회 확인).
+
 ## 견적 폼 (FormSubmit)
 
 - 기본 수신 주소: `univgoods@naver.com` (`https://formsubmit.co/univgoods@naver.com`)
