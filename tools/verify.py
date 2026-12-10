@@ -127,7 +127,7 @@ def run(pw):
         "count_in_text": body.count("산지니몰"),
         "topbar": page.inner_text(".topbar__brand"),
         "footer": page.inner_text(".footer__brand p").replace("\n", " ")})
-    report("manager_space_phrase", "전용 공간" in body)
+    report("manager_space_phrase", "전용공간" in body)
     # 이름 의미: 여러 대학·학과의 제작·예산·정산(算)을 한곳에 통합해 지니처럼 해결하는 관리자 전용 공간
     report("sanjini_meaning_ko", {"통합": "통합" in body, "지니": "지니" in body,
                                    "척척": "척척" in body, "예산·정산": "예산·정산" in body,
