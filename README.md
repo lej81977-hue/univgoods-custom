@@ -1,4 +1,4 @@
-# custom.univgoods.kr — 유니브굿즈 커스텀 주문제작 전용몰
+# sanjinimall.com — 유니브굿즈 커스텀 주문제작 전용몰
 
 유니브굿즈 × 박사가운 공식대리점의 커스텀 주문제작 전용 정적 홈페이지입니다.
 빌드 도구 없이 그대로 배포되는 순수 HTML/CSS/JS 사이트입니다.
@@ -33,7 +33,7 @@ verify-*.png                   검증 스크린샷
 1. GitHub에서 공개 저장소 생성 (예: `univgoods-custom`).
 2. 이 폴더를 그대로 push.
 3. Settings → Pages → Source: `Deploy from a branch` / Branch: `main` (root).
-4. Custom domain에 `custom.univgoods.kr` 입력 (CNAME 파일이 이미 포함되어 있음).
+4. Custom domain에 `sanjinimall.com` 입력 (CNAME 파일이 이미 포함되어 있음).
 5. 도메인 DNS에 CNAME 레코드 추가:
    `custom` → `lej81977-hue.github.io`
 6. DNS 전파 후 Pages의 `Enforce HTTPS`를 켭니다.

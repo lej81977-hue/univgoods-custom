@@ -1,5 +1,5 @@
 /* ==========================================================================
-   유니브굿즈 custom.univgoods.kr — language + interactions
+   유니브굿즈 sanjinimall.com — language + interactions
    ========================================================================== */
 (function () {
   "use strict";
@@ -455,7 +455,7 @@
 
   function buildMailto() {
     var kind = form.querySelector('input[name="kind"]:checked');
-    var subject = "[custom.univgoods.kr] " + (kind ? kind.value : "") + " - " + (fieldVal("org") || "");
+    var subject = "[sanjinimall.com] " + (kind ? kind.value : "") + " - " + (fieldVal("org") || "");
     var lines = [
       "문의 구분 / Type: " + (kind ? kind.value : ""),
       "학교·학과·기관 / Organisation: " + fieldVal("org"),

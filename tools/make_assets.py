@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build web assets for custom.univgoods.kr from the store's own photo library.
+"""Build web assets for sanjinimall.com from the store's own photo library.
 
 Run from the repository root:  python3 tools/make_assets.py
 Sources (not copied into the repo): the godown/facility photos used for the
@@ -72,7 +72,7 @@ def og_image():
            font=fr, fill=(223, 196, 140))
     d.text((74, 428), "박사가운 공식대리점 · 학위복 제작 · 대여 · 케어 · 학위수여식 운영",
            font=fr, fill=(214, 224, 233))
-    d.text((74, 540), "custom.univgoods.kr", font=fm, fill=(198, 161, 91))
+    d.text((74, 540), "sanjinimall.com", font=fm, fill=(198, 161, 91))
     d.text((430, 540), "고객센터 1688-0147", font=fm, fill=(214, 224, 233))
     im.save(OUT + "/og-image.jpg", "JPEG", quality=88, optimize=True)
     print("og-image.jpg", im.size)
