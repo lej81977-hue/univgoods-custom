@@ -55,9 +55,13 @@ def run(pw):
     report("css_retired_hex", [h for h in RETIRED_HEX if h in css])
     report("css_retired_classes", [c for c in RETIRED_CLASSES if c in css])
     report("html_retired_classes", [c for c in RETIRED_CLASSES if c in html_src])
-    report("css_tokens", {k: (k in css) for k in ["#f8f7f4", "#efece6", "#1b1a18", "#66635d", "#ddd9d0", "#24302c"]})
-    report("css_radius_zero_rule", "border-radius: 0" in css or "--radius" not in css)
-    report("css_no_shadow", "box-shadow" not in css)
+    report("css_old_palette", [h for h in ["#f8f7f4", "#efece6", "#1b1a18", "#66635d", "#ddd9d0", "#24302c"] if h in css])
+    report("css_mint_tokens", {k: (k in css) for k in
+        ["#ffffff", "#f2fbf9", "#e6f8f4", "#e6faf6", "#ccfbf1",
+         "#14b8a6", "#0fb5a3", "#0d7a6e", "#18181b", "#52525b", "#e5e7eb"]})
+    report("css_serif_left", [s for s in ["UG Serif", "Noto Serif", "Georgia", "--serif", "Myeongjo"] if s in css])
+    report("css_radius_values", sorted(set(re.findall(r"border-radius:\s*([^;]+);", css))))
+    report("css_shadow_count", css.count("box-shadow"))
 
     # ---------------------------------------------------------------- desktop
     ctx = browser.new_context(viewport={"width": 1440, "height": 960},
@@ -99,7 +103,19 @@ def run(pw):
         const s = getComputedStyle(el);
         return [s.borderTopWidth, s.boxShadow, s.borderRadius]; })"""))
     report("btn_radius", page.evaluate("() => getComputedStyle(document.querySelector('.btn')).borderRadius"))
-    report("cards_no_shadow", page.evaluate("""() => Array.from(document.querySelectorAll('.item,.step,.reel__media,.umpanel,.form .form'))
+    report("card_radius", page.evaluate("""() => ['.item','.step','.reel__media','.umpanel','.form','.hero__aside']
+        .map(s => s + ':' + getComputedStyle(document.querySelector(s)).borderRadius)"""))
+    report("head_fonts", page.evaluate("""() => ['.hero__title','.h2','.reel__h','.step h3','.facts td','.core__title']
+        .map(function(s){ var f=getComputedStyle(document.querySelector(s)).fontFamily;
+                          return s + ':' + (f.split(',')[0]); })"""))
+    report("surfaces", page.evaluate("""() => ({ body: getComputedStyle(document.body).backgroundColor,
+        hero: getComputedStyle(document.querySelector('.hero')).backgroundImage.slice(0,60),
+        services: getComputedStyle(document.getElementById('services')).backgroundColor,
+        unimoney: getComputedStyle(document.getElementById('unimoney')).backgroundColor,
+        footer: getComputedStyle(document.querySelector('.footer')).backgroundColor,
+        primaryBtn: getComputedStyle(document.querySelector('.btn--primary')).backgroundColor,
+        primaryBtnInk: getComputedStyle(document.querySelector('.btn--primary')).color })"""))
+    report("cards_no_shadow", page.evaluate("""() => Array.from(document.querySelectorAll('.item,.step,.reel__media,.umpanel,.form'))
         .every(el => getComputedStyle(el).boxShadow === 'none')"""))
 
     # 상품 안내 · 쇼케이스
