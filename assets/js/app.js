@@ -14,8 +14,7 @@
       "nav.items": "상품 안내",
       "nav.process": "진행 절차",
       "nav.money": "정산 · 유니머니",
-      "nav.settleCta": "정산 안내",
-      "nav.contact": "상담 · 문의",
+        "nav.contact": "상담 · 문의",
 
       "hero.kicker": "대학 학과 · 행사 담당자를 위한 제작 카탈로그",
       "hero.title": "학위복 · 과잠 · 굿즈 각인<br>행사 선물세트까지",
@@ -215,8 +214,7 @@
       "nav.items": "Product guide",
       "nav.process": "Process",
       "nav.money": "Settlement · UniMoney",
-      "nav.settleCta": "Settlement",
-      "nav.contact": "Contact",
+        "nav.contact": "Contact",
 
       "hero.kicker": "Production catalogue for university departments & event staff",
       "hero.title": "Gowns · class jackets · engraved goods<br>and event gift sets",

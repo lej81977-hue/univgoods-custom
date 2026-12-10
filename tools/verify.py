@@ -278,13 +278,6 @@ def run(pw):
         const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         return [b.innerText.trim(), el === b || b.contains(el)]; })"""))
 
-    # 정산 바로가기 pill: KO/EN 옆에서 항상 보이고 #unimoney 로 이동
-    report("settle_pill", page.evaluate("""() => { const a = document.querySelector('.settle-pill');
-        if (!a) return null; const r = a.getBoundingClientRect(); const lang = document.querySelector('.lang').getBoundingClientRect();
-        return { text: a.innerText.trim(), href: a.getAttribute('href'),
-                 box: [Math.round(r.width), Math.round(r.height)], visible: r.width > 0 && r.height > 0,
-                 gap_to_lang: Math.round(lang.left - r.right) }; }"""))
-
     # EN 전환: 페이지 전체(정산·상품·절차·문의)가 영문으로 바뀌는지
     page.click('.lang__btn[data-lang="en"]')
     page.wait_for_timeout(400)
@@ -303,7 +296,6 @@ def run(pw):
     report("en_hangul_outside_footer", page.evaluate("""() => { const f = document.querySelector('.footer').innerText;
         const rest = document.body.innerText.replace(f, '');
         return (rest.match(/[\\uAC00-\\uD7A3]/g) || []).length; }"""))
-    report("en_settle_pill", page.inner_text(".settle-pill"))
     report("en_hangul_sample", page.evaluate("() => (document.body.innerText.match(/[^\\n]*[\\uAC00-\\uD7A3][^\\n]*/g) || []).slice(0, 8)"))
     page.click('.lang__btn[data-lang="ko"]')
     page.wait_for_timeout(300)
@@ -507,18 +499,12 @@ def run(pw):
         const r = b.getBoundingClientRect();
         const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         return [b.innerText.trim(), el === b || b.contains(el)]; })"""))
-    report("mobile_settle_pill", mp.evaluate("""() => { const a = document.querySelector('.settle-pill');
-        const r = a.getBoundingClientRect(); const h = document.querySelector('.header__in').getBoundingClientRect();
-        const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        return { text: a.innerText.trim(), box: [Math.round(r.width), Math.round(r.height)],
-                 header_h: Math.round(h.height), tappable: el === a || a.contains(el) }; }"""))
     mp.evaluate("() => window.scrollTo(0,0)")
     mp.wait_for_timeout(200)
     mp.tap('.lang__btn[data-lang="en"]')
     mp.wait_for_timeout(400)
     report("mobile_en_title", mp.evaluate("() => document.querySelector('#unimoney .h2').innerText.replace(/\\n/g, ' / ')"))
     report("mobile_en_hangul", mp.evaluate("() => (document.body.innerText.match(/[\\uAC00-\\uD7A3]/g) || []).length"))
-    report("mobile_en_settle_pill", mp.inner_text(".settle-pill"))
     mp.tap('.lang__btn[data-lang="ko"]')
     mp.wait_for_timeout(300)
     mp.evaluate("() => window.scrollTo(0,0)")
