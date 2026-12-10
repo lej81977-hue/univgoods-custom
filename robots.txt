@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# 검색엔진 수집 허용. 이미지·영상도 함께 노출합니다.
+Sitemap: https://custom.univgoods.kr/sitemap.xml
