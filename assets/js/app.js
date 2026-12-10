@@ -8,7 +8,7 @@
   var I18N = {
     ko: {
       "a11y.skip": "본문으로 바로가기",
-      "top.brand": "대학 학과·행사 담당자를 위한 제작 파트너 · 박사가운 공식대리점",
+      "top.brand": "대학 굿즈 전문 기업 · 학과·행사 담당자를 위한 제작 파트너",
       "brand.line1": "학위복 · 과잠 · 굿즈 제작",
       "brand.line2": "대학 학과·행사 담당자 파트너",
       "nav.services": "사업 안내",
@@ -19,7 +19,7 @@
 
       "hero.kicker": "FOR UNIVERSITY DEPARTMENTS & EVENT STAFF",
       "hero.title": "학위복 · 과잠 · 굿즈 각인<br>행사 선물세트까지 <em>한 번에</em>",
-      "hero.lead": "대학 학과·단과대·행사 담당 선생님을 위한 제작 파트너입니다. 박사가운 공식대리점으로 <strong>석·박사 학위복</strong>을 제작·대여하고, <strong>과잠 · 굿즈 각인 · 행사 선물세트</strong>를 시안부터 납품·정산까지 진행합니다. 외국인 유학생을 위한 소량 굿즈도 함께 준비합니다.",
+      "hero.lead": "유니브굿즈는 대학 학과·단과대·행사 담당 선생님을 위한 제작 파트너입니다. <strong>석·박사 학위복 제작·대여</strong>부터 <strong>과잠 · 굿즈 각인 · 행사 선물세트</strong>까지 시안부터 납품·정산까지 한 번에 진행합니다. 외국인 유학생을 위한 소량 굿즈도 함께 준비합니다.",
       "hero.cta1": "상담 · 견적 요청",
       "hero.cta2": "취급 품목 보기",
       "hero.chip1": "로고 파일만 주시면 시안까지",
@@ -27,7 +27,7 @@
       "hero.chip3": "납품 시 현장 카드 결제",
 
       "core1.t": "석·박사 학위복<br>제작 · 대여",
-      "core1.d": "박사가운 공식대리점. 대학·학과 단체와 개인의 석·박사 학위복을 학교 규정과 디자인에 맞춰 제작하고, 필요한 기간만 대여합니다.",
+      "core1.d": "대학·학과 단체와 개인의 석·박사 학위복을 학교 규정과 디자인에 맞춰 제작하고, 필요한 기간만 대여합니다. 박사가운 공식대리점으로 진행합니다.",
       "core1.l1": "대학 · 학과 단체 제작·대여",
       "core1.l2": "석사 · 박사 맞춤 제작",
       "core1.l3": "학위모 · 후드 · 숄 세트",
@@ -162,7 +162,7 @@
 
     en: {
       "a11y.skip": "Skip to content",
-      "top.brand": "Production partner for university departments & event staff · Baksa Gown official reseller",
+      "top.brand": "University Goods Specialist · Partner for Departments & Event Staff",
       "brand.line1": "Gowns · Jackets · Goods production",
       "brand.line2": "For university departments & events",
       "nav.services": "Services",
@@ -173,7 +173,7 @@
 
       "hero.kicker": "FOR UNIVERSITY DEPARTMENTS & EVENT STAFF",
       "hero.title": "One partner for gowns,<br>class jackets, engraved goods<br>and <em>event gift sets</em>",
-      "hero.lead": "A production partner for university departments, colleges and event staff. As Baksa Gown's official reseller we make and rent <strong>master's and doctoral gowns</strong>, and run <strong>class jackets, engraved goods and event gift sets</strong> from design to delivery and settlement. Small-run orders and welcome kits for international students are welcome too.",
+      "hero.lead": "Univgoods is a production partner for university departments, colleges and event staff. From <strong>master's and doctoral gowns</strong> to <strong>class jackets, engraved goods and event gift sets</strong>, we run the whole job from design to delivery and settlement. Small-run orders and welcome kits for international students are welcome too.",
       "hero.cta1": "Request a quote",
       "hero.cta2": "See the products",
       "hero.chip1": "Send a logo file, get a design",
@@ -181,7 +181,7 @@
       "hero.chip3": "Card terminal payment on delivery",
 
       "core1.t": "Master's & doctoral gowns<br>production · rental",
-      "core1.d": "Official Baksa Gown reseller. We make and rent master's and doctoral gowns for university departments, groups and individuals, to your school's regulations and design.",
+      "core1.d": "We make and rent master's and doctoral gowns for university departments, groups and individuals, to your school's regulations and design. Delivered as Baksa Gown's official reseller.",
       "core1.l1": "Department & group orders",
       "core1.l2": "Made to measure",
       "core1.l3": "Cap · hood · stole set",
@@ -316,8 +316,8 @@
   };
 
   var TITLE = {
-    ko: "유니브굿즈 | 대학 학과·행사 담당자를 위한 학위복 · 과잠 · 굿즈 각인 · 선물세트 제작",
-    en: "Univgoods | Gowns, class jackets, engraved goods and event gift sets for university departments"
+    ko: "유니브굿즈 | 대학 굿즈 전문 기업 · 학과·행사 담당자 제작 파트너",
+    en: "Univgoods | University Goods Specialist · Partner for Departments & Event Staff"
   };
 
   var lang = "ko";

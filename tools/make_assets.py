@@ -61,7 +61,7 @@ def og_image():
 
     max_w = W - 148
     fk = ImageFont.truetype(FONT_R, 19)
-    d.text((74, 236), "대학 학과 · 행사 담당자를 위한 제작 파트너", font=fk, fill=GOLD)
+    d.text((74, 236), "대학 굿즈 전문 기업 · 학과·행사 담당자 제작 파트너", font=fk, fill=GOLD)
 
     headline = "학위복 · 과잠 · 굿즈 각인"
     fs = fit(d, headline, FONT_S, 60, 40, max_w)
@@ -76,7 +76,7 @@ def og_image():
 
     fm = ImageFont.truetype(FONT_R, 20)
     d.text((74, 540), "sanjinimall.com", font=fm, fill=GOLD)
-    d.text((360, 540), "박사가운 공식대리점", font=fm, fill=TEXT_2)
+    d.text((360, 540), "대학 굿즈 전문 기업", font=fm, fill=TEXT_2)
     d.text((650, 540), "1688-0147", font=fm, fill=TEXT_2)
 
     im.save(OUT + "/og-image.jpg", "JPEG", quality=88, optimize=True)
