@@ -419,7 +419,8 @@ html[lang="en"] .hero__title { font-size: clamp(27px, 3.4vw, 46px); line-height:
 .reel__h { font-family: var(--serif); font-size: 17px; line-height: 1.36; color: var(--navy); }
 .reel__tag { font-size: 10.5px; letter-spacing: .12em; color: var(--gold-3); }
 .reel__lead { font-size: 13px; line-height: 1.6; color: var(--muted); }
-.reel__pts { display: grid; gap: 6px; margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--line-strong); }
+.reel__plabel { margin-top: 8px; font-size: 9.5px; letter-spacing: .12em; font-weight: 700; color: var(--gold-3); }
+.reel__pts { display: grid; gap: 6px; padding-top: 8px; border-top: 1px dashed var(--line-strong); }
 .reel__pts li { position: relative; padding-left: 12px; font-size: 12px; line-height: 1.55; color: #455a6c; }
 .reel__pts li::before {
   content: ""; position: absolute; left: 0; top: .62em; width: 4px; height: 4px;
