@@ -12,11 +12,23 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL = "http://127.0.0.1:8099/work/univgoods-custom/index.html"
 OUT = ROOT
 
-FORBIDDEN = ["부산대", "산지니", "PNU", "후원의 집", "윙바디", "스타렉스", "봉고",
+FORBIDDEN = ["부산대", "PNU", "후원의 집", "윙바디", "스타렉스", "봉고",
              "제습", "QR 대여", "학위수여식", "졸업식", "소개 영상"]
+# '산지니'는 부산대 캐릭터를 뜻할 때만 금지한다. 검색어 '산지니몰'(관리자 전용 공간)은 허용.
+FORBIDDEN_PATTERNS = [("sanjini_character", re.compile(r"산지니(?!몰)"))]
+ALLOWED_TERMS = ["산지니몰"]
+
+
+def strip_allowed(text):
+    """지우면 안 되는(=허용된) 검색어를 잠시 빼고 금지어를 검사한다."""
+    for term in ALLOWED_TERMS:
+        text = text.replace(term, "")
+    return text
+
+
 REQUIRED = ["상품 안내", "석·박사 학위복", "학교 점퍼", "과잠", "굿즈 각인", "행사 선물세트",
             "현장 카드", "거래명세서", "전자세금계산서", "사업자등록증", "통장사본",
-            "유학생", "시안", "샘플", "받는 분"]
+            "유학생", "시안", "샘플", "받는 분", "산지니몰"]
 
 # 폐기해야 할 이전 배색·장식
 RETIRED_HEX = ["#c49b4b", "#c6a15b", "#dfc48c", "#8e6f34", "#0f1f38", "#0c2337", "#123049", "#fcfaf5",
@@ -92,9 +104,33 @@ def run(pw):
 
     body = page.inner_text("body")
     html = page.content()
-    report("forbidden_in_text", [w for w in FORBIDDEN if w in body])
-    report("forbidden_in_html", [w for w in FORBIDDEN if w in html])
+    report("forbidden_in_text", [w for w in FORBIDDEN if w in strip_allowed(body)] +
+           [n for n, p in FORBIDDEN_PATTERNS if p.search(strip_allowed(body))])
+    report("forbidden_in_html", [w for w in FORBIDDEN if w in strip_allowed(html)] +
+           [n for n, p in FORBIDDEN_PATTERNS if p.search(strip_allowed(html))])
     report("required_missing", [w for w in REQUIRED if w not in body])
+
+    # '산지니몰' = 관리자 전용 공간 반영 확인
+    report("sanjinimall_title", page.title())
+    report("sanjinimall_meta", page.evaluate("""() => ({
+        description: (document.querySelector('meta[name=\"description\"]')||{}).content || '',
+        keywords: (document.querySelector('meta[name=\"keywords\"]')||{}).content || '',
+        ogTitle: (document.querySelector('meta[property=\"og:title\"]')||{}).content || '',
+        ogDesc: (document.querySelector('meta[property=\"og:description\"]')||{}).content || '',
+        twTitle: (document.querySelector('meta[name=\"twitter:title\"]')||{}).content || '',
+        twDesc: (document.querySelector('meta[name=\"twitter:description\"]')||{}).content || ''
+      })"""))
+    report("sanjinimall_ld", page.evaluate("""() => { const el = document.querySelector('script[type=\"application/ld+json\"]');
+        if (!el) return null; try { const j = JSON.parse(el.textContent);
+          return {name: j.name, alternateName: j.alternateName, desc: j.description}; } catch (e) { return 'parse_error'; } }"""))
+    report("sanjinimall_visible", {
+        "count_in_text": body.count("산지니몰"),
+        "topbar": page.inner_text(".topbar__brand"),
+        "footer": page.inner_text(".footer__brand p").replace("\n", " ")})
+    report("manager_space_phrase", "전용 공간" in body)
+    # 이름 의미: 여러 대학·학과의 제작·예산·정산(算)을 한곳에 통합해 지니처럼 해결하는 관리자 전용 공간
+    report("sanjini_meaning_ko", {"통합": "통합" in body, "지니": "지니" in body,
+                                   "예산·정산": "예산·정산" in body})
 
     # 카탈로그형 구조: 히어로 요약표 / 4대 영역 인덱스
     report("hero_facts_rows", page.evaluate("() => document.querySelectorAll('.facts tbody tr').length"))
@@ -238,7 +274,12 @@ def run(pw):
     report("en_um_headers", page.inner_text(".umtable thead").replace("\n", " | "))
     report("en_contact", page.inner_text(".cinfo").replace("\n", " | ")[:110])
     en_body = page.inner_text("body")
-    report("en_forbidden", [w for w in ["PNU", "Pusan National", "Sanjini", "Sponsor House"] if w in en_body])
+    report("en_forbidden", [w for w in ["PNU", "Pusan National", "Sponsor House"] if w in en_body] +
+           (["Sanjini(character)"] if re.search(r"Sanjini(?!\s*Mall)", en_body, re.I) else []))
+    report("en_sanjinimall", "Sanjini Mall" in en_body)
+    report("en_sanjini_meaning", {"genie": "genie" in en_body.lower(),
+                                  "budgets": "budgets" in en_body.lower(),
+                                  "settlement": "settlement" in en_body.lower()})
     page.evaluate("() => window.scrollTo(0,0)")
     page.wait_for_timeout(200)
     page.screenshot(path=OUT + "/verify-desktop-en.png")

@@ -8,7 +8,7 @@
   var I18N = {
     ko: {
       "a11y.skip": "본문으로 바로가기",
-      "top.brand": "대학 굿즈 전문 기업 · 학과·행사 담당자를 위한 제작 파트너",
+      "top.brand": "유니브굿즈 산지니몰 · 학과·행사 담당 관리자 전용 공간",
       "brand.line1": "학위복 · 과잠 · 굿즈 제작",
       "brand.line2": "대학 학과·행사 담당자 파트너",
       "nav.services": "사업 안내",
@@ -225,7 +225,7 @@
       "st.ok": "문의가 접수되었습니다. 확인 후 담당자가 연락드리겠습니다.",
       "st.err": "전송이 완료되지 않았습니다. 아래 ‘이메일로 보내기’를 누르면 작성하신 내용이 그대로 담깁니다. 또는 1688-0147로 전화 주세요.",
 
-      "foot.tag": "대학 학과·행사 담당자를 위한 제작 파트너.<br>석·박사 학위복 · 과잠 · 굿즈 각인 · 행사 선물세트 · 박사가운 공식대리점.",
+      "foot.tag": "유니브굿즈 산지니몰 — 여러 대학·학과의 제작과 예산·정산(算)을 한곳에 통합해, 지니처럼 한 번에 해결해 드리는 관리자 전용 공간.<br>석·박사 학위복 · 과잠 · 굿즈 각인 · 행사 선물세트 · 박사가운 공식대리점.",
       "foot.store": "스마트스토어",
       "foot.company": "상호", "foot.ceo": "대표자", "foot.bizno": "사업자등록번호",
       "foot.mall": "통신판매업", "foot.addr": "주소", "foot.tel": "고객센터",
@@ -236,7 +236,7 @@
 
     en: {
       "a11y.skip": "Skip to content",
-      "top.brand": "University Goods Specialist · Partner for Departments & Event Staff",
+      "top.brand": "Univgoods Sanjini Mall · A dedicated space for department & event managers",
       "brand.line1": "Gowns · Jackets · Goods production",
       "brand.line2": "For university departments & events",
       "nav.services": "Services",
@@ -453,7 +453,7 @@
       "st.ok": "Your enquiry has been received. Our staff will contact you shortly.",
       "st.err": "It did not go through. Use “Send by email” below and your message will be filled in, or call 1688-0147.",
 
-      "foot.tag": "Production partner for university departments and event staff.<br>Gowns · class jackets · engraved goods · event gift sets · Baksa Gown official reseller.",
+      "foot.tag": "Univgoods Sanjini Mall — a dedicated space for managers, where production, budgets and settlement (算, san) across many universities and departments are brought together and solved like a genie, all at once.<br>Gowns · class jackets · engraved goods · event gift sets · Baksa Gown official reseller.",
       "foot.store": "Smart Store",
       "foot.company": "Company", "foot.ceo": "CEO", "foot.bizno": "Business no.",
       "foot.mall": "E-commerce reg.", "foot.addr": "Address", "foot.tel": "Customer centre",
@@ -464,8 +464,8 @@
   };
 
   var TITLE = {
-    ko: "유니브굿즈 | 대학 굿즈 전문 기업 · 학과·행사 담당자 제작 파트너",
-    en: "Univgoods | University Goods Specialist · Partner for Departments & Event Staff"
+    ko: "유니브굿즈 산지니몰 | 대학 학과·행사 담당 관리자 전용 제작 파트너",
+    en: "Univgoods Sanjini Mall | Production partner for university department & event managers"
   };
 
   var lang = "ko";
