@@ -19,7 +19,8 @@ REQUIRED = ["상품 안내", "석·박사 학위복", "학교 점퍼", "과잠",
             "유학생", "시안", "샘플", "받는 분"]
 
 # 폐기해야 할 이전 배색·장식
-RETIRED_HEX = ["#c49b4b", "#c6a15b", "#dfc48c", "#8e6f34", "#0f1f38", "#0c2337", "#123049", "#fcfaf5"]
+RETIRED_HEX = ["#c49b4b", "#c6a15b", "#dfc48c", "#8e6f34", "#0f1f38", "#0c2337", "#123049", "#fcfaf5",
+               "#0e8577", "#0a6a5f", "#0d7a6e", "#14b8a6", "#0fb5a3"]
 RETIRED_CLASSES = ["core__no", "core__ico", "reel__badge", "reel__film", "reel__play",
                    "reel__scene", "mmedia__play", "item__ico", "umbal__badge", "pay__ico"]
 
@@ -57,8 +58,9 @@ def run(pw):
     report("html_retired_classes", [c for c in RETIRED_CLASSES if c in html_src])
     report("css_old_palette", [h for h in ["#f8f7f4", "#efece6", "#1b1a18", "#66635d", "#ddd9d0", "#24302c"] if h in css])
     report("css_mint_tokens", {k: (k in css) for k in
-        ["#ffffff", "#f2fbf9", "#e6f8f4", "#e6faf6", "#ccfbf1",
-         "#14b8a6", "#0fb5a3", "#0d7a6e", "#18181b", "#52525b", "#e5e7eb"]})
+        ["#ffffff", "#f4fdfc", "#e8fbf9", "#ccf5f0",
+         "#2ec4b6", "#4fd1c5", "#38c6b9", "#0b8f84", "#0f2926",
+         "#18181b", "#52525b", "#e5e7eb"]})
     report("css_serif_left", [s for s in ["UG Serif", "Noto Serif", "Georgia", "--serif", "Myeongjo"] if s in css])
     report("css_radius_values", sorted(set(re.findall(r"border-radius:\s*([^;]+);", css))))
     report("css_shadow_count", css.count("box-shadow"))

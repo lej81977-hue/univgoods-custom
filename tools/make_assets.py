@@ -21,11 +21,13 @@ if not os.path.exists(FONT_B):
     FONT_B = FONT_R
 
 BG = (255, 255, 255)        # 순백 바탕
-MINT_50 = (242, 251, 249)   # 아주 맑은 연민트 서피스
-MINT_100 = (230, 250, 246)  # 밝은 민트 틴트
-MINT = (20, 184, 166)       # 메인 민트
-MINT_INK = (13, 122, 110)   # 진한 민트
+MINT_50 = (244, 253, 252)   # 아주 맑은 연민트 서피스
+MINT_100 = (232, 251, 249)  # 밝은 민트 틴트
+MINT = (46, 196, 182)       # 메인 민트
+MINT_BRIGHT = (79, 209, 197)  # 화사한 민트 (티파니 민트)
+MINT_INK = (11, 143, 132)   # 진한 민트 글자
 INK = (24, 24, 27)          # 차콜 글자
+INK_ACCENT = (15, 41, 38)   # 화사한 민트 위에 앉는 먹색
 MUTED = (82, 82, 91)
 MUTED_2 = (113, 113, 122)
 LINE = (229, 231, 235)
@@ -85,7 +87,7 @@ def og_image():
     fm = ImageFont.truetype(FONT_R, 18)
     d.text((330, H - 69), "1688-0147 · univgoods@naver.com", font=fm, fill=MUTED_2)
 
-    d.rectangle([0, H - 6, W, H], fill=MINT)
+    d.rectangle([0, H - 6, W, H], fill=MINT_BRIGHT)
 
     im.save(OUT + "/og-image.jpg", "JPEG", quality=92, optimize=True)
     print("og-image.jpg", im.size)
@@ -95,13 +97,23 @@ def favicons():
     src = Image.open(A + "logo_univgoods.png").convert("RGB")
     # gift-box mark sits in the upper middle of the lockup
     box = src.crop((int(src.width * .34), 0, int(src.width * .66), int(src.height * .55)))
-    # 흰 바탕을 투명하게 — 민트 타일 위에 상자만 얹는다
+    # 흰 바탕을 투명하게 — 화사한 민트 타일 위에 상자만 얹는다
     key = ImageChops.difference(box, Image.new("RGB", box.size, (255, 255, 255))).convert("L")
     mask = key.point(lambda v: 255 if v > 14 else 0)
     rgba = box.convert("RGBA")
     rgba.putalpha(mask)
-    for size, name in ((32, "favicon-32.png"), (180, "apple-touch-icon.png")):
-        canvas = Image.new("RGB", (size, size), MINT_INK)
+    # 흰 상자는 화사한 민트 위에서 사라지므로 먹색으로, 빨간 리본은 흰색으로 뒤집어 선명하게
+    px = rgba.load()
+    for y in range(rgba.height):
+        for x in range(rgba.width):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            ribbon = r - max(g, b) > 25
+            px[x, y] = ((255, 255, 255, a) if ribbon else (INK_ACCENT[0], INK_ACCENT[1], INK_ACCENT[2], a))
+    sizes = [(16, "favicon-16.png"), (32, "favicon-32.png"), (180, "apple-touch-icon.png"), (48, "favicon-48.png")]
+    for size, name in sizes:
+        canvas = Image.new("RGB", (size, size), MINT_BRIGHT)
         pad = int(size * .18)
         bw = size - pad * 2
         bh = int(box.height * bw / box.width)
@@ -112,6 +124,11 @@ def favicons():
         canvas.paste(art, ((size - bw) // 2, (size - bh) // 2), art)
         canvas.save(OUT + "/" + name, "PNG", optimize=True)
         print(name, size)
+    # 브라우저 탭은 favicon.ico를 먼저 물기 때문에 같은 민트 아이콘으로 맞춰 둔다
+    ico = Image.open(OUT + "/favicon-48.png").convert("RGB")
+    ico.save(ROOT + "/work/univgoods-custom/favicon.ico",
+             sizes=[(16, 16), (32, 32), (48, 48)])
+    print("favicon.ico", ico.size)
 
 
 def logos():

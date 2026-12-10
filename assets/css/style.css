@@ -6,8 +6,8 @@
 :root {
   /* 바탕 */
   --bg: #ffffff;
-  --bg-mint: #f2fbf9;
-  --bg-mint-2: #e6f8f4;
+  --bg-mint: #f4fdfc;
+  --bg-mint-2: #e8fbf9;
   --white: #ffffff;
 
   /* 글자 */
@@ -19,17 +19,18 @@
   --line: #e5e7eb;
   --line-2: #d8dde3;
 
-  /* 포인트 — 산뜻한 민트 */
-  --mint: #14b8a6;
-  --mint-bright: #0fb5a3;
-  --mint-cta: #0e8577;
-  --mint-cta-2: #0a6a5f;
-  --mint-ink: #0d7a6e;
-  --mint-100: #e6faf6;
-  --mint-200: #ccfbf1;
-  --mint-50: #f2fbf9;
-  --ring: rgba(20, 184, 166, .22);
-  --on-accent: #ffffff;
+  /* 포인트 — 화사하고 맑은 민트 (배스킨라빈스 민트초코 / 티파니 민트) */
+  --mint: #2ec4b6;
+  --mint-bright: #4fd1c5;
+  --mint-cta: #4fd1c5;
+  --mint-cta-2: #38c6b9;
+  --mint-ink: #0b8f84;
+  --mint-deep: #0a6b62;
+  --mint-100: #e8fbf9;
+  --mint-200: #ccf5f0;
+  --mint-50: #f4fdfc;
+  --ring: rgba(79, 209, 197, .32);
+  --on-accent: #0f2926;
 
   /* 라운드 */
   --radius: 12px;
@@ -640,7 +641,7 @@ html[lang="en"] .facts th { width: 104px; }
 .form__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
 .form__actions .btn--line { border-color: var(--line-2); }
 .form__status { margin: 0; font-size: 12.5px; }
-.form__status.is-ok { color: var(--mint-cta); background: var(--mint-100); border-left: 3px solid var(--mint); border-radius: var(--radius-xs); padding: 11px 13px; }
+.form__status.is-ok { color: var(--mint-deep); background: var(--mint-100); border-left: 3px solid var(--mint); border-radius: var(--radius-xs); padding: 11px 13px; }
 .form__status.is-err { color: #9a3412; background: #fff7ed; border-left: 3px solid #ea580c; border-radius: var(--radius-xs); padding: 11px 13px; }
 .form__status a { text-decoration: underline; font-weight: 600; }
 
