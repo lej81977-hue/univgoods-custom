@@ -801,7 +801,7 @@ body.is-locked { overflow: hidden; }
   .header__tools { gap: 6px; }
   .settle-pill { min-height: 40px; padding: 8px 12px; font-size: 11px; letter-spacing: 0; }
   .lang { gap: 0; }
-  .lang__btn { min-width: 36px; padding: 8px 5px; }
+  .lang__btn { min-width: 40px; padding: 8px 6px; }
   .lang > span { display: none; }
   .burger { width: 38px; height: 38px; padding: 9px 7px; }
   .topbar__contact a:last-child, .topbar__sep { display: none; }
