@@ -345,7 +345,7 @@ html[lang="en"] .facts th { width: 104px; }
 }
 .reel__media:hover .reel__open--live { background: rgba(13, 34, 32, .8); color: #fff; }
 
-.reel__body { display: flex; flex-direction: column; flex: 1; padding-top: 13px; }
+.reel__body { order: -1; display: flex; flex-direction: column; flex: 1; padding-top: 0; padding-bottom: 14px; }
 .reel__tag { font-size: 10px; letter-spacing: .12em; font-weight: 600; color: var(--mint-ink); }
 .reel__h { font-size: 16px; line-height: 1.42; letter-spacing: -.02em; color: var(--ink); margin-top: 4px; }
 .reel__lead { font-size: 12.5px; line-height: 1.62; color: var(--muted); margin-top: 7px; min-height: 3.3em; }
