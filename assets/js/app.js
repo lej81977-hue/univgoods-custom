@@ -32,6 +32,8 @@
       "hero.sum.k6": "문의", "hero.sum.v6": "1688-0147 · univgoods@naver.com",
 
       "show.title": "상품 안내",
+      "show.promo": "판촉물 사이트 바로가기 ↗",
+      "show.store": "기존 상품 찾기 · 스마트스토어 ↗",
 
       "reel.pending": "촬영본 준비 중",
       "reel.open2": "구성 보기",
@@ -245,6 +247,8 @@
       "hero.sum.k6": "Contact", "hero.sum.v6": "1688-0147 · univgoods@naver.com",
 
       "show.title": "Product guide",
+      "show.promo": "Promo goods site ↗",
+      "show.store": "Existing items · Smart Store ↗",
 
       "reel.pending": "Footage in production",
       "reel.open2": "See what's in it",
