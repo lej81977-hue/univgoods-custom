@@ -26,15 +26,12 @@
 
       "hero.sum.cap": "한눈 요약",
       "hero.sum.k1": "취급 영역", "hero.sum.v1": "학위복 · 단체복 · 굿즈 각인 · 행사 선물세트",
-      "hero.sum.k2": "진행 범위", "hero.sum.v2": "시안 → 샘플 → 제작 → 검수 → 납품 → 정산",
+      "hero.sum.k2": "진행 범위", "hero.sum.v2": "시안 → 승인 → 제작 → 검수 → 납품 → 정산",
       "hero.sum.k3": "결제", "hero.sum.v3": "납품 현장 카드 단말기 · 계좌이체",
       "hero.sum.k4": "행정 서류", "hero.sum.v4": "견적서 · 거래명세서 · 전자세금계산서 · 사업자등록증 · 통장사본",
-      "hero.sum.k5": "소량 · 유학생", "hero.sum.v5": "소량 제작 · 한국어·English 안내",
       "hero.sum.k6": "문의", "hero.sum.v6": "1688-0147 · univgoods@naver.com",
 
-      "show.kicker": "상품 안내",
-      "show.title": "네 가지 상품을 한 팀이 맡습니다",
-      "show.note": "카드를 누르면 상품 구성과 ‘받는 분이 먼저 보는 것’이 열립니다.",
+      "show.title": "상품 안내",
 
       "reel.pending": "촬영본 준비 중",
       "reel.open2": "구성 보기",
@@ -241,15 +238,12 @@
 
       "hero.sum.cap": "At a glance",
       "hero.sum.k1": "What we make", "hero.sum.v1": "Gowns · groupwear · engraved goods · event gift sets",
-      "hero.sum.k2": "How far we go", "hero.sum.v2": "Design → sample → production → QC → delivery → settlement",
+      "hero.sum.k2": "How far we go", "hero.sum.v2": "Design → approval → production → QC → delivery → settlement",
       "hero.sum.k3": "Payment", "hero.sum.v3": "Card terminal on delivery · bank transfer",
       "hero.sum.k4": "Paperwork", "hero.sum.v4": "Quotation · delivery note · e-tax invoice · business registration · bank account copy",
-      "hero.sum.k5": "Small runs", "hero.sum.v5": "Small quantities · guidance in Korean and English",
       "hero.sum.k6": "Contact", "hero.sum.v6": "1688-0147 · univgoods@naver.com",
 
-      "show.kicker": "Product guide",
-      "show.title": "Four products, handled by one team",
-      "show.note": "Open a card for what goes into the product and what recipients notice first.",
+      "show.title": "Product guide",
 
       "reel.pending": "Footage in production",
       "reel.open2": "See what's in it",
