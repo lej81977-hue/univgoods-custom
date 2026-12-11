@@ -14,7 +14,8 @@ assets/js/app.js               한/영 사전, 언어 전환, 영상 카드 미�
 assets/img/                    로고 4종·파비콘·OG 카드 (사진 없음 — Hero는 타이포 + 요약 표)
 robots.txt · sitemap.xml · CNAME · .nojekyll
 tools/make_assets.py           로고·파비콘·OG 카드 재생성
-tools/verify.py                headless Chromium 검증 스크립트
+tools/verify.py                headless Chromium 검증 스크립트 (로컬)
+tools/verify_live.py           배포된 https://sanjinimall.com 라이브 검증
 verify-*.png                   검증 스크린샷
 ```
 
@@ -75,7 +76,12 @@ verify-*.png                   검증 스크린샷
 python3 tools/make_assets.py                       # 로고·파비콘·OG 카드 재생성
 python3 -m http.server 8099 --bind 127.0.0.1 &     # 저장소 루트에서 서버 실행
 python3 tools/verify.py                            # 데스크톱/모바일 스크린샷 + 자동 점검
+LD_LIBRARY_PATH=/workspace/.libs2 python3 tools/verify_live.py   # 라이브(배포본) 점검 + verify-live-um-*.png
 ```
+
+로컬 검증은 `python3 -m http.server 8099 --bind 127.0.0.1`을 /workspace에서 띄운 뒤 실행합니다.
+라이브 검증은 캐시 버전(`?v=`)·게이트·학과 3케이스(A101 2단 / B202 학위복 비표시 / C303 유니머니 비표시)와
+KO/EN 문구를 확인하고 `verify-live-um-gate|a101|b202|c303|c303-en.png`을 남깁니다.
 
 검증 항목: 콘솔 오류·404, 이미지 로딩, 가로 넘침(데스크톱 1440 / 모바일 390),
 이전 배색(#C49B4B·#0F1F38·#F8F7F4·#24302C 등)과 폐기 클래스(core__no·reel__badge·reel__film·item__ico 등) 잔존 여부,
