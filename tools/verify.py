@@ -101,6 +101,9 @@ def um_gate_state(page):
           codeValue: code ? code.value : '',
           pwValue: pw ? pw.value : '',
           text: sec.innerText,
+          panelText: ['#umOut', '#umGown', '#umOpen .umopen__guide']
+            .map(sel => { const el = document.querySelector(sel);
+              return el && el.offsetParent !== null ? el.innerText : ''; }).join(' '),
           gownCards: document.querySelectorAll('.umg__card').length,
           gownRows: document.querySelectorAll('.umg__table tbody tr').length,
           balanceNums: document.querySelectorAll('.umbal__num').length,
@@ -108,6 +111,57 @@ def um_gate_state(page):
           codeTop: code ? Math.round(code.getBoundingClientRect().top) : 0
         };
     }""")
+
+
+def um_feature_state(page):
+    """학과 이용 항목(features)에 따라 어느 패널이 열렸는지, 1단/2단 배치인지 읽는다."""
+    return page.evaluate("""() => {
+        const open = document.getElementById('umOpen');
+        const top = document.querySelector('#umOpen .umopen__top');
+        const cs = top ? getComputedStyle(top) : null;
+        const kids = top ? Array.from(top.children) : [];
+        const vis = el => !!el && el.offsetParent !== null && el.getBoundingClientRect().height > 0;
+        const gown = document.querySelector('#umOpen .umgown');
+        const col = document.querySelector('#umOpen .umopen__col');
+        const title = document.querySelector('#umOpen .um__title');
+        const box = top ? top.getBoundingClientRect() : null;
+        const first = kids.length ? kids[0].getBoundingClientRect() : null;
+        return {
+          openVisible: !!open && !open.hidden,
+          single: top ? top.classList.contains('um-open--single') : false,
+          tracks: cs ? cs.gridTemplateColumns.split(' ').filter(Boolean).length : 0,
+          cols: cs ? cs.gridTemplateColumns : '',
+          children: kids.map(k => k.className),
+          childBoxes: kids.map(k => { const r = k.getBoundingClientRect();
+            return [k.className, Math.round(r.left), Math.round(r.width)]; }),
+          gownInDom: !!gown,
+          gownVisible: vis(gown),
+          gownCards: document.querySelectorAll('#umOpen .umg__card').length,
+          gownTables: document.querySelectorAll('#umOpen .umg__table').length,
+          gownHeads: document.querySelectorAll('#umOpen .umgown__head').length,
+          colInDom: !!col,
+          colVisible: vis(col),
+          balInDom: !!document.querySelector('#umOpen .umbal'),
+          balVisible: vis(document.querySelector('#umOpen .umbal')),
+          balanceNums: document.querySelectorAll('#umOpen .umbal__num').length,
+          guideInDom: !!document.querySelector('#umOpen .umopen__guide'),
+          guideVisible: vis(document.querySelector('#umOpen .umopen__guide')),
+          title: title ? title.innerText : '',
+          titleKey: title ? title.getAttribute('data-i18n') : '',
+          text: open ? open.innerText : '',
+          boxLeft: box ? Math.round(box.left) : 0,
+          boxWidth: box ? Math.round(box.width) : 0,
+          firstLeft: first ? Math.round(first.left) : 0,
+          firstWidth: first ? Math.round(first.width) : 0
+        };
+    }""")
+
+
+def centered_in_single(state, tol=2):
+    """1단일 때 패널이 격자 안에서 가운데로 정돈됐는지 (빈 칸 없이 폭을 다 쓰는지)."""
+    expected = state["boxLeft"] + (state["boxWidth"] - state["firstWidth"]) / 2
+    return abs(state["firstLeft"] - expected) <= tol and state["firstWidth"] <= 821 \
+        and state["firstWidth"] >= min(state["boxWidth"], 820) - 2
 
 
 def scroll_all(page):
@@ -319,9 +373,37 @@ def run(pw):
           and gate["codeVisible"] is True and gate["pwVisible"] is True
           and gate["pwType"] == "password" and gate["barBottom"] < gate["codeTop"])
     check("um_scheme_hidden_before_auth",
-          not any(w in gate["text"] for w in ["한도 부여", "보안 · 관리 원칙", "잔여 유니머니", "학위복 보유현황"])
+          not any(w in gate["panelText"] for w in ["한도 부여", "보안 · 관리 원칙", "잔여 유니머니", "학위복 보유현황"])
           and gate["gownCards"] == 0 and gate["balanceNums"] == 0)
     check("um_gate_note_present", "부여받은 학과 코드와 비밀번호" in gate["text"])
+
+    # 체험용 칩 3종: A101(둘 다) · B202(유니머니만) · C303(학위복만) — 한눈에 지저분하지 않게
+    chips = page.evaluate("""() => {
+        const demo = document.getElementById('umDemo').getBoundingClientRect();
+        const chips = Array.from(document.querySelectorAll('#umDemo .umchip'));
+        const boxes = chips.map(c => { const r = c.getBoundingClientRect();
+          return { code: c.getAttribute('data-code'), pw: c.getAttribute('data-pw'),
+                   label: c.innerText.replace(/\\s+/g, ' ').trim(),
+                   top: Math.round(r.top), left: Math.round(r.left),
+                   right: Math.round(r.right), w: Math.round(r.width), h: Math.round(r.height) }; });
+        return { chips: boxes,
+                 rows: Array.from(new Set(boxes.map(b => b.top))).length,
+                 lefts: Array.from(new Set(boxes.map(b => b.left))).length,
+                 widths: Array.from(new Set(boxes.map(b => b.w))).length,
+                 demoLeft: Math.round(demo.left),
+                 demoRight: Math.round(demo.right),
+                 maxRight: boxes.length ? Math.max(...boxes.map(b => b.right)) : 0 };
+    }""")
+    report("um_chips", chips)
+    check("um_chips_three", [c["code"] for c in chips["chips"]] == ["DEMO-A101", "DEMO-B202", "DEMO-C303"]
+          and [c["pw"] for c in chips["chips"]] == ["1234", "5678", "9012"])
+    check("um_chips_labels",
+          all(w in c["label"] for c, w in zip(chips["chips"],
+              ["DEMO-A101 / 1234", "DEMO-B202 / 5678", "DEMO-C303 / 9012"]))
+          and all("학과" in c["label"] for c in chips["chips"]))
+    check("um_chips_tidy", chips["rows"] == 3 and chips["lefts"] == 1 and chips["widths"] == 1
+          and chips["maxRight"] <= chips["demoRight"] + 1 and chips["chips"][0]["h"] >= 28)
+
 
     # 틀린 비밀번호 → 거부, 제도 안내는 열리지 않음
     page.fill("#umCode", "DEMO-A101")
@@ -333,7 +415,7 @@ def run(pw):
     check("um_wrong_pw_rejected",
           wrong_pw["errVisible"] is True and wrong_pw["openVisible"] is False
           and "코드 또는 비밀번호가 일치하지 않습니다" in wrong_pw["text"]
-          and not any(w in wrong_pw["text"] for w in ["한도 부여", "보안 · 관리 원칙", "학위복 보유현황"]))
+          and not any(w in wrong_pw["panelText"] for w in ["한도 부여", "보안 · 관리 원칙", "학위복 보유현황"]))
     check("um_wrong_pw_clears_pw", page.input_value("#umPw") == "" and page.input_value("#umCode") == "DEMO-A101")
 
     # 틀린 코드 → 같은 오류
@@ -393,6 +475,19 @@ def run(pw):
     check("um_gown_note", "실시간 업데이트" in gown["note"])
     check("um_gown_no_currency", not re.search(r"\d{1,3}(,\d{3})+\s*원", page.inner_text("#umGown")))
 
+    # 케이스 1 · DEMO-A101(유니머니 + 학위복): 두 패널이 2단으로 모두 열린다
+    a_feat = um_feature_state(page)
+    report("um_feat_a101", {k: a_feat[k] for k in
+        ["single", "tracks", "children", "gownInDom", "gownVisible", "gownCards",
+         "balVisible", "balanceNums", "guideInDom", "title", "titleKey"]})
+    check("um_a101_shows_both",
+          a_feat["single"] is False and a_feat["tracks"] == 2
+          and a_feat["gownVisible"] is True and a_feat["gownCards"] == 3
+          and a_feat["balVisible"] is True and a_feat["balanceNums"] == 1
+          and a_feat["guideVisible"] is True)
+    check("um_a101_title", a_feat["titleKey"] == "um.titleBoth"
+          and "유니머니" in a_feat["title"] and "학위복" in a_feat["title"])
+
     # 잠그기 → 다시 게이트만, 내용은 모두 지워짐
     page.click("#umLock")
     page.wait_for_timeout(400)
@@ -401,7 +496,7 @@ def run(pw):
     check("um_lock_works", locked["gateVisible"] is True and locked["openVisible"] is False
           and locked["gownCards"] == 0 and locked["balanceNums"] == 0
           and locked["codeValue"] == "" and locked["pwValue"] == "")
-    check("um_lock_hides_scheme", not any(w in locked["text"] for w in
+    check("um_lock_hides_scheme", not any(w in locked["panelText"] for w in
           ["한도 부여", "보안 · 관리 원칙", "학위복 보유현황", "잔여 유니머니"]))
 
     # 체험용 칩: 코드·비번 자동 입력 후 바로 열림
@@ -423,6 +518,65 @@ def run(pw):
     report("um_b_gowns", page.evaluate("""() => Array.from(document.querySelectorAll('.umg__sum'))
         .map(e => e.innerText.replace(/\\n/g, ' '))"""))
     check("um_b_unlocked", page.inner_text(".umbal__num").strip() == "180")
+
+    # 케이스 2 · DEMO-B202(유니머니만): 학위복 보유현황은 DOM에도 화면에도 없다 · 1단
+    b_feat = um_feature_state(page)
+    report("um_feat_b202", {k: b_feat[k] for k in
+        ["single", "tracks", "children", "gownInDom", "gownVisible", "gownCards", "gownTables",
+         "balVisible", "balanceNums", "guideInDom", "title", "titleKey", "childBoxes"]})
+    check("um_b202_gown_absent",
+          b_feat["gownInDom"] is False and b_feat["gownVisible"] is False
+          and b_feat["gownCards"] == 0 and b_feat["gownTables"] == 0 and b_feat["gownHeads"] == 0
+          and "학위복 보유현황" not in b_feat["text"])
+    check("um_b202_um_shown",
+          b_feat["balVisible"] is True and b_feat["balanceNums"] == 1
+          and b_feat["guideVisible"] is True
+          and all(w in b_feat["text"] for w in ["한도 부여", "주문 시 자동 차감", "보안 · 관리 원칙"]))
+    check("um_b202_single_column",
+          b_feat["single"] is True and b_feat["tracks"] == 1 and len(b_feat["children"]) == 1)
+    check("um_b202_single_fills_row", centered_in_single(b_feat))
+    check("um_b202_title", b_feat["titleKey"] == "um.title" and "유니머니" in b_feat["title"])
+    page.evaluate("() => document.getElementById('umOpen').scrollIntoView({block: 'start', behavior: 'instant'})")
+    page.wait_for_timeout(250)
+    page.locator("#umOpen").screenshot(path=OUT + "/verify-um-b202.png")
+
+    # 케이스 3 · DEMO-C303(학위복만): 유니머니 잔여·제도 안내는 DOM에도 화면에도 없다 · 1단
+    page.click("#umLock")
+    page.wait_for_timeout(300)
+    page.fill("#umCode", "DEMO-C303")
+    page.fill("#umPw", "9012")
+    page.click("#umSubmit")
+    page.wait_for_timeout(500)
+    c_feat = um_feature_state(page)
+    report("um_feat_c303", {k: c_feat[k] for k in
+        ["single", "tracks", "children", "gownInDom", "gownVisible", "gownCards",
+         "balInDom", "balVisible", "balanceNums", "guideInDom", "colInDom", "title", "titleKey", "childBoxes"]})
+    check("um_c303_um_absent",
+          c_feat["balInDom"] is False and c_feat["balVisible"] is False
+          and c_feat["colInDom"] is False and c_feat["guideInDom"] is False
+          and c_feat["balanceNums"] == 0
+          and not any(w in c_feat["text"] for w in ["유니머니", "한도 부여", "선결제", "보안 · 관리 원칙", "제도 안내"]))
+    check("um_c303_gown_shown",
+          c_feat["gownVisible"] is True and c_feat["gownCards"] == 3
+          and "학위복 보유현황" in c_feat["text"])
+    check("um_c303_dept_name", "자연계열 C학과" in page.inner_text("#umGown"))
+    check("um_c303_single_column",
+          c_feat["single"] is True and c_feat["tracks"] == 1 and len(c_feat["children"]) == 1)
+    check("um_c303_single_fills_row", centered_in_single(c_feat))
+    check("um_c303_title", c_feat["titleKey"] == "um.titleGown" and "학위복" in c_feat["title"])
+    page.evaluate("() => document.getElementById('umOpen').scrollIntoView({block: 'start', behavior: 'instant'})")
+    page.wait_for_timeout(250)
+    page.locator("#umOpen").screenshot(path=OUT + "/verify-um-c303.png")
+
+    # C303는 영문에서도 학위복 제목/문구만 영문으로 나온다
+    page.click('.lang__btn[data-lang="en"]')
+    page.wait_for_timeout(350)
+    c_en = um_feature_state(page)
+    report("um_c303_en", {k: c_en[k] for k in ["title", "titleKey", "text"]})
+    check("um_c303_en_title", "Gown inventory" in c_en["title"] and "UniMoney" not in c_en["text"])
+    check("um_c303_en_no_hangul", not re.search(r"[\uAC00-\uD7A3]", c_en["text"]))
+    page.click('.lang__btn[data-lang="ko"]')
+    page.wait_for_timeout(300)
 
     page.click("#umLock")
     page.wait_for_timeout(300)
@@ -683,7 +837,7 @@ def run(pw):
     report("um_hash_gate", {k: hash_gate[k] for k in ["gateVisible", "openVisible", "gownCards", "balanceNums"]})
     check("um_hash_gate_only", hash_gate["gateVisible"] is True and hash_gate["openVisible"] is False
           and hash_gate["gownCards"] == 0
-          and not any(w in hash_gate["text"] for w in ["한도 부여", "보안 · 관리 원칙", "학위복 보유현황"]))
+          and not any(w in hash_gate["panelText"] for w in ["한도 부여", "보안 · 관리 원칙", "학위복 보유현황"]))
     check("um_hash_in_view", page.evaluate("""() => {
         const r = document.getElementById('unimoney').getBoundingClientRect();
         return r.top < window.innerHeight && r.bottom > 0; }"""))
@@ -763,7 +917,7 @@ def run(pw):
     report("mobile_um_gate", {k: mgate[k] for k in ["gateVisible", "openVisible", "gownCards"]})
     check("mobile_um_gate_only", mgate["gateVisible"] is True and mgate["openVisible"] is False
           and mgate["gownCards"] == 0
-          and not any(w in mgate["text"] for w in ["한도 부여", "학위복 보유현황"]))
+          and not any(w in mgate["panelText"] for w in ["한도 부여", "학위복 보유현황"]))
     check("mobile_um_no_overflow", mp.evaluate("""() => {
         const w = document.documentElement.clientWidth;
         return Array.from(document.querySelectorAll('#unimoney *'))

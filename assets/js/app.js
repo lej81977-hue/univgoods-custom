@@ -151,17 +151,20 @@
       "um.toggleClose": "담당자 인증 · 유니머니 접기",
       "um.gateKick": "학과 · 기관 담당자 인증",
       "um.gateTitle": "코드와 비밀번호로 열기",
-      "um.gateNote": "부여받은 학과 코드와 비밀번호를 입력하시면 유니머니 제도 안내와 잔여 한도를 확인하실 수 있습니다.",
+      "um.gateNote": "부여받은 학과 코드와 비밀번호를 입력하시면 학과에서 이용 중인 항목만 열립니다. (유니머니 잔여 한도 · 학위복 보유현황)",
       "um.codeLabel": "학과 코드", "um.codeph": "예) DEMO-A101",
       "um.pwLabel": "비밀번호", "um.pwph": "예) 1234",
       "um.authOpen": "인증 후 열기",
       "um.authErr": "코드 또는 비밀번호가 일치하지 않습니다. 담당자에게 발급 정보를 다시 확인해 주세요.",
-      "um.demoT": "체험용 예시", "um.demoA": "(공학계열 A학과)", "um.demoB": "(인문계열 B학과)",
+      "um.demoT": "체험용 예시", "um.demoA": "공학계열 A학과", "um.demoB": "인문계열 B학과", "um.demoC": "자연계열 C학과",
       "um.demoNote": "체험용 코드는 예시입니다. 실제 운영 시 학과별 전용 코드와 비밀번호가 발급됩니다.",
       "um.openKick": "담당자 인증 완료",
       "um.title": "유니머니 — 학과 선결제 한도",
+      "um.titleBoth": "유니머니 · 학위복 — 학과 담당자 전용",
+      "um.titleGown": "학위복 보유현황 — 학과 담당자 전용",
       "um.lock": "로그아웃 · 잠그기",
       "um.lead": "학과에서 예산을 먼저 집행하시면 학과 전용 코드와 함께 유니머니 한도가 부여됩니다. 주문·출고 때마다 자동으로 차감되고, 담당 선생님은 학과 코드와 비밀번호로 잔여 한도·사용 내역·학위복 보유현황을 확인하실 수 있습니다.",
+      "um.leadUm": "학과에서 예산을 먼저 집행하시면 학과 전용 코드와 함께 유니머니 한도가 부여됩니다. 주문·출고 때마다 자동으로 차감되고, 담당 선생님은 학과 코드와 비밀번호로 잔여 한도와 사용 내역을 확인하실 수 있습니다.",
       "um.s1t": "한도 부여", "um.s1d": "선결제를 진행하시면 학과 전용 코드와 함께 유니머니 한도가 발급됩니다.",
       "um.s2t": "주문 시 자동 차감", "um.s2d": "학위복 대여, 행사 선물세트, 굿즈 각인 등 출고 때마다 해당 학과 유니머니에서 차감됩니다.",
       "um.s3t": "코드 · 비번으로 확인", "um.s3d": "금액이 그대로 노출되지 않습니다. 학과 코드와 비밀번호로만 잔여 유니머니와 사용 내역을 확인합니다.",
@@ -364,17 +367,20 @@
       "um.toggleClose": "Contact sign-in · Close UniMoney",
       "um.gateKick": "Department & institution contact sign-in",
       "um.gateTitle": "Open with your code and password",
-      "um.gateNote": "Enter the department code and password you were issued to see the UniMoney scheme guide and your remaining limit.",
+      "um.gateNote": "Enter the department code and password you were issued to see only the items your department uses — UniMoney limit, gown inventory, or both.",
       "um.codeLabel": "Department code", "um.codeph": "e.g. DEMO-A101",
       "um.pwLabel": "Password", "um.pwph": "e.g. 1234",
       "um.authOpen": "Unlock",
       "um.authErr": "The code or password does not match. Please check the details issued to you with your contact.",
-      "um.demoT": "Demo", "um.demoA": "(Engineering Dept. A)", "um.demoB": "(Humanities Dept. B)",
+      "um.demoT": "Demo", "um.demoA": "Engineering Dept. A", "um.demoB": "Humanities Dept. B", "um.demoC": "Natural Sciences Dept. C",
       "um.demoNote": "Demo codes are examples; live departments receive their own code and password.",
       "um.openKick": "Verified contact",
       "um.title": "UniMoney — department prepaid limit",
+      "um.titleBoth": "UniMoney · Gowns — department access",
+      "um.titleGown": "Gown inventory — department access",
       "um.lock": "Log out · Lock",
       "um.lead": "When a department processes its budget in advance, we issue a department code together with a UniMoney limit. Every order and release is deducted automatically, and staff can check the remaining limit, history and gown inventory with the code and password.",
+      "um.leadUm": "When a department processes its budget in advance, we issue a department code together with a UniMoney limit. Every order and release is deducted automatically, and staff can check the remaining limit and history with the code and password.",
       "um.s1t": "Limit issued", "um.s1d": "Once the prepayment goes through, the department code and its UniMoney limit are issued.",
       "um.s2t": "Deducted on order", "um.s2d": "Gown rental, event gift sets and engraving are deducted from that department's UniMoney at each release.",
       "um.s3t": "Checked by code & password", "um.s3d": "No currency figures are shown. Only the department code and password reveal the remaining UniMoney and history.",
@@ -528,6 +534,8 @@
   var UMDATA = {
     "DEMO-A101": {
       pw: "1234",
+      /* 학과별 이용 항목 — 이 학과는 유니머니(선결제)와 학위복 보유현황을 모두 씁니다. */
+      features: { unimoney: true, gown: true },
       dept: { ko: "공학계열 A학과", en: "Engineering Dept. A" },
       granted: 480,
       rows: [
@@ -549,6 +557,8 @@
     },
     "DEMO-B202": {
       pw: "5678",
+      /* 유니머니는 쓰지만 학위복은 취급하지 않는 학과 — 학위복 보유현황은 열지 않는다. */
+      features: { unimoney: true, gown: false },
       dept: { ko: "인문계열 B학과", en: "Humanities Dept. B" },
       granted: 300,
       rows: [
@@ -566,6 +576,25 @@
           { size: "S", have: 10, rent: 1 }, { size: "M", have: 12, rent: 0 },
           { size: "L", have: 10, rent: 2 }, { size: "XL", have: 4, rent: 0 }] }
       ]
+    },
+    "DEMO-C303": {
+      pw: "9012",
+      /* 선결제(유니머니) 없이 학위복만 대여하는 학과 — 유니머니 영역은 열지 않는다. */
+      features: { unimoney: false, gown: true },
+      dept: { ko: "자연계열 C학과", en: "Natural Sciences Dept. C" },
+      granted: 0,
+      rows: [],
+      gowns: [
+        { name: "um.g.phd", sizes: [
+          { size: "S", have: 1, rent: 0 }, { size: "M", have: 1, rent: 1 },
+          { size: "L", have: 2, rent: 0 }, { size: "XL", have: 0, rent: 0 }] },
+        { name: "um.g.ms", sizes: [
+          { size: "S", have: 3, rent: 0 }, { size: "M", have: 5, rent: 2 },
+          { size: "L", have: 4, rent: 1 }, { size: "XL", have: 2, rent: 0 }] },
+        { name: "um.g.bs", sizes: [
+          { size: "S", have: 8, rent: 2 }, { size: "M", have: 9, rent: 1 },
+          { size: "L", have: 7, rent: 0 }, { size: "XL", have: 3, rent: 3 }] }
+      ]
     }
   };
   var lastUm = null;
@@ -577,10 +606,41 @@
   }
 
   function umRender(code) {
-    var out = document.getElementById("umOut");
+    var out = umOutNode || document.getElementById("umOut");
     if (!out) return;
     var data = UMDATA[code];
     if (!data) { out.innerHTML = ""; return; }
+    var feats = data.features || { unimoney: true, gown: true };
+
+    /* 유니머니(선결제)를 쓰지 않는 학과는 잔여 한도 카드를 그리지 않는다. */
+    if (feats.unimoney === false) {
+      out.innerHTML = "";
+    } else {
+      umRenderBalance(out, data, code);
+    }
+
+    /* 유니머니를 쓰지 않으면 잔여 한도 카드가 없으니, 보유현황 패널에 학과·코드를 밝힌다. */
+    var who = document.getElementById("umGownWho");
+    if (who) {
+      if (feats.unimoney === false) {
+        who.innerHTML = esc(data.dept[lang] || data.dept.ko) + " <b>" + esc(code) + "</b>";
+        who.hidden = false;
+      } else {
+        who.innerHTML = "";
+        who.hidden = true;
+      }
+    }
+
+    /* 학위복을 취급하지 않는 학과는 보유현황 표를 그리지 않는다. */
+    if (feats.gown === false) {
+      var gownWrap = document.getElementById("umGownGrid");
+      if (gownWrap) gownWrap.innerHTML = "";
+    } else {
+      umRenderGowns(data);
+    }
+  }
+
+  function umRenderBalance(out, data, code) {
     var total = data.rows.reduce(function (s, r) { return s + r.amt; }, 0);
     var remain = data.granted - total;
     var pct = Math.max(2, Math.round((remain / data.granted) * 100));
@@ -618,11 +678,10 @@
         "</div>" +
         '<p class="umbal__note">' + esc(t("um.note")) + "</p>" +
       "</div>";
-    umRenderGowns(data);
   }
 
   function umRenderGowns(data) {
-    var wrap = document.getElementById("umGownGrid");
+    var wrap = umGownGridNode || document.getElementById("umGownGrid");
     if (!wrap || !data || !data.gowns) return;
     wrap.innerHTML = data.gowns.map(function (g) {
       var have = 0, rent = 0;
@@ -656,6 +715,55 @@
   var umOpen = document.getElementById("umOpen");
   var umLockBtn = document.getElementById("umLock");
 
+  /* 학과 이용 항목(features)에 따라 2단계 영역의 패널을 열고 닫는 기준 노드 */
+  var umTop = document.querySelector("#umOpen .umopen__top");
+  var umColNode = document.querySelector("#umOpen .umopen__col");
+  var umGownNode = document.getElementById("umGown");
+  var umTitleEl = document.querySelector("#umOpen .um__title");
+  var umLeadEl = document.querySelector("#umOpen .um__lead");
+  /* 패널을 DOM에서 빼 둔 동안에도 그릴 수 있도록 안쪽 노드는 참조로 잡아 둔다 */
+  var umOutNode = document.getElementById("umOut");
+  var umGownGridNode = document.getElementById("umGownGrid");
+
+  /* 학과가 쓰지 않는 패널은 화면에서만 감추지 않고 DOM에서 빼 둔다.
+     1단만 남으면 격자의 빈 칸도 남지 않는다. 잠글 때 원래 자리로 되돌린다. */
+  function umSetFeatures(feats) {
+    if (!umTop || !umColNode || !umGownNode) return;
+    var um = !feats || feats.unimoney !== false;
+    var gown = !feats || feats.gown !== false;
+    if (!umColNode.isConnected) umTop.insertBefore(umColNode, umGownNode.isConnected ? umGownNode : null);
+    if (!umGownNode.isConnected) umTop.appendChild(umGownNode);
+    if (!gown) {
+      if (umGownGridNode) umGownGridNode.innerHTML = "";
+      umGownNode.remove();
+    }
+    if (!um) {
+      if (umOutNode) umOutNode.innerHTML = "";
+      umColNode.remove();
+    }
+    umTop.classList.toggle("um-open--single", !(um && gown));
+    umTop.classList.toggle("um-open--no-um", !um);
+    umTop.classList.toggle("um-open--no-gown", !gown);
+  }
+
+  /* 제목도 학과가 쓰는 항목에 맞춘다 (유니머니만 / 학위복만 / 둘 다) */
+  function umSetTitle(feats) {
+    if (!umTitleEl) return;
+    var um = !feats || feats.unimoney !== false;
+    var gown = !feats || feats.gown !== false;
+    var key = um && gown ? "um.titleBoth" : (um ? "um.title" : "um.titleGown");
+    if (umTitleEl.getAttribute("data-i18n") !== key) {
+      umTitleEl.setAttribute("data-i18n", key);
+      umTitleEl.textContent = t(key);
+    }
+    /* 학위복 보유현황을 쓰지 않는 학과에는 그 약속을 빼고 안내한다 */
+    var leadKey = um && gown ? "um.lead" : "um.leadUm";
+    if (umLeadEl && umLeadEl.getAttribute("data-i18n") !== leadKey) {
+      umLeadEl.setAttribute("data-i18n", leadKey);
+      umLeadEl.textContent = t(leadKey);
+    }
+  }
+
   function umShowError(on) {
     if (umErr) umErr.hidden = !on;
   }
@@ -664,10 +772,13 @@
   function umUnlock(code) {
     var data = UMDATA[code];
     if (!data) { umLock(true); umShowError(true); return false; }
+    var feats = data.features || { unimoney: true, gown: true };
     lastUm = code;
     if (umGate) umGate.hidden = true;
     if (umOpen) umOpen.hidden = false;
     umShowError(false);
+    umSetFeatures(feats);
+    umSetTitle(feats);
     umRender(code);
     return true;
   }
@@ -675,12 +786,14 @@
   /* 다시 잠그기: 게이트만 남기고 모든 내용을 지운다 */
   function umLock(reset) {
     lastUm = null;
+    umSetFeatures(null);
+    umSetTitle(null);
     if (umOpen) umOpen.hidden = true;
     if (umGate) umGate.hidden = false;
-    var out = document.getElementById("umOut");
-    if (out) out.innerHTML = "";
-    var grid = document.getElementById("umGownGrid");
-    if (grid) grid.innerHTML = "";
+    if (umOutNode) umOutNode.innerHTML = "";
+    if (umGownGridNode) umGownGridNode.innerHTML = "";
+    var who = document.getElementById("umGownWho");
+    if (who) { who.innerHTML = ""; who.hidden = true; }
     if (reset) {
       if (umCode) umCode.value = "";
       if (umPw) umPw.value = "";

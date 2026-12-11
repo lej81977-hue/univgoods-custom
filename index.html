@@ -36,7 +36,7 @@
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261211a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261212a">
 <script>document.documentElement.className += " js";</script>
 
 <script type="application/ld+json">
@@ -634,11 +634,12 @@
                 <button class="btn btn--primary" type="submit" id="umSubmit"><span data-i18n="um.authOpen">인증 후 열기</span></button>
               </div>
               <p class="umform__err" id="umErr" role="alert" hidden data-i18n="um.authErr">코드 또는 비밀번호가 일치하지 않습니다. 담당자에게 발급 정보를 다시 확인해 주세요.</p>
-              <p class="umform__demo" id="umDemo"><span data-i18n="um.demoT">체험용 예시</span>
-                <button type="button" class="umchip" data-code="DEMO-A101" data-pw="1234">DEMO-A101 / 1234</button>
-                <span data-i18n="um.demoA">(공학계열 A학과)</span>
-                <button type="button" class="umchip" data-code="DEMO-B202" data-pw="5678">DEMO-B202 / 5678</button>
-                <span data-i18n="um.demoB">(인문계열 B학과)</span></p>
+              <p class="umform__demo" id="umDemo"><span class="umform__demoT" data-i18n="um.demoT">체험용 예시</span>
+                <span class="umdemo__chips">
+                  <button type="button" class="umchip" data-code="DEMO-A101" data-pw="1234"><b>DEMO-A101</b> / 1234 <em data-i18n="um.demoA">공학계열 A학과</em></button>
+                  <button type="button" class="umchip" data-code="DEMO-B202" data-pw="5678"><b>DEMO-B202</b> / 5678 <em data-i18n="um.demoB">인문계열 B학과</em></button>
+                  <button type="button" class="umchip" data-code="DEMO-C303" data-pw="9012"><b>DEMO-C303</b> / 9012 <em data-i18n="um.demoC">자연계열 C학과</em></button>
+                </span></p>
               <p class="umform__note" data-i18n="um.demoNote">체험용 코드는 예시입니다. 실제 운영 시 학과별 전용 코드와 비밀번호가 발급됩니다.</p>
             </form>
           </div>
@@ -701,6 +702,7 @@
             <div class="umgown" id="umGown">
               <div class="umgown__head">
                 <h3 data-i18n="um.gownT">학위복 보유현황</h3>
+                <p class="umgown__who" id="umGownWho" hidden></p>
                 <p data-i18n="um.gownD">배정된 학위복의 사이즈별 보유·대여 중·잔여 수량입니다.</p>
               </div>
               <div class="umgown__grid" id="umGownGrid"></div>
@@ -769,6 +771,6 @@
   <span data-i18n="fab.text">상담 문의</span>
 </a>
 
-<script src="assets/js/app.js?v=20261211a" defer></script>
+<script src="assets/js/app.js?v=20261212a" defer></script>
 </body>
 </html>

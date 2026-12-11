@@ -510,14 +510,24 @@ html[lang="en"] .facts th { width: 104px; }
   padding: 10px 12px;
 }
 .umform__err[hidden] { display: none; }
-.umform__demo { margin-top: 12px; font-size: 11.5px; line-height: 2; color: var(--muted); }
-.umform__demo > span { margin-right: 4px; }
+.umform__demo { margin-top: 13px; font-size: 11.5px; line-height: 1.8; color: var(--muted); }
+.umform__demoT { display: block; margin-bottom: 6px; font-size: 10.5px; color: var(--muted-2); }
+.umdemo__chips { display: grid; gap: 6px; }
 .umchip {
   font: inherit; font-size: 11px; font-family: var(--mono); letter-spacing: .02em;
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  white-space: nowrap; min-width: 0; text-align: left;
   background: var(--mint-50); border: 1px solid var(--mint-200); border-radius: 999px;
-  color: var(--mint-ink); padding: 2px 9px; margin-right: 4px; cursor: pointer;
+  color: var(--mint-ink); padding: 5px 13px; cursor: pointer;
+}
+.umchip b { font-weight: 700; letter-spacing: .02em; }
+.umchip em {
+  font-style: normal; font-family: var(--sans); font-size: 10.5px; letter-spacing: 0;
+  color: var(--muted); margin-left: auto;
 }
 .umchip:hover { background: var(--mint-100); border-color: var(--mint); }
+.umchip:hover em { color: var(--mint-ink); }
+.umchip:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
 .umform__note { margin-top: 4px; font-size: 10.5px; color: var(--muted-2); line-height: 1.6; }
 
 /* --- 2단계 · 인증 후 공개 영역 --- */
@@ -529,6 +539,9 @@ html[lang="en"] .facts th { width: 104px; }
 .umlock { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; padding: 9px 14px; font-size: 11.5px; }
 .umlock svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .umopen__top { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr); gap: clamp(14px, 2vw, 22px); margin-top: 18px; align-items: start; }
+/* 학과가 쓰는 항목이 하나뿐이면 격자의 빈 칸을 남기지 않고 1단으로 정돈한다 */
+.umopen__top.um-open--single { grid-template-columns: minmax(0, 1fr); }
+.umopen__top.um-open--single > * { width: 100%; max-width: 820px; margin-inline: auto; }
 .umopen .umout { margin-top: 0; }
 
 .umout:empty { display: none; }
@@ -538,6 +551,9 @@ html[lang="en"] .facts th { width: 104px; }
 .umgown { background: var(--white); border: 1px solid var(--line); border-top: 2px solid var(--mint); border-radius: var(--radius); padding: clamp(18px, 2.4vw, 24px); }
 .umgown__head h3 { font-size: 15px; font-weight: 700; color: var(--ink); }
 .umgown__head p { margin-top: 5px; font-size: 12.5px; line-height: 1.68; color: var(--muted); }
+.umgown__head p.umgown__who { margin-top: 7px; font-size: 12px; color: var(--muted); }
+.umgown__who[hidden] { display: none; }
+.umgown__who b { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .03em; color: var(--mint-ink); margin-left: 2px; }
 .umgown__grid { margin-top: 14px; display: grid; gap: 10px; }
 .umg__card { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 11px 12px 9px; background: var(--white); }
 .umg__head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; }
