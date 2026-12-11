@@ -66,7 +66,7 @@ def um_fold_state(page):
         const btn = document.getElementById('umToggle');
         const body = document.getElementById('umBody');
         const inner = document.querySelector('.umquiet__inner');
-        const panel = document.querySelector('#unimoney .umpanel');
+        const card = document.querySelector('.umgate__card');
         return {
           open: sec.classList.contains('is-open'),
           expanded: btn.getAttribute('aria-expanded'),
@@ -74,8 +74,38 @@ def um_fold_state(page):
           innerH: Math.round(inner.getBoundingClientRect().height),
           visibility: getComputedStyle(body).visibility,
           inert: body.hasAttribute('inert'),
-          panelH: Math.round(panel.getBoundingClientRect().height),
+          gateH: card ? Math.round(card.getBoundingClientRect().height) : 0,
           toggleText: btn.innerText.trim()
+        };
+    }""")
+
+
+def um_gate_state(page):
+    """1단계 게이트 / 2단계 공개 영역의 지금 상태를 한 번에 읽는다."""
+    return page.evaluate("""() => {
+        const shown = el => !!el && !el.hidden && el.offsetParent !== null;
+        const sec = document.getElementById('unimoney');
+        const gate = document.getElementById('umGate');
+        const open = document.getElementById('umOpen');
+        const code = document.getElementById('umCode');
+        const pw = document.getElementById('umPw');
+        const err = document.getElementById('umErr');
+        const bar = document.querySelector('.umquiet__bar').getBoundingClientRect();
+        return {
+          gateVisible: shown(gate),
+          openVisible: shown(open),
+          codeVisible: shown(code),
+          pwVisible: shown(pw),
+          pwType: pw ? pw.getAttribute('type') : '',
+          errVisible: !!err && !err.hidden,
+          codeValue: code ? code.value : '',
+          pwValue: pw ? pw.value : '',
+          text: sec.innerText,
+          gownCards: document.querySelectorAll('.umg__card').length,
+          gownRows: document.querySelectorAll('.umg__table tbody tr').length,
+          balanceNums: document.querySelectorAll('.umbal__num').length,
+          barBottom: Math.round(bar.bottom),
+          codeTop: code ? Math.round(code.getBoundingClientRect().top) : 0
         };
     }""")
 
@@ -196,7 +226,7 @@ def run(pw):
     check("footer_menu_without_unimoney", page.evaluate("""() => Array.from(document.querySelectorAll('.footer__menu a'))
         .every(a => a.getAttribute('href') !== '#unimoney')"""))
     report("btn_radius", page.evaluate("() => getComputedStyle(document.querySelector('.btn')).borderRadius"))
-    report("card_radius", page.evaluate("""() => ['.item','.step','.reel__media','.umpanel','.form','.hero__aside']
+    report("card_radius", page.evaluate("""() => ['.item','.step','.reel__media','.umgate__card','.umgown','.form','.hero__aside']
         .map(s => s + ':' + getComputedStyle(document.querySelector(s)).borderRadius)"""))
     report("head_fonts", page.evaluate("""() => ['.hero__title','.h2','.reel__h','.step h3','.facts td','.item__name']
         .map(function(s){ var f=getComputedStyle(document.querySelector(s)).fontFamily;
@@ -208,7 +238,7 @@ def run(pw):
         footer: getComputedStyle(document.querySelector('.footer')).backgroundColor,
         primaryBtn: getComputedStyle(document.querySelector('.btn--primary')).backgroundColor,
         primaryBtnInk: getComputedStyle(document.querySelector('.btn--primary')).color })"""))
-    report("cards_no_shadow", page.evaluate("""() => Array.from(document.querySelectorAll('.item,.step,.reel__media,.umpanel,.form'))
+    report("cards_no_shadow", page.evaluate("""() => Array.from(document.querySelectorAll('.item,.step,.reel__media,.umgate__card,.umgown,.form'))
         .every(el => getComputedStyle(el).boxShadow === 'none')"""))
 
     # 상품 안내 · 쇼케이스
@@ -255,7 +285,7 @@ def run(pw):
     check("pay_docs_in_process", page.evaluate("() => document.querySelectorAll('#process .pay__doclist li').length") == 5)
     check("pay_out_of_unimoney", page.evaluate("() => !document.querySelector('#unimoney .pay')"))
 
-    # 유니머니: 기본은 접힌 한 줄 → 토글로 펼침 → 코드 조회
+    # 유니머니: 기본은 접힌 한 줄 → 토글로 펼침 → 1단계 게이트 → 인증 후 2단계 공개
     folded = um_fold_state(page)
     report("um_folded_default", folded)
     check("um_folded_by_default",
@@ -278,14 +308,124 @@ def run(pw):
     unfolded = um_fold_state(page)
     report("um_after_click", unfolded)
     check("um_expands_on_click",
-          unfolded["open"] is True and unfolded["expanded"] == "true" and unfolded["bodyH"] > 300
+          unfolded["open"] is True and unfolded["expanded"] == "true" and unfolded["bodyH"] > 200
           and unfolded["visibility"] == "visible" and unfolded["inert"] is False)
     check("um_toggle_says_close", "접기" in unfolded["toggleText"])
-    check("um_panel_reachable", page.evaluate("""() => {
-        const inp = document.getElementById('umCode').getBoundingClientRect();
-        const bar = document.querySelector('.umquiet__bar').getBoundingClientRect();
-        return inp.height > 20 && inp.top > bar.bottom; }"""))
 
+    gate = um_gate_state(page)
+    report("um_gate_state", gate)
+    check("um_gate_only_before_auth",
+          gate["gateVisible"] is True and gate["openVisible"] is False
+          and gate["codeVisible"] is True and gate["pwVisible"] is True
+          and gate["pwType"] == "password" and gate["barBottom"] < gate["codeTop"])
+    check("um_scheme_hidden_before_auth",
+          not any(w in gate["text"] for w in ["한도 부여", "보안 · 관리 원칙", "잔여 유니머니", "학위복 보유현황"])
+          and gate["gownCards"] == 0 and gate["balanceNums"] == 0)
+    check("um_gate_note_present", "부여받은 학과 코드와 비밀번호" in gate["text"])
+
+    # 틀린 비밀번호 → 거부, 제도 안내는 열리지 않음
+    page.fill("#umCode", "DEMO-A101")
+    page.fill("#umPw", "9999")
+    page.click("#umSubmit")
+    page.wait_for_timeout(350)
+    wrong_pw = um_gate_state(page)
+    report("um_wrong_pw", {k: wrong_pw[k] for k in ["errVisible", "openVisible", "gateVisible"]})
+    check("um_wrong_pw_rejected",
+          wrong_pw["errVisible"] is True and wrong_pw["openVisible"] is False
+          and "코드 또는 비밀번호가 일치하지 않습니다" in wrong_pw["text"]
+          and not any(w in wrong_pw["text"] for w in ["한도 부여", "보안 · 관리 원칙", "학위복 보유현황"]))
+    check("um_wrong_pw_clears_pw", page.input_value("#umPw") == "" and page.input_value("#umCode") == "DEMO-A101")
+
+    # 틀린 코드 → 같은 오류
+    page.fill("#umCode", "DEMO-B202")
+    page.fill("#umPw", "1234")
+    page.click("#umSubmit")
+    page.wait_for_timeout(300)
+    wrong_code = um_gate_state(page)
+    check("um_wrong_code_rejected", wrong_code["errVisible"] is True and wrong_code["openVisible"] is False)
+
+    # 올바른 코드 + 비밀번호 → 잔여 한도 · 제도 안내 · 학위복 보유현황이 함께 열림
+    page.fill("#umCode", "DEMO-A101")
+    page.fill("#umPw", "1234")
+    page.click("#umSubmit")
+    page.wait_for_timeout(500)
+    opened = um_gate_state(page)
+    report("um_unlocked", {k: opened[k] for k in
+        ["gateVisible", "openVisible", "errVisible", "gownCards", "gownRows", "balanceNums"]})
+    check("um_auth_opens", opened["gateVisible"] is False and opened["openVisible"] is True
+          and opened["errVisible"] is False)
+    check("um_auth_shows_scheme", all(w in opened["text"] for w in
+          ["잔여 유니머니", "한도 부여", "주문 시 자동 차감", "보안 · 관리 원칙"]))
+    report("um_dept", page.inner_text(".umbal__dept"))
+    report("um_remain", page.inner_text(".umbal__num") + " " + page.inner_text(".umbal__unit"))
+    report("um_stats", page.inner_text(".umbal__stats").replace("\n", " | "))
+    report("um_rows", page.evaluate("""() => Array.from(document.querySelectorAll('.umtable tbody tr'))
+        .map(tr => Array.from(tr.children).map(td => td.innerText).join(' / '))"""))
+    report("um_note", page.inner_text(".umbal__note")[:60])
+    check("um_query_works", page.evaluate("""() => { const b = document.querySelector(".umbal__num");
+        return !!b && b.innerText.trim() === "315"; }"""))
+    check("um_lock_button", page.evaluate("""() => {
+        const b = document.getElementById('umLock');
+        return !!b && b.offsetHeight > 0 && b.innerText.indexOf('잠그기') >= 0; }"""))
+
+    # ③ 학위복 보유현황 — 인증 후에만, 표 3개 × 사이즈 4줄
+    gown = page.evaluate("""() => {
+        const box = document.getElementById('umGown');
+        const cards = Array.from(document.querySelectorAll('.umg__card'));
+        return {
+          visible: !!box && !!box.offsetParent,
+          title: (document.querySelector('.umgown__head h3') || {}).innerText || '',
+          note: (document.querySelector('.umgown__note') || {}).innerText || '',
+          types: cards.map(c => c.querySelector('h4').innerText),
+          sums: cards.map(c => c.querySelector('.umg__sum').innerText.replace(/\\n/g, ' ')),
+          heads: cards.length ? Array.from(cards[0].querySelectorAll('th')).map(t => t.innerText) : [],
+          rows: cards.length ? cards[0].querySelectorAll('tbody tr').length : 0,
+          firstRows: cards.length ? Array.from(cards[0].querySelectorAll('tbody tr'))
+            .map(tr => Array.from(tr.children).map(td => td.innerText).join(' / ')) : [],
+          stats: cards.length ? Array.from(cards[0].querySelectorAll('.umg__st')).map(s => s.innerText) : []
+        };
+    }""")
+    report("um_gown", gown)
+    check("um_gown_visible_after_auth", gown["visible"] is True and len(gown["types"]) == 3)
+    check("um_gown_types", gown["types"] == ["박사 학위복", "석사 학위복", "학사 학위복"])
+    check("um_gown_headers", gown["heads"] == ["사이즈", "보유", "대여 중", "잔여", "상태"])
+    check("um_gown_rows", gown["rows"] == 4 and any("대여 마감" in s for s in gown["stats"]))
+    check("um_gown_note", "실시간 업데이트" in gown["note"])
+    check("um_gown_no_currency", not re.search(r"\d{1,3}(,\d{3})+\s*원", page.inner_text("#umGown")))
+
+    # 잠그기 → 다시 게이트만, 내용은 모두 지워짐
+    page.click("#umLock")
+    page.wait_for_timeout(400)
+    locked = um_gate_state(page)
+    report("um_after_lock", {k: locked[k] for k in ["gateVisible", "openVisible", "gownCards", "balanceNums"]})
+    check("um_lock_works", locked["gateVisible"] is True and locked["openVisible"] is False
+          and locked["gownCards"] == 0 and locked["balanceNums"] == 0
+          and locked["codeValue"] == "" and locked["pwValue"] == "")
+    check("um_lock_hides_scheme", not any(w in locked["text"] for w in
+          ["한도 부여", "보안 · 관리 원칙", "학위복 보유현황", "잔여 유니머니"]))
+
+    # 체험용 칩: 코드·비번 자동 입력 후 바로 열림
+    page.click('.umchip[data-code="DEMO-A101"]')
+    page.wait_for_timeout(400)
+    chip = um_gate_state(page)
+    check("um_chip_opens", chip["openVisible"] is True and chip["gateVisible"] is False)
+    check("um_chip_remain", page.inner_text(".umbal__num").strip() == "315")
+
+    # 다른 학과 코드
+    page.click("#umLock")
+    page.wait_for_timeout(300)
+    page.fill("#umCode", "demo-b202")
+    page.fill("#umPw", "5678")
+    page.click("#umSubmit")
+    page.wait_for_timeout(400)
+    report("um_b", page.inner_text(".umbal__dept") + " / " + page.inner_text(".umbal__num"))
+    report("um_b_rows", page.evaluate("() => document.querySelectorAll('.umtable tbody tr').length"))
+    report("um_b_gowns", page.evaluate("""() => Array.from(document.querySelectorAll('.umg__sum'))
+        .map(e => e.innerText.replace(/\\n/g, ' '))"""))
+    check("um_b_unlocked", page.inner_text(".umbal__num").strip() == "180")
+
+    page.click("#umLock")
+    page.wait_for_timeout(300)
     page.click("#umToggle")
     page.wait_for_timeout(700)
     refolded = um_fold_state(page)
@@ -295,33 +435,8 @@ def run(pw):
     check("um_still_on_screen_after_fold", page.evaluate("""() => {
         const r = document.querySelector('.umquiet__bar').getBoundingClientRect();
         return r.height > 0 && r.width > 0; }"""))
-
-    # 유니머니 조회
-    report("um_steps", page.evaluate("() => document.querySelectorAll('.umstep').length"))
-    report("um_guard", page.evaluate("() => document.querySelectorAll('.umguard li').length"))
     report("um_section_bg", page.evaluate("() => getComputedStyle(document.getElementById('unimoney')).backgroundColor"))
-    report("um_panel_bg", page.evaluate("() => getComputedStyle(document.querySelector('.umpanel')).backgroundColor"))
-    um_open(page)
-    page.click('.umchip[data-code="DEMO-A101"]')
-    page.wait_for_timeout(350)
-    report("um_dept", page.inner_text(".umbal__dept"))
-    report("um_remain", page.inner_text(".umbal__num") + " " + page.inner_text(".umbal__unit"))
-    report("um_stats", page.inner_text(".umbal__stats").replace("\n", " | "))
-    report("um_rows", page.evaluate("""() => Array.from(document.querySelectorAll('.umtable tbody tr'))
-        .map(tr => Array.from(tr.children).map(td => td.innerText).join(' / '))"""))
-    report("um_note", page.inner_text(".umbal__note")[:60])
-    report("um_state_hidden", page.evaluate("() => document.getElementById('umState').hidden"))
-    check("um_query_works", page.evaluate("""() => { const b = document.querySelector(".umbal__num");
-        return !!b && b.innerText.trim() === "315"; }"""))
-    page.fill("#umCode", "demo-b202")
-    page.click("#umForm button[type='submit']")
-    page.wait_for_timeout(300)
-    report("um_b", page.inner_text(".umbal__dept") + " / " + page.inner_text(".umbal__num"))
-    report("um_b_rows", page.evaluate("() => document.querySelectorAll('.umtable tbody tr').length"))
-    page.fill("#umCode", "NOPE-999")
-    page.click("#umForm button[type='submit']")
-    page.wait_for_timeout(300)
-    report("um_unknown", page.inner_text("#umOut")[:48])
+    report("um_gate_bg", page.evaluate("() => getComputedStyle(document.querySelector('.umgate__card')).backgroundColor"))
     report("um_currency_shown", page.evaluate("() => /\\d{1,3}(,\\d{3})+\\s*원/.test(document.getElementById('unimoney').innerText)"))
 
     # 상담·문의
@@ -379,8 +494,8 @@ def run(pw):
     page.click('.lang__btn[data-lang="en"]')
     page.wait_for_timeout(400)
     report("en_page_sections", page.evaluate("""() => ({
-        settlement: document.querySelector('#unimoney .h2').innerText.replace(/\\n/g, ' / '),
-        umPanel: document.querySelector('.umpanel__head h3').innerText,
+        settlement: document.querySelector('#umOpen .um__title').innerText.replace(/\\n/g, ' / '),
+        umPanel: document.querySelector('.umgown__head h3').innerText,
         pay: document.querySelector('.pay__main h3').innerText,
         showcase: Array.from(document.querySelectorAll('.reel__h')).map(e => e.innerText),
         itemsTitle: document.querySelector('#items .h3').innerText,
@@ -396,7 +511,7 @@ def run(pw):
     report("en_hangul_sample", page.evaluate("() => (document.body.innerText.match(/[^\\n]*[\\uAC00-\\uD7A3][^\\n]*/g) || []).slice(0, 8)"))
     page.click('.lang__btn[data-lang="ko"]')
     page.wait_for_timeout(300)
-    report("ko_back", page.evaluate("() => document.querySelector('#unimoney .h2').innerText.replace(/\\n/g, ' / ')"))
+    report("ko_back", page.evaluate("() => document.querySelector('#umOpen .um__title').innerText.replace(/\\n/g, ' / ')"))
 
     # EN view
     page.click('.lang__btn[data-lang="en"]')
@@ -410,7 +525,7 @@ def run(pw):
     um_open(page)
     page.click('.umchip[data-code="DEMO-A101"]')
     page.wait_for_timeout(300)
-    report("en_um_title", page.inner_text("#unimoney .h2").replace("\n", " / "))
+    report("en_um_title", page.inner_text("#umOpen .um__title").replace("\n", " / "))
     report("en_um_toggle", page.inner_text("#umToggle").strip())
     report("en_um_dept", page.inner_text(".umbal__dept"))
     report("en_um_stats", page.inner_text(".umbal__stats").replace("\n", " | "))
@@ -542,7 +657,21 @@ def run(pw):
     page.wait_for_timeout(700)
     page.evaluate("() => document.getElementById('unimoney').scrollIntoView({block: 'start', behavior: 'instant'})")
     page.wait_for_timeout(300)
+    page.screenshot(path=OUT + "/verify-gate.png")
+    page.locator("#umGate").screenshot(path=OUT + "/verify-um-gate.png")
+
+    # 인증 후 모습 (잔여 유니머니 · 학위복 보유현황 · 제도 안내)
+    page.fill("#umCode", "DEMO-A101")
+    page.fill("#umPw", "1234")
+    page.click("#umSubmit")
+    page.wait_for_timeout(600)
+    page.evaluate("() => document.getElementById('unimoney').scrollIntoView({block: 'start', behavior: 'instant'})")
+    page.wait_for_timeout(300)
     page.screenshot(path=OUT + "/verify-sec-unimoney-open.png")
+    page.locator("#umOpen").screenshot(path=OUT + "/verify-um-open.png")
+    page.locator("#umGown").screenshot(path=OUT + "/verify-um-gown.png")
+    page.click("#umLock")
+    page.wait_for_timeout(300)
 
     # URL 해시(#unimoney)로 들어오면 자동으로 펼쳐진다
     page.goto(URL + "#unimoney", wait_until="load")
@@ -550,6 +679,11 @@ def run(pw):
     hash_state = um_fold_state(page)
     report("um_hash_state", hash_state)
     check("um_opens_from_hash", hash_state["open"] is True and hash_state["expanded"] == "true")
+    hash_gate = um_gate_state(page)
+    report("um_hash_gate", {k: hash_gate[k] for k in ["gateVisible", "openVisible", "gownCards", "balanceNums"]})
+    check("um_hash_gate_only", hash_gate["gateVisible"] is True and hash_gate["openVisible"] is False
+          and hash_gate["gownCards"] == 0
+          and not any(w in hash_gate["text"] for w in ["한도 부여", "보안 · 관리 원칙", "학위복 보유현황"]))
     check("um_hash_in_view", page.evaluate("""() => {
         const r = document.getElementById('unimoney').getBoundingClientRect();
         return r.top < window.innerHeight && r.bottom > 0; }"""))
@@ -624,12 +758,38 @@ def run(pw):
     mp.wait_for_timeout(700)
     mopen = um_fold_state(mp)
     report("mobile_um_open", mopen)
-    check("mobile_um_opens_on_tap", mopen["open"] is True and mopen["bodyH"] > 300)
+    check("mobile_um_opens_on_tap", mopen["open"] is True and mopen["bodyH"] > 200)
+    mgate = um_gate_state(mp)
+    report("mobile_um_gate", {k: mgate[k] for k in ["gateVisible", "openVisible", "gownCards"]})
+    check("mobile_um_gate_only", mgate["gateVisible"] is True and mgate["openVisible"] is False
+          and mgate["gownCards"] == 0
+          and not any(w in mgate["text"] for w in ["한도 부여", "학위복 보유현황"]))
     check("mobile_um_no_overflow", mp.evaluate("""() => {
         const w = document.documentElement.clientWidth;
         return Array.from(document.querySelectorAll('#unimoney *'))
           .every(el => el.getBoundingClientRect().right <= w + 1); }"""))
     mp.screenshot(path=OUT + "/verify-mobile-unimoney-open.png")
+
+    # 모바일: 인증 후 학위복 보유현황까지 열림
+    mp.fill("#umCode", "DEMO-A101")
+    mp.fill("#umPw", "1234")
+    mp.tap("#umSubmit")
+    mp.wait_for_timeout(600)
+    mauth = um_gate_state(mp)
+    report("mobile_um_auth", {k: mauth[k] for k in ["gateVisible", "openVisible", "gownCards", "gownRows"]})
+    check("mobile_um_auth_opens", mauth["openVisible"] is True and mauth["gownCards"] == 3
+          and "학위복 보유현황" in mauth["text"])
+    check("mobile_um_gown_no_overflow", mp.evaluate("""() => {
+        const w = document.documentElement.clientWidth;
+        return Array.from(document.querySelectorAll('#unimoney .umgown, #unimoney .umg__card, #unimoney .umopen__top'))
+          .every(el => el.getBoundingClientRect().right <= w + 1); }"""))
+    mp.evaluate("() => document.getElementById('umOpen').scrollIntoView({block: 'start', behavior: 'instant'})")
+    mp.wait_for_timeout(400)
+    mp.screenshot(path=OUT + "/verify-mobile-unimoney-auth.png")
+    mp.click("#umLock")
+    mp.wait_for_timeout(300)
+    mp.evaluate("() => document.getElementById('unimoney').scrollIntoView({block: 'center', behavior: 'instant'})")
+    mp.wait_for_timeout(300)
 
     report("mobile_lang_boxes", mp.evaluate("""() => Array.from(document.querySelectorAll('.lang__btn')).map(b => {
         const r = b.getBoundingClientRect();
@@ -642,7 +802,7 @@ def run(pw):
     mp.wait_for_timeout(200)
     mp.tap('.lang__btn[data-lang="en"]')
     mp.wait_for_timeout(400)
-    report("mobile_en_title", mp.evaluate("() => document.querySelector('#unimoney .h2').innerText.replace(/\\n/g, ' / ')"))
+    report("mobile_en_title", mp.evaluate("() => document.querySelector('#umOpen .um__title').innerText.replace(/\\n/g, ' / ')"))
     report("mobile_en_hangul", mp.evaluate("() => (document.body.innerText.match(/[\\uAC00-\\uD7A3]/g) || []).length"))
     mp.tap('.lang__btn[data-lang="ko"]')
     mp.wait_for_timeout(300)
