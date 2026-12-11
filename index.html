@@ -187,17 +187,15 @@
 
     <div class="showcase" id="showcase">
 
-      <article class="reel" data-item="석·박사 학위복" data-item-en="Master's / doctoral gown" data-kind="석·박사 학위복 제작·대여">
-        <button class="reel__media" type="button" data-reel aria-haspopup="dialog" aria-controls="reelModal" data-i18n-aria="reel.open.gown" aria-label="석·박사 학위복 구성 열기">
-          <span class="reel__plate">
-            <span class="reel__plateT" data-i18n="show.gown.t">석·박사 학위복</span>
-            <span class="reel__plateS" data-i18n="reel.pending">촬영본 준비 중</span>
-            <span class="reel__plateSpec" data-i18n="show.gown.spec">학위복 · 학위모 · 후드 · 숄 / 제작 또는 대여</span>
-          </span>
-          <span class="reel__open" data-i18n="reel.open2">구성 보기</span>
+      <article class="reel reel--live" data-item="석·박사 학위복" data-item-en="Master's / doctoral gown" data-kind="석·박사 학위복 제작·대여"
+               data-video="assets/video/gown.mp4" data-poster="assets/img/gown-poster.jpg">
+        <button class="reel__media" type="button" data-reel aria-haspopup="dialog" aria-controls="reelModal" data-i18n-aria="reel.open.gown" aria-label="석·박사 학위복 영상 열기">
+          <video class="reel__video" data-src="assets/video/gown.mp4" poster="assets/img/gown-poster.jpg"
+                 width="720" height="1280" autoplay muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video>
+          <span class="reel__open reel__open--live" data-i18n="reel.live">실제 제작 사례</span>
         </button>
         <div class="reel__body">
-          <p class="reel__tag" data-i18n="show.gown.tag">제작 · 대여</p>
+          <p class="reel__tag" data-i18n="show.gown.tag">제작 · 대여 · 케어</p>
           <h3 class="reel__h" data-i18n="show.gown.t">석·박사 학위복</h3>
           <p class="reel__lead" data-i18n="show.gown.lead">사진에 그대로 남는 옷. 학교 규정과 사이즈를 먼저 맞춥니다.</p>
           <p class="reel__flag" data-i18n="show.gown.flag">박사가운 공식대리점</p>
@@ -373,7 +371,7 @@
 
     <div class="ledger" id="itemGrid">
       <div class="ledger__row">
-        <p class="ledger__cat"><span data-i18n="cat.gown">학위복</span><em data-i18n="cat.gown.d">학위모 · 후드 · 숄 포함, 학교 규정에 맞춘 제작·대여</em></p>
+        <p class="ledger__cat"><span data-i18n="cat.gown">학위복</span><em data-i18n="cat.gown.d">학위모 · 후드 · 숄 포함, 학교 규정에 맞춘 제작·대여·케어</em></p>
         <div class="ledger__chips">
           <button class="item" type="button" data-item="석·박사 학위복" data-item-en="Master's / doctoral gown" data-kind="석·박사 학위복 제작·대여">
             <span class="item__name" data-i18n="item.gown.n">석·박사 학위복</span>
@@ -771,6 +769,6 @@
   <span data-i18n="fab.text">상담 문의</span>
 </a>
 
-<script src="assets/js/app.js?v=20261212i" defer></script>
+<script src="assets/js/app.js?v=20261212j" defer></script>
 </body>
 </html>
