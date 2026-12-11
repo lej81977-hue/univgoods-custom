@@ -17,7 +17,7 @@
         "nav.contact": "상담 · 문의",
 
       "hero.title": "학위복 · 단체복 · 굿즈 각인<br>행사 선물세트까지",
-      "hero.lead": "유니브굿즈는 대학 학과·단과대·행사 담당 선생님의 제작을 맡는 회사입니다. 로고 파일과 수량, 사용 날짜를 주시면 시안과 견적으로 시작해 납품·정산까지 한 번에 진행합니다. 외국인 유학생을 위한 소량 굿즈와 한국어·English 안내도 함께 준비합니다.",
+      "hero.lead": "대학·학과·기관에 필요한 학위복 대여부터 단체복, 기념품, 행사 선물세트까지 한 번에 준비해 드립니다. 일정과 수량만 알려 주시면 시안부터 납품·행정 서류까지 맞춰 드립니다.",
       "hero.cta1": "상담 · 견적 요청",
       "hero.cta2": "상품 안내 보기",
       "hero.chip1": "로고 파일만 주시면 시안까지",
@@ -229,7 +229,7 @@
         "nav.contact": "Contact",
 
       "hero.title": "Gowns · groupwear · engraved goods<br>and event gift sets",
-      "hero.lead": "Univgoods takes on production for university departments, colleges and event staff. Send a logo file, quantities and the date you need, and we start with a design and a quote, then carry the job through delivery and settlement. Small runs and welcome kits for international students come with guidance in Korean and English.",
+      "hero.lead": "From academic gown rentals to groupwear, custom souvenirs and event gift sets for universities, departments and institutions — send us your schedule and quantities, and we will handle everything from design to delivery and paperwork.",
       "hero.cta1": "Request a quote",
       "hero.cta2": "See the product guide",
       "hero.chip1": "Send a logo file, get a design",
