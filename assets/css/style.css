@@ -97,6 +97,19 @@ table { border-collapse: collapse; }
   letter-spacing: -.03em;
   color: var(--ink);
 }
+.h2 a {
+  color: inherit;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.h2 a:hover { color: var(--mint-ink); }
+.h2__ext {
+  font-size: 0.7em;
+  color: var(--mint-ink);
+  font-weight: 600;
+}
 .h3 {
   font-size: clamp(18px, 1.8vw, 22px);
   line-height: 1.4;

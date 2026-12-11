@@ -216,7 +216,7 @@ def run(pw):
     report("h1", page.inner_text("h1").replace("\n", " / "))
     report("sections", page.evaluate("() => Array.from(document.querySelectorAll('section[id]')).map(s => s.id)"))
     report("nav_targets_ok", page.evaluate("""() => Array.from(document.querySelectorAll('.nav a'))
-        .map(a => a.getAttribute('href')).every(h => h.startsWith('#') && document.querySelector(h))"""))
+        .map(a => a.getAttribute('href')).every(h => h.startsWith('https://') || (h.startsWith('#') && document.querySelector(h)))"""))
 
     bad = page.evaluate("""() => Array.from(document.images)
         .filter(i => !i.complete || i.naturalWidth === 0)
