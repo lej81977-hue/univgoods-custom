@@ -340,6 +340,7 @@ html[lang="en"] .facts th { width: 104px; }
   position: absolute; inset: 0; z-index: 1;
   width: 100%; height: 100%; object-fit: cover; background: #0f1514;
 }
+.reel--contain .reel__video { object-fit: contain; }
 .reel__open--live {
   z-index: 2; color: #f0fdfa; background: rgba(13, 34, 32, .66); border-top-color: transparent;
 }
@@ -938,7 +939,7 @@ body.is-locked { overflow: hidden; }
   .modal__media { grid-row: auto; border-right: 0; border-bottom: 1px solid var(--line); height: 190px; min-height: 0; }
   .modal.modal--video .modal__media { height: min(44dvh, 380px); }
   .mmedia--video { display: block; }
-  .mmedia__video { width: 100%; height: 100%; object-fit: cover; max-height: none; }
+  .mmedia__video { width: 100%; height: 100%; object-fit: contain; background: #0f1514; max-height: none; }
   .modal__body { padding: 20px 22px 4px; }
   .modal__actions {
     position: sticky; bottom: 0; z-index: 2;
