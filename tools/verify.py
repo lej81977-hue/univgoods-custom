@@ -27,9 +27,9 @@ def strip_allowed(text):
     return text
 
 
-REQUIRED = ["정산", "유니머니", "학과 코드", "상품 안내", "석·박사 학위복", "학교 점퍼", "과잠", "굿즈 각인", "행사 선물세트",
-            "현장 카드", "행정 서류 5종", "거래명세서", "전자세금계산서", "사업자등록증", "통장사본",
-            "유학생", "시안", "샘플", "받는 분"]
+REQUIRED = ["정산", "유니머니", "학과 코드", "상품 안내", "학사 · 석사 · 박사 학위복", "학교 점퍼", "과잠", "굿즈 각인", "행사 선물세트",
+            "현장 카드", "행정 서류 6종", "거래명세서", "전자세금계산서", "사업자등록증", "통장사본", "승낙사항",
+            "유학생", "시안", "샘플"]
 
 # 폐기해야 할 이전 배색·장식
 RETIRED_HEX = ["#c49b4b", "#c6a15b", "#dfc48c", "#8e6f34", "#0f1f38", "#0c2337", "#123049", "#fcfaf5",
@@ -250,6 +250,19 @@ def run(pw):
         "count_in_body_text": body.count("산지니몰"),   # 화면 문구에는 넣지 않음(0이 정상)
         "topbar": page.inner_text(".topbar__brand"),
         "footer": page.inner_text(".footer__brand p").replace("\n", " ")})
+    # 2026-12-14 사용자 요청: 상단 바는 '…위한 공간', 로고 옆 중복 표기는 제거
+    check("topbar_wording_space",
+          page.inner_text(".topbar__brand") == "대학 굿즈 전문 기업 · 학과·행사 담당자를 위한 공간")
+    check("brand_tag_removed", page.evaluate("() => !document.querySelector('.brand__tag')"))
+    check("hero_docs_label",
+          page.evaluate("""() => { const rows = Array.from(document.querySelectorAll('.facts tbody tr'));
+            const r = rows.find(tr => tr.querySelector('td') && tr.innerText.indexOf('견적서') >= 0);
+            return !!r && r.querySelector('th').innerText.trim() === '행정 서류'
+                   && r.querySelector('td').innerText.indexOf('승낙사항') >= 0; }"""))
+    check("acceptance_form_everywhere", page.evaluate("""() => {
+        const c = document.querySelector('#contact [data-i18n=\"ct.docsv\"]').innerText;
+        const li = Array.from(document.querySelectorAll('#process .pay__doclist li')).map(el => el.innerText);
+        return c.indexOf('승낙사항') >= 0 && li.some(t => t.indexOf('승낙사항') >= 0); }"""))
     # 화면 문구는 기존 그대로, 검색엔진용 태그에만 '산지니몰' 반영
     meta_desc = page.evaluate("() => (document.querySelector('meta[name=\"description\"]')||{}).content || ''")
     report("manager_space_phrase", "관리자 전용공간" in meta_desc)
@@ -299,9 +312,17 @@ def run(pw):
     report("showcase_cards", page.evaluate("() => document.querySelectorAll('.reel').length"))
     report("showcase_titles", page.evaluate("() => Array.from(document.querySelectorAll('.reel__h')).map(e => e.innerText)"))
     report("showcase_states", page.evaluate("() => Array.from(document.querySelectorAll('.reel')).map(r => (r.querySelector('.reel__open') || r.querySelector('.reel__plateS') || {}).innerText)"))
-    report("showcase_pt_counts", page.evaluate("""() => Array.from(document.querySelectorAll('.reel'))
-        .map(r => [r.querySelector('.reel__pts').children.length,
-                   r.querySelectorAll('.reel__detail .rd__list--react li').length])"""))
+    # 2026-12-14: '받는 분이 먼저 보는 것' 영역은 카드·모달 모두에서 삭제됨
+    report("showcase_react_left", page.evaluate("""() => ({
+        cards: document.querySelectorAll('.reel__pts, .reel__plabel').length,
+        details: document.querySelectorAll('.reel__detail .rd__list--react').length })"""))
+    check("react_blocks_removed", page.evaluate("""() => document.querySelectorAll('.reel__pts, .reel__plabel, .rd__list--react').length === 0
+        && document.body.innerText.indexOf('받는 분이 먼저 보는 것') < 0"""))
+    report("showcase_ctas", page.evaluate("""() => Array.from(document.querySelectorAll('.reel__cta'))
+        .map(b => b.innerText.replace(/\\s+/g, ' ').trim())"""))
+    check("showcase_cta_case_label", page.evaluate("""() => Array.from(document.querySelectorAll('.reel__cta')).length === 4
+        && Array.from(document.querySelectorAll('.reel__cta'))
+             .every(b => b.innerText.indexOf('실제 납품 사례 보기') >= 0)"""))
     report("showcase_frame_ratio", page.evaluate("""() => { const r = document.querySelector('.reel__media').getBoundingClientRect();
         return Math.round(r.width / r.height * 100) / 100; }"""))
     report("showcase_flags", page.evaluate("() => Array.from(document.querySelectorAll('.reel__flag')).map(e => e.innerText)"))
@@ -336,7 +357,7 @@ def run(pw):
     report("pay_docs", page.evaluate("() => Array.from(document.querySelectorAll('.pay__doclist li')).map(e => e.innerText.replace('\\n',' '))"))
     report("pay_heading", page.inner_text(".pay__main h3"))
     check("pay_in_process", page.evaluate("() => !!document.querySelector('#process .pay')"))
-    check("pay_docs_in_process", page.evaluate("() => document.querySelectorAll('#process .pay__doclist li').length") == 5)
+    check("pay_docs_in_process", page.evaluate("() => document.querySelectorAll('#process .pay__doclist li').length") == 6)
     check("pay_out_of_unimoney", page.evaluate("() => !document.querySelector('#unimoney .pay')"))
 
     # 유니머니: 기본은 접힌 한 줄 → 토글로 펼침 → 1단계 게이트 → 인증 후 2단계 공개
@@ -758,6 +779,9 @@ def run(pw):
     report("modal_labels", page.evaluate("() => Array.from(document.querySelectorAll('#reelDetail .rd__h')).map(e => e.innerText)"))
     report("modal_compose_items", page.evaluate("() => document.querySelectorAll('#reelDetail .rd__list:not(.rd__list--react) li').length"))
     report("modal_react_points", page.evaluate("() => document.querySelectorAll('#reelDetail .rd__list--react li').length"))
+    check("modal_no_ask_button", page.evaluate("() => !document.getElementById('reelAsk')"))
+    report("modal_actions", page.evaluate("""() => Array.from(document.querySelectorAll('.modal__actions a, .modal__actions button'))
+        .map(el => el.innerText.trim() + ' ' + (el.getAttribute('href') || ''))"""))
     report("modal_note", page.inner_text("#reelDetail .rd__note")[:60])
     report("modal_video", page.evaluate("""() => { const v = document.querySelector('#reelMedia video');
         if (!v) return null;
@@ -779,11 +803,17 @@ def run(pw):
     page.click(".reel:nth-child(2) .reel__media")
     page.wait_for_timeout(400)
     report("modal_placeholder_plate", page.inner_text("#reelMedia").replace("\n", " / "))
-    page.click("#reelAsk")
-    page.wait_for_timeout(900)
-    report("modal_ask_closed", page.evaluate("() => document.getElementById('reelModal').hidden"))
-    report("modal_ask_items", page.input_value("#f-items"))
-    report("modal_ask_kind", page.evaluate("() => document.querySelector('input[name=\"kind\"]:checked').value"))
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+    # 카드 하단 '실제 납품 사례 보기' → 해당 카드의 사례 모달이 열린다
+    page.click(".reel:nth-child(3) .reel__cta")
+    page.wait_for_timeout(500)
+    report("cta_opens_modal", {"open": page.evaluate("() => !document.getElementById('reelModal').hidden"),
+                               "title": page.inner_text("#reelTitle")})
+    check("cta_case_opens_modal", page.evaluate("() => !document.getElementById('reelModal').hidden")
+          and page.inner_text("#reelTitle").strip() == "굿즈 각인 · 소량 굿즈")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
 
     # reload so captures show the page as a first-time visitor sees it
     page.reload(wait_until="load")
@@ -870,6 +900,20 @@ def run(pw):
     report("mobile_images_broken", mp.evaluate("""() => Array.from(document.images)
         .filter(i => !i.complete || i.naturalWidth === 0).map(i => (i.currentSrc||i.src).split('/').pop())"""))
     report("mobile_ledger_cols", mp.evaluate("() => getComputedStyle(document.querySelector('.ledger__row')).gridTemplateColumns"))
+
+    # 상단 바: 390px에서 글이 잘리지 않고 전화번호와 겹치지 않는지
+    mtop = mp.evaluate("""() => {
+        const tb = document.querySelector('.topbar__brand');
+        const tc = document.querySelector('.topbar__contact');
+        return { text: tb.innerText,
+                 cut: tb.scrollWidth - tb.clientWidth,
+                 gap: Math.round(tc.getBoundingClientRect().left - tb.getBoundingClientRect().right),
+                 tagInDom: !!document.querySelector('.brand__tag') };
+    }""")
+    report("mobile_topbar", mtop)
+    check("mobile_topbar_fits",
+          mtop["cut"] <= 0 and mtop["gap"] >= 4 and mtop["tagInDom"] is False
+          and mtop["text"] == "대학 굿즈 전문 기업 · 학과·행사 담당자를 위한 공간")
 
     mp.evaluate("() => window.scrollTo(0,0)")
     mp.wait_for_timeout(200)

@@ -8,9 +8,7 @@
   var I18N = {
     ko: {
       "a11y.skip": "본문으로 바로가기",
-      "top.brand": "대학 굿즈 전문 기업 · 학과·행사 담당자를 위한 파트너",
-      "brand.line1": "학위복 · 과잠 · 굿즈 제작",
-      "brand.line2": "대학 학과·행사 담당자 파트너",
+      "top.brand": "대학 굿즈 전문 기업 · 학과·행사 담당자를 위한 공간",
       "nav.items": "상품 안내",
       "nav.process": "진행 절차",
       "nav.money": "정산 · 유니머니",
@@ -28,7 +26,7 @@
       "hero.sum.k1": "취급 영역", "hero.sum.v1": "학위복 · 단체복 · 굿즈 각인 · 행사 선물세트",
       "hero.sum.k2": "진행 범위", "hero.sum.v2": "시안 → 승인 → 제작 → 검수 → 납품 → 정산",
       "hero.sum.k3": "결제", "hero.sum.v3": "납품 현장 카드 단말기 · 계좌이체",
-      "hero.sum.k4": "행정 서류", "hero.sum.v4": "견적서 · 거래명세서 · 전자세금계산서 · 사업자등록증 · 통장사본",
+      "hero.sum.k4": "행정 서류", "hero.sum.v4": "견적서 · 거래명세서 · 전자세금계산서 · 사업자등록증 · 통장사본 · 승낙사항",
       "hero.sum.k6": "문의", "hero.sum.v6": "1688-0147 · univgoods@naver.com",
 
       "show.title": "상품 안내",
@@ -39,22 +37,20 @@
       "reel.open2": "구성 보기",
       "reel.live": "실제 제작 사례",
       "reel.call": "전화 상담",
-      "reel.ask": "이 상품 문의",
+      "reel.case": "실제 납품 사례 보기",
       "reel.close": "구성 닫기",
-      "reel.open.gown": "석·박사 학위복 구성 열기",
+      "reel.open.gown": "학사 · 석사 · 박사 학위복 구성 열기",
       "reel.open.jacket": "학교 점퍼(과잠) 구성 열기",
       "reel.open.goods": "굿즈 각인 구성 열기",
       "reel.open.gift": "행사 선물세트 실제 제작 사례 영상 열기",
 
       "rd.kicker": "상품 구성",
       "rd.compose": "이렇게 구성됩니다",
-      "rd.react": "받는 분이 먼저 보는 것",
-      "rd.ask": "이 상품으로 문의하기",
       "rd.note": "지금 보시는 화면은 구성 안내입니다. 실제 납품·착용 촬영본이 준비되는 대로 이 자리에서 재생됩니다.",
       "um.state": "학과 코드를 조회하면 이곳에 잔여 유니머니와 출고·차감 내역이 표시됩니다.",
       "rd.note.actual": "실제 납품·제작 사례 영상입니다.",
 
-      "show.gown.t": "석·박사 학위복", "show.gown.tag": "제작 · 대여 · 케어",
+      "show.gown.t": "학사 · 석사 · 박사 학위복", "show.gown.tag": "제작 · 대여 · 케어",
       "show.gown.spec": "학위복 · 학위모 · 후드 · 숄 / 제작 · 대여 · 케어",
       "show.gown.lead": "사진에 그대로 남는 옷. 학교 규정과 사이즈를 먼저 맞춥니다.",
       "show.gown.flag": "박사가운 공식대리점",
@@ -62,9 +58,6 @@
       "show.gown.c2": "학교 규정 색상·기장에 맞춘 제작 또는 기간 대여",
       "show.gown.c3": "키·체형을 받아 사이즈 배분, 개별 포장",
       "show.gown.c4": "박사가운 공식대리점으로 진행",
-      "show.gown.r1": "어깨선과 기장. 원단과 기장을 학교 규정에 맞춰 확인합니다.",
-      "show.gown.r2": "당일 헐렁하거나 짧지 않게, 키·체형으로 사이즈를 나눕니다.",
-      "show.gown.r3": "대여로 드리는 경우 회수·세탁·정리 일정까지 함께 잡아 다음 행사에 차질이 없게 합니다.",
 
       "show.jacket.t": "학교 점퍼(과잠)", "show.jacket.tag": "단체 제작",
       "show.jacket.spec": "로고 자수 · 패치 / 사이즈 배분 · 개별 포장",
@@ -73,9 +66,6 @@
       "show.jacket.c1": "학과 · 단과대 · 동아리 단체 제작",
       "show.jacket.c2": "로고 자수 · 패치, 등판·소매 배치 설계",
       "show.jacket.c3": "사이즈 실측 → 인원별 배분 → 이름표 개별 포장",
-      "show.jacket.r1": "입었을 때의 핏과 무게. 원단과 안감을 먼저 확인합니다.",
-      "show.jacket.r2": "자수 마감과 색. 로고가 뭉개지지 않도록 위치를 맞춥니다.",
-      "show.jacket.r3": "사이즈가 안 맞아 남는 벌이 없도록, 실측을 받아 인원별로 나눕니다.",
 
       "show.goods.t": "굿즈 각인 · 소량 굿즈", "show.goods.tag": "각인 · 소량",
       "show.goods.spec": "텀블러 · 볼펜 · 키링 / 레이저 각인",
@@ -84,9 +74,6 @@
       "show.goods.c1": "텀블러 · 볼펜 · 키링 레이저 각인",
       "show.goods.c2": "에코백 · 스티커 · 자수 타올 · 다식접시 · 학위기 케이스",
       "show.goods.c3": "유학생 웰컴키트, 한국어·English 안내문",
-      "show.goods.r1": "받자마자 바로 쓰는 물건인지. 매일 손이 가는 품목부터 제안합니다.",
-      "show.goods.r2": "각인 위치와 마감. 로고가 작아도 읽히도록 맞춥니다.",
-      "show.goods.r3": "유학생에게는 영문 이름과 안내문까지, 한국어·English로 함께 준비합니다.",
 
       "show.gift.t": "행사 선물세트", "show.gift.tag": "주문제작",
       "show.gift.lead": "포장을 여는 순간의 격식. 내빈 앞에서 부끄럽지 않게.",
@@ -94,9 +81,6 @@
       "show.gift.c1": "학회 · 세미나 · 동문 행사 답례품 구성",
       "show.gift.c2": "상자 · 완충 · 리본까지 포장 설계",
       "show.gift.c3": "수량 · 명찰 · 좌석 순서까지 정리해 당일 배포",
-      "show.gift.r1": "포장을 여는 순간. 상자와 완충, 리본까지 함께 준비합니다.",
-      "show.gift.r2": "무엇을 왜 넣었는지 설명되는 구성으로 짭니다.",
-      "show.gift.r3": "당일 배포가 엉키지 않게 수량·명찰·좌석 순서까지 맞춰 정리합니다.",
 
       "items.kicker": "세부 품목",
       "items.title": "취급 품목 한눈에",
@@ -107,7 +91,7 @@
       "cat.goods": "굿즈 각인", "cat.goods.d": "레이저 각인 · 소량 제작, 유학생 KO · EN 안내",
       "cat.gift": "선물세트", "cat.gift.d": "학회 · 세미나 답례품, 구성 · 포장 · 당일 배포",
 
-      "item.gown.n": "석·박사 학위복", "item.gown.d": "학위복과 학위모·후드. 학교 규정에 맞춘 맞춤 제작·대여",
+      "item.gown.n": "학사 · 석사 · 박사 학위복", "item.gown.d": "학위복과 학위모·후드. 학교 규정에 맞춘 맞춤 제작·대여",
       "item.jacket.n": "학교 점퍼(과잠)", "item.jacket.d": "학과·단과대 단체 제작. 로고 자수·패치, 사이즈 배분까지",
       "item.gift.n": "행사 선물세트", "item.gift.d": "학회·세미나·동문 행사 답례품. 구성부터 포장·납품까지",
       "item.tumbler.n": "텀블러", "item.tumbler.d": "스테인리스 텀블러, 레이저 각인",
@@ -140,9 +124,9 @@
       "pay.t": "납품 시 현장 카드 결제, 학교 행정 서류 일체",
       "pay.d": "학과 법인카드로 납품 현장에서 카드 단말기로 바로 결제하실 수 있습니다. 학교 행정 집행에 맞춰 필요한 서류를 함께 준비해 드립니다. 계좌이체도 가능하며, 서류는 담당 선생님께 먼저 보내 드립니다.",
       "pay.cta": "정산 방식 상담",
-      "pay.docsT": "행정 서류 5종",
+      "pay.docsT": "행정 서류 6종",
       "pay.doc1": "견적서", "pay.doc2": "거래명세서", "pay.doc3": "전자세금계산서",
-      "pay.doc4": "사업자등록증", "pay.doc5": "통장사본",
+      "pay.doc4": "사업자등록증", "pay.doc5": "통장사본", "pay.doc6": "승낙사항",
 
       "um.secLabel": "유니머니 · 학과 담당자 전용",
       "um.q": "이미 등록된 학과·기관 담당자이신가요?",
@@ -190,12 +174,12 @@
       "ct.phone": "전화", "ct.email": "이메일", "ct.copy": "복사",
       "ct.addr": "주소", "ct.addrv": "부산광역시 금정구 금강로 194번길 7-3, 세원빌딩 2층 201호",
       "ct.pay": "결제 · 정산", "ct.payv": "납품 시 현장 카드 단말기 결제",
-      "ct.docs": "행정 서류", "ct.docsv": "견적서 · 거래명세서 · 전자세금계산서 · 사업자등록증 · 통장사본",
+      "ct.docs": "행정 서류", "ct.docsv": "견적서 · 거래명세서 · 전자세금계산서 · 사업자등록증 · 통장사본 · 승낙사항",
       "ct.store": "온라인 주문", "ct.storev": "스마트스토어에서도 구매할 수 있습니다",
       "ct.hint": "방문 상담도 가능합니다. 오시기 전에 전화 주시면 준비해 두겠습니다.",
 
       "f.kind": "문의 구분",
-      "f.kind1": "석·박사 학위복 제작·대여", "f.kind2": "학교 점퍼(과잠) 제작",
+      "f.kind1": "학사 · 석사 · 박사 학위복 제작·대여", "f.kind2": "학교 점퍼(과잠) 제작",
       "f.kind3": "굿즈 각인 · 소량 구매", "f.kind4": "행사 선물세트 제작",
       "f.name": "담당자 성함", "f.nameph": "성함",
       "f.org": "소속 (대학 · 학과 · 부서)", "f.orgph": "예) ○○대학교 ○○학과",
@@ -212,7 +196,7 @@
       "st.ok": "문의가 접수되었습니다. 확인 후 담당자가 연락드리겠습니다.",
       "st.err": "전송이 완료되지 않았습니다. 아래 ‘이메일로 보내기’를 누르면 작성하신 내용이 그대로 담깁니다. 또는 1688-0147로 전화 주세요.",
 
-      "foot.tag": "대학 학과·행사 담당자를 위한 제작 파트너.<br>석·박사 학위복 · 과잠 · 굿즈 각인 · 행사 선물세트 · 박사가운 공식대리점.",
+      "foot.tag": "대학 학과·행사 담당자를 위한 제작 파트너.<br>학사 · 석사 · 박사 학위복 · 과잠 · 굿즈 각인 · 행사 선물세트 · 박사가운 공식대리점.",
       "foot.store": "스마트스토어",
       "foot.company": "상호", "foot.ceo": "대표자", "foot.bizno": "사업자등록번호",
       "foot.mall": "통신판매업", "foot.addr": "주소", "foot.tel": "고객센터",
@@ -223,9 +207,7 @@
 
     en: {
       "a11y.skip": "Skip to content",
-      "top.brand": "University Goods Specialist · Partner for Departments & Event Staff",
-      "brand.line1": "Gowns · Jackets · Goods production",
-      "brand.line2": "For university departments & events",
+      "top.brand": "University Goods Specialist · Space for Departments & Event Staff",
       "nav.items": "Product guide",
       "nav.process": "Process",
       "nav.money": "Settlement · UniMoney",
@@ -243,7 +225,7 @@
       "hero.sum.k1": "What we make", "hero.sum.v1": "Gowns · groupwear · engraved goods · event gift sets",
       "hero.sum.k2": "How far we go", "hero.sum.v2": "Design → approval → production → QC → delivery → settlement",
       "hero.sum.k3": "Payment", "hero.sum.v3": "Card terminal on delivery · bank transfer",
-      "hero.sum.k4": "Paperwork", "hero.sum.v4": "Quotation · delivery note · e-tax invoice · business registration · bank account copy",
+      "hero.sum.k4": "Paperwork", "hero.sum.v4": "Quotation · delivery note · e-tax invoice · business registration · bank account copy · consent form (승낙사항)",
       "hero.sum.k6": "Contact", "hero.sum.v6": "1688-0147 · univgoods@naver.com",
 
       "show.title": "Product guide",
@@ -254,7 +236,7 @@
       "reel.open2": "See what's in it",
       "reel.live": "Actual production footage",
       "reel.call": "Call us",
-      "reel.ask": "Ask about this",
+      "reel.case": "See delivery cases",
       "reel.close": "Close",
       "reel.open.gown": "Open the gown details",
       "reel.open.jacket": "Open the class jacket details",
@@ -263,13 +245,11 @@
 
       "rd.kicker": "What goes in",
       "rd.compose": "What goes in",
-      "rd.react": "What recipients notice first",
-      "rd.ask": "Enquire about this product",
       "rd.note": "This is the composition guide. Delivery and fitting footage will play here as soon as it is ready.",
       "um.state": "Enter a department code and the remaining UniMoney and deduction history appear here.",
       "rd.note.actual": "Actual production & delivery footage.",
 
-      "show.gown.t": "Master's / doctoral gown", "show.gown.tag": "Made · rented · care",
+      "show.gown.t": "Bachelor's, master's & doctoral gowns", "show.gown.tag": "Made · rented · care",
       "show.gown.spec": "Gown · cap · hood · stole / made, rented & cared for",
       "show.gown.lead": "An outfit that stays in the photo. Regulations and sizing come first.",
       "show.gown.flag": "Baksa Gown official reseller",
@@ -277,9 +257,6 @@
       "show.gown.c2": "Made or rented to your school's colours and length",
       "show.gown.c3": "Sizes allocated from height and build, packed individually",
       "show.gown.c4": "Handled as Baksa Gown's official reseller",
-      "show.gown.r1": "The shoulder line and length. Fabric and length are checked against your school's rules.",
-      "show.gown.r2": "So no one wears a gown that is loose or short, we split sizes from heights and builds.",
-      "show.gown.r3": "For rentals we book the return, cleaning and repacking so the next ceremony is not held up.",
 
       "show.jacket.t": "Class jacket", "show.jacket.tag": "Group order",
       "show.jacket.spec": "Logo embroidery · patches / size split · individual packing",
@@ -288,9 +265,6 @@
       "show.jacket.c1": "Departments, colleges and clubs",
       "show.jacket.c2": "Logo embroidery and patches, placed on the back and sleeve",
       "show.jacket.c3": "Measured sizes → split per person → named individual packing",
-      "show.jacket.r1": "How it fits and how heavy it feels. Fabric and lining are checked first.",
-      "show.jacket.r2": "Embroidery finish and colour, with placement agreed so the logo stays sharp.",
-      "show.jacket.r3": "So no one is left with the wrong size, we work from real measurements and split by person.",
 
       "show.goods.t": "Engraved goods · small runs", "show.goods.tag": "Engraving · small run",
       "show.goods.spec": "Tumblers · pens · keyrings / laser engraving",
@@ -299,9 +273,6 @@
       "show.goods.c1": "Laser engraving on tumblers, pens and keyrings",
       "show.goods.c2": "Tote bags, stickers, embroidered towels, ceramic dishes and diploma cases",
       "show.goods.c3": "Welcome kits for international students, guidance in Korean and English",
-      "show.goods.r1": "Whether it is used the moment it is handed over. We start with everyday items.",
-      "show.goods.r2": "Engraving position and finish, sized and placed so a small logo still reads.",
-      "show.goods.r3": "For international students we prepare English names and guidance in both languages.",
 
       "show.gift.t": "Event gift set", "show.gift.tag": "Made to order",
       "show.gift.lead": "The formality of opening the box. Nothing to be embarrassed about in front of guests.",
@@ -309,9 +280,6 @@
       "show.gift.c1": "Thank-you sets for conferences, seminars and alumni events",
       "show.gift.c2": "Box, padding and ribbon designed together",
       "show.gift.c3": "Quantities, name cards and seating order organised for the day",
-      "show.gift.r1": "The moment the box opens. Box, padding and ribbon prepared together.",
-      "show.gift.r2": "A set that can be explained, with items chosen for a reason.",
-      "show.gift.r3": "Organised down to quantities, name cards and seating so distribution does not stall.",
 
       "items.kicker": "Item list",
       "items.title": "Everything we make, at a glance",
@@ -322,7 +290,7 @@
       "cat.goods": "Engraved goods", "cat.goods.d": "Laser engraving · small runs, KO & EN guidance",
       "cat.gift": "Gift sets", "cat.gift.d": "Conference & alumni gifts, packed and delivered",
 
-      "item.gown.n": "Master's / doctoral gown", "item.gown.d": "Gowns, caps and hoods made or rented to your school's regulations",
+      "item.gown.n": "Bachelor's, master's & doctoral gowns", "item.gown.d": "Gowns, caps and hoods made or rented to your school's regulations",
       "item.jacket.n": "Class jacket", "item.jacket.d": "Group orders for departments and colleges, with embroidery, patches and sizes",
       "item.gift.n": "Event gift set", "item.gift.d": "Thank-you sets for conferences, seminars and alumni events, packed and delivered",
       "item.tumbler.n": "Tumbler", "item.tumbler.d": "Stainless steel tumbler with laser engraving",
@@ -355,9 +323,9 @@
       "pay.t": "Card payment on delivery, with the university's paperwork",
       "pay.d": "You can pay on site with the department's corporate card through our card terminal. We prepare the documents your university's finance office asks for, and can send them to the contact before delivery. Bank transfer is also available.",
       "pay.cta": "Ask about settlement",
-      "pay.docsT": "Five documents",
+      "pay.docsT": "Six documents",
       "pay.doc1": "Quotation", "pay.doc2": "Delivery note", "pay.doc3": "E-tax invoice",
-      "pay.doc4": "Business registration", "pay.doc5": "Bank account copy",
+      "pay.doc4": "Business registration", "pay.doc5": "Bank account copy", "pay.doc6": "Consent form (승낙사항)",
 
       "um.secLabel": "UniMoney — for department contacts",
       "um.q": "Already a registered department or institution contact?",
@@ -405,7 +373,7 @@
       "ct.phone": "Phone", "ct.email": "Email", "ct.copy": "Copy",
       "ct.addr": "Address", "ct.addrv": "2F #201 Sewon Bldg., 7-3 Geumgang-ro 194beon-gil, Geumjeong-gu, Busan, Korea",
       "ct.pay": "Payment", "ct.payv": "Card terminal payment on delivery",
-      "ct.docs": "Documents", "ct.docsv": "Quotation · delivery note · e-tax invoice · business registration · bank account copy",
+      "ct.docs": "Documents", "ct.docsv": "Quotation · delivery note · e-tax invoice · business registration · bank account copy · consent form (승낙사항)",
       "ct.store": "Online store", "ct.storev": "Also available on our Naver Smart Store",
       "ct.hint": "Visits are welcome — call ahead and we will have everything ready.",
 
@@ -539,7 +507,7 @@
       rows: [
         { d: "2026.12.05", ko: "굿즈 각인 · 텀블러 30개", en: "Engraving · 30 tumblers", amt: 30 },
         { d: "2026.12.02", ko: "행사 선물세트 30세트", en: "Event gift sets × 30", amt: 90 },
-        { d: "2026.11.28", ko: "석·박사 학위복 대여 5벌", en: "Gown rental × 5", amt: 45 }
+        { d: "2026.11.28", ko: "학사 · 석사 · 박사 학위복 대여 5벌", en: "Gown rental × 5", amt: 45 }
       ],
       gowns: [
         { name: "um.g.phd", sizes: [
@@ -889,10 +857,11 @@
     });
   });
 
+  /* 카드 하단 CTA는 '실제 납품 사례 보기' — 해당 카드의 사례 모달을 엽니다 */
   document.querySelectorAll(".reel__cta").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      var name = lang === "en" ? btn.getAttribute("data-item-en") : btn.getAttribute("data-item");
-      addItemToForm(name, btn.getAttribute("data-kind"), true);
+      var card = btn.closest(".reel");
+      if (card) openReel(card);
     });
   });
 
@@ -902,7 +871,6 @@
   var modalTitle = document.getElementById("reelTitle");
   var modalTag = document.getElementById("reelTag");
   var modalDetail = document.getElementById("reelDetail");
-  var modalAsk = document.getElementById("reelAsk");
   var activeReel = null;
   var lastFocus = null;
 
@@ -1024,14 +992,6 @@
       var last = focusables[focusables.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-    });
-
-    if (modalAsk) modalAsk.addEventListener("click", function () {
-      var card = activeReel;
-      if (!card) return;
-      var name = lang === "en" ? card.getAttribute("data-item-en") : card.getAttribute("data-item");
-      closeReel();
-      addItemToForm(name, card.getAttribute("data-kind"), true);
     });
   }
 
