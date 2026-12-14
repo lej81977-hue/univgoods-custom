@@ -15,7 +15,9 @@ URL = "http://127.0.0.1:8099/work/univgoods-custom/index.html"
 OUT = ROOT
 
 FORBIDDEN = ["부산대", "PNU", "후원의 집", "윙바디", "스타렉스", "봉고",
-             "제습", "QR 대여", "학위수여식", "졸업식", "소개 영상"]
+             "제습", "QR 대여", "학위수여식", "졸업식", "소개 영상",
+             # 2026-12-14 사용자 요청: '과잠' 표기를 지우고 '학교 점퍼'로 통일한다
+             "과잠"]
 # '산지니'는 부산대 캐릭터를 뜻할 때만 금지한다. 검색어 '산지니몰'(관리자 전용 공간)은 허용.
 FORBIDDEN_PATTERNS = [("sanjini_character", re.compile(r"산지니(?!몰)"))]
 # 2026-12-14 사용자 요청으로 '산지니 탈인형 대여'(발전재단 기부) 카드를 넣었다.
@@ -31,7 +33,8 @@ def strip_allowed(text):
     return text
 
 
-REQUIRED = ["정산", "유니머니", "학과 코드", "상품 안내", "학사 · 석사 · 박사 학위복", "학교 점퍼", "과잠", "굿즈 각인", "행사 선물세트",
+REQUIRED = ["정산", "유니머니", "학과 코드", "상품 안내", "학사 · 석사 · 박사 학위복", "학교 점퍼", "학교 점퍼 제작", "굿즈 각인", "행사 선물세트",
+            "상장케이스", "상패",
             "현장 카드", "행정 서류 6종", "거래명세서", "전자세금계산서", "사업자등록증", "통장사본", "승낙사항",
             "유학생", "시안", "샘플"]
 
@@ -589,8 +592,67 @@ def run(pw):
 
     # 상품 안내 · 쇼케이스
     report("showcase_cards", page.evaluate("() => document.querySelectorAll('.reel').length"))
-    check("showcase_five_cards", page.evaluate("() => document.querySelectorAll('.reel').length") == 5)
+    check("showcase_six_cards", page.evaluate("() => document.querySelectorAll('.reel').length") == 6)
+    # 2026-12-14 사용자 요청: 대표 상품 6장을 데스크톱 3열 × 2줄로
+    report("showcase_grid", page.evaluate("""() => { const g = document.querySelector('.showcase');
+        const cs = getComputedStyle(g);
+        const cards = Array.from(g.querySelectorAll('.reel'));
+        const rows = new Set(cards.map(c => Math.round(c.getBoundingClientRect().top)));
+        return { cols: cs.gridTemplateColumns.split(' ').length, rows: rows.size, cards: cards.length }; }"""))
+    check("showcase_grid_three_by_two", page.evaluate("""() => { const g = document.querySelector('.showcase');
+        const cs = getComputedStyle(g);
+        const cards = Array.from(g.querySelectorAll('.reel'));
+        const rows = new Set(cards.map(c => Math.round(c.getBoundingClientRect().top)));
+        return cs.gridTemplateColumns.split(' ').length === 3 && rows.size === 2 && cards.length === 6; }"""))
     report("showcase_titles", page.evaluate("() => Array.from(document.querySelectorAll('.reel__h')).map(e => e.innerText)"))
+    # 2026-12-14 사용자 요청: '과잠' 표기를 지우고 '학교 점퍼'로 통일
+    check("jacket_wording_unified", page.evaluate("""() => { const r = document.querySelectorAll('.reel')[1];
+        const radio = document.querySelector('input[name=\"kind\"][value=\"학교 점퍼 제작\"]');
+        const items = document.getElementById('f-items');
+        const size = document.getElementById('f-size');
+        return r.querySelector('.reel__h').innerText.trim() === '학교 점퍼'
+            && r.querySelector('.reel__plateT').innerText.trim() === '학교 점퍼'
+            && r.getAttribute('data-item') === '학교 점퍼'
+            && r.getAttribute('data-kind') === '학교 점퍼 제작'
+            && !!radio
+            && items.getAttribute('placeholder').indexOf('학교 점퍼 40벌') >= 0
+            && size.closest('.form__row').innerText.indexOf('학교 점퍼') >= 0; }"""))
+    report("jagjam_in_html", page.evaluate("() => (document.documentElement.outerHTML.match(/과잠/g) || []).length"))
+    check("jagjam_removed", page.evaluate("""() => document.documentElement.outerHTML.indexOf('과잠') < 0
+        && document.body.innerText.indexOf('과잠') < 0"""))
+    # 2026-12-14 사용자 추가 지시: '학생들'이 아니라 '학교 행사에 함께 입는 옷'으로
+    report("jacket_event_copy", page.evaluate("""() => { const r = document.querySelectorAll('.reel')[1];
+        return { lead: r.querySelector('.reel__lead').textContent.trim(),
+                 c1: r.querySelector('.reel__detail .rd__list li').textContent.trim() }; }"""))
+    check("jacket_event_wording", page.evaluate("""() => { const r = document.querySelectorAll('.reel')[1];
+        const lead = r.querySelector('.reel__lead').textContent;
+        const c1 = r.querySelector('.reel__detail .rd__list li').textContent;
+        return lead.indexOf('학교 행사') >= 0 && lead.indexOf('학생들') < 0
+            && c1.indexOf('학교 행사') >= 0 && c1.indexOf('동아리') < 0; }"""))
+    # 2026-12-14 사용자 요청: 6번째 카드 '상장케이스 · 학위기 · 상장내지 · 상패'
+    cert = page.evaluate("""() => { const r = document.querySelectorAll('.reel')[5];
+        const radio = document.querySelector('input[name=\"kind\"][value=\"상장케이스 · 학위기 · 상장내지 · 상패 제작\"]');
+        return { title: r.querySelector('.reel__h').innerText.trim(),
+                 plate: r.querySelector('.reel__plateT').innerText.trim(),
+                 spec: r.querySelector('.reel__plateSpec').innerText.trim(),
+                 tag: r.querySelector('.reel__tag').innerText.trim(),
+                 lead: r.querySelector('.reel__lead').textContent.trim(),
+                 flag: r.querySelector('.reel__flag').innerText.trim(),
+                 items: Array.from(r.querySelectorAll('.reel__detail .rd__list li')).map(li => li.textContent.trim()),
+                 kind: r.getAttribute('data-kind'),
+                 radio: !!radio }; }""")
+    report("cert_card", cert)
+    check("cert_card_ok", cert["title"] == "상장케이스 · 학위기 · 상장내지 · 상패"
+          and cert["plate"] == "상장케이스 · 학위기 · 상장내지 · 상패"
+          and cert["tag"] == "인쇄 · 맞춤 제작"
+          and cert["spec"] == "일반 상장케이스 · 학위기 · 상장내지 · 상패"
+          and cert["lead"] == "수여식과 학위수여식에 어울리는 품격 있는 맞춤 제작."
+          and cert["flag"] == "학교 로고 금박 · 내지 인쇄"
+          and len(cert["items"]) == 4
+          and "벨벳" in cert["items"][0] and "은박" in cert["items"][1]
+          and "상장내지" in cert["items"][2] and "상패" in cert["items"][3]
+          and cert["kind"] == "상장케이스 · 학위기 · 상장내지 · 상패 제작"
+          and cert["radio"] is True)
     report("showcase_states", page.evaluate("() => Array.from(document.querySelectorAll('.reel')).map(r => (r.querySelector('.reel__open') || r.querySelector('.reel__plateS') || {}).innerText)"))
     # 2026-12-14: '받는 분이 먼저 보는 것' 영역은 카드·모달 모두에서 삭제됨
     report("showcase_react_left", page.evaluate("""() => ({
@@ -601,7 +663,7 @@ def run(pw):
     report("showcase_ctas", page.evaluate("""() => Array.from(document.querySelectorAll('.reel__cta'))
         .map(b => b.innerText.replace(/\\s+/g, ' ').trim())"""))
     check("showcase_cta_case_label", page.evaluate("""() => { const b = Array.from(document.querySelectorAll('.reel__cta'));
-        return b.length === 5 && b.slice(0, 4).every(x => x.innerText.indexOf('실제 납품 사례 보기') >= 0)
+        return b.length === 6 && [0, 1, 2, 3, 5].every(x => b[x].innerText.indexOf('실제 납품 사례 보기') >= 0)
             && b[4].innerText.indexOf('대여 · 기부 안내 보기') >= 0; }"""))
     # 2026-12-14 사용자 요청: '실제 납품 사례 보기' 옆 화살표 제거 (KO/EN 모두)
     report("showcase_cta_texts", page.evaluate("""() => Array.from(document.querySelectorAll('.reel__cta'))
@@ -1336,6 +1398,29 @@ def run(pw):
         nav: Array.from(document.querySelectorAll('.nav a')).map(a => a.innerText.trim())
       })"""))
     report("en_hangul_left", page.evaluate("() => (document.body.innerText.match(/[\\uAC00-\\uD7A3]/g) || []).length"))
+    # 2026-12-14 사용자 추가 지시: 영문도 '학교 행사에 함께 입는' 취지로
+    report("en_jacket_copy", page.evaluate("""() => { const r = document.querySelectorAll('.reel')[1];
+        return { lead: r.querySelector('.reel__lead').innerText.trim(),
+                 c1: r.querySelector('.reel__detail .rd__list li').textContent.trim() }; }"""))
+    check("en_jacket_event_wording", page.evaluate("""() => { const r = document.querySelectorAll('.reel')[1];
+        return r.querySelector('.reel__lead').innerText.indexOf('university events') >= 0
+            && r.querySelector('.reel__detail .rd__list li').textContent.indexOf('University events') >= 0; }"""))
+    # 2026-12-14 사용자 요청: 6번째 카드 상장·학위기·상패 EN 문구
+    report("en_cert_copy", page.evaluate("""() => { const r = document.querySelectorAll('.reel')[5];
+        const segs = Array.from(document.querySelectorAll('.seg__opt span'));
+        return { title: r.querySelector('.reel__h').innerText.trim(),
+                 plate: r.querySelector('.reel__plateT').innerText.trim(),
+                 tag: r.querySelector('.reel__tag').innerText.trim(),
+                 spec: r.querySelector('.reel__plateSpec').innerText.trim(),
+                 items: Array.from(r.querySelectorAll('.reel__detail .rd__list li')).map(li => li.textContent.trim()),
+                 kind6: segs[segs.length - 1].innerText.trim() }; }"""))
+    check("en_cert_copy_ok", page.evaluate("""() => { const r = document.querySelectorAll('.reel')[5];
+        const segs = Array.from(document.querySelectorAll('.seg__opt span'));
+        const t = r.querySelector('.reel__h').innerText.trim();
+        return t === 'Certificate case · diploma · inserts · plaques'
+            && r.querySelector('.reel__tag').innerText.trim() === 'Printing · made to order'
+            && r.querySelectorAll('.reel__detail .rd__list li').length === 4
+            && segs[segs.length - 1].innerText.indexOf('plaque') >= 0; }"""))
     report("en_hangul_outside_footer", page.evaluate("""() => { const f = document.querySelector('.footer').innerText;
         const rest = document.body.innerText.replace(f, '');
         return (rest.match(/[\\uAC00-\\uD7A3]/g) || []).length; }"""))
@@ -1365,9 +1450,9 @@ def run(pw):
     cta_en = page.evaluate("""() => Array.from(document.querySelectorAll('.reel__cta'))
         .map(b => b.innerText.replace(/\\s+/g, ' ').trim())""")
     report("showcase_cta_texts_en", cta_en)
-    check("showcase_cta_no_arrow_en", len(cta_en) == 5
-          and cta_en.count("See delivery cases") == 4
-          and cta_en[-1] == "See rental & donation details")
+    check("showcase_cta_no_arrow_en", len(cta_en) == 6
+          and cta_en.count("See delivery cases") == 5
+          and cta_en[-2] == "See rental & donation details")
     arrow_en = page.evaluate("""() => {
         const re = /[\u2190-\u21FF\u25B6\u25B8\u203A\u00BB\u27A1\u27F6]/;
         const t = document.body.innerText;
@@ -1422,7 +1507,7 @@ def run(pw):
     page.fill("#f-org", "○○대학교 ○○학과")
     page.fill("#f-phone", "010-1234-5678")
     page.fill("#f-email", "staff@example.com")
-    page.fill("#f-items", "과잠 40벌")
+    page.fill("#f-items", "학교 점퍼 40벌")
     page.fill("#f-due", "2월 셋째 주")
     page.fill("#f-size", "M·L 각 10벌")
     page.fill("#f-memo", "로고 AI 파일 보유, 가슴 자수 희망")
@@ -1430,7 +1515,7 @@ def run(pw):
     page.wait_for_timeout(200)
     href = page.get_attribute("#mailtoBtn", "href")
     report("mailto_href_head", href[:90])
-    report("mailto_has_body", "body=" in href and "%EA%B3%BC%EC%9E%A0" in href)
+    report("mailto_has_body", "body=" in href and "%ED%95%99%EA%B5%90%20%EC%A0%90%ED%8D%BC" in href)
 
     err_before = len(errors)
     net_before = len(issues)
@@ -1473,11 +1558,11 @@ def run(pw):
     check("form_reset_after_success", page.input_value("#f-org") == "")
     check("inquiry_saved_local", len(saved) == 1
           and saved[0]["name"] == "김교직" and saved[0]["org"] == "○○대학교 ○○학과"
-          and saved[0]["phone"] == "010-1234-5678" and saved[0]["items"] == "과잠 40벌"
+          and saved[0]["phone"] == "010-1234-5678" and saved[0]["items"] == "학교 점퍼 40벌"
           and saved[0]["status"] == "new" and bool(saved[0]["created_at"]))
     check("inquiry_mail_copy_background", len(mails) == 1
           and "김교직" in mails[0]["body"] and "formsubmit.co/univgoods@naver.com" in mails[0]["url"]
-          and "과잠 40벌" in mails[0]["body"])
+          and "학교 점퍼 40벌" in mails[0]["body"])
     del errors[err_before:]
     del issues[net_before:]
     page.unroute("https://formsubmit.co/**")
@@ -1553,6 +1638,25 @@ def run(pw):
     page.click(".reel:nth-child(2) .reel__media")
     page.wait_for_timeout(400)
     report("modal_placeholder_plate", page.inner_text("#reelMedia").replace("\n", " / "))
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+
+    # 2026-12-14 상장케이스 · 학위기 · 상장내지 · 상패 모달
+    page.click(".reel:nth-child(6) .reel__media")
+    page.wait_for_timeout(400)
+    cert_modal = page.evaluate("""() => ({ open: !document.getElementById('reelModal').hidden,
+        title: document.getElementById('reelTitle').innerText.trim(),
+        tag: document.getElementById('reelTag').innerText.trim(),
+        items: Array.from(document.querySelectorAll('#reelDetail .rd__list li')).map(li => li.innerText.trim()),
+        plate: document.querySelector('#reelMedia .mmedia__plate') ? document.querySelector('#reelMedia .mmedia__plate').innerText.trim() : '' })""")
+    report("cert_modal", cert_modal)
+    check("cert_modal_ok", cert_modal["open"] is True
+          and cert_modal["title"] == "상장케이스 · 학위기 · 상장내지 · 상패"
+          and cert_modal["tag"] == "인쇄 · 맞춤 제작"
+          and len(cert_modal["items"]) == 4
+          and "상장내지" in " ".join(cert_modal["items"])
+          and "상패" in " ".join(cert_modal["items"]))
+    page.screenshot(path=OUT + "/verify-showcase-modal-cert.png")
     page.keyboard.press("Escape")
     page.wait_for_timeout(300)
     # 카드 하단 '실제 납품 사례 보기' · 해당 카드의 사례 모달이 열린다

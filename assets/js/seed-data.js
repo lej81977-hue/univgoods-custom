@@ -40,7 +40,7 @@ window.SJ_SEED = {
       name: { ko: "인문계열 B학과", en: "Humanities Dept. B" },
       granted: 300,
       rows: [
-        { id: "b1", d: "2026.12.04", ko: "과잠 단체 제작 40벌", en: "Class jackets × 40", amt: 100, ok: true },
+        { id: "b1", d: "2026.12.04", ko: "학교 점퍼 단체 제작 40벌", en: "Class jackets × 40", amt: 100, ok: true },
         { id: "b2", d: "2026.11.26", ko: "굿즈 각인 · 볼펜 100개", en: "Engraving · 100 pens", amt: 20, ok: true }
       ],
       gowns: [

@@ -15,10 +15,19 @@ ROOT = "/workspace"
 A = ROOT + "/work/baksagaunsa/promo/v6/assets/"
 OUT = ROOT + "/work/univgoods-custom/assets/img"
 
-FONT_R = "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.otf"
-FONT_B = "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Bold.otf"
-if not os.path.exists(FONT_B):
-    FONT_B = FONT_R
+FONT_DIR = "/usr/share/fonts/pickle-hwp/"
+
+def _font(name_stem):
+    """이 환경에는 .ttf만, 예전 환경에는 .otf가 있었다. 있는 쪽을 쓴다."""
+    for ext in (".otf", ".ttf"):
+        p = FONT_DIR + name_stem + ext
+        if os.path.exists(p):
+            return p
+    raise SystemExit("font not found: " + name_stem)
+
+FONT_R = _font("NotoSansCJKkr-Regular")
+FONT_B = _font("NotoSansCJKkr-Bold") if os.path.exists(FONT_DIR + "NotoSansCJKkr-Bold.otf") \
+    or os.path.exists(FONT_DIR + "NotoSansCJKkr-Bold.ttf") else FONT_R
 
 BG = (255, 255, 255)        # 순백 바탕
 MINT_50 = (244, 253, 252)   # 아주 맑은 연민트 서피스
@@ -70,7 +79,7 @@ def og_image():
     fk = ImageFont.truetype(FONT_B, 18)
     dtext(d, (96, 251), "대학 굿즈 전문 기업 · 학과·행사 담당자 제작 파트너", fk, MINT_INK, 1)
 
-    headline = "학위복 · 과잠 · 굿즈 각인"
+    headline = "학위복 · 학교 점퍼 · 굿즈 각인"
     fs = fit(d, headline, FONT_B, 58, 34, max_w)
     dtext(d, (72, 298), headline, fs, INK, 2)
     dtext(d, (72, 298 + int(fs.size * 1.3)), "행사 선물세트까지", fs, INK, 2)
@@ -78,8 +87,8 @@ def og_image():
     y = 298 + int(fs.size * 1.3) * 2 + 18
     d.rounded_rectangle([72, y, 128, y + 4], radius=2, fill=MINT)
 
-    fr = fit(d, "석·박사 학위복 · 학교 점퍼(과잠) · 굿즈 각인 · 행사 선물세트", FONT_R, 21, 16, max_w)
-    d.text((72, y + 26), "석·박사 학위복 · 학교 점퍼(과잠) · 굿즈 각인 · 행사 선물세트", font=fr, fill=MUTED)
+    fr = fit(d, "학사 · 석사 · 박사 학위복 · 학교 점퍼 · 굿즈 각인 · 행사 선물세트", FONT_R, 21, 16, max_w)
+    d.text((72, y + 26), "학사 · 석사 · 박사 학위복 · 학교 점퍼 · 굿즈 각인 · 행사 선물세트", font=fr, fill=MUTED)
 
     d.line([(72, H - 96), (W - 72, H - 96)], fill=LINE, width=1)
     fb = ImageFont.truetype(FONT_B, 19)
