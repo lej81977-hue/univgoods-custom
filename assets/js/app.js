@@ -378,7 +378,7 @@
       "ct.hint": "Visits are welcome — call ahead and we will have everything ready.",
 
       "f.kind": "Enquiry type",
-      "f.kind1": "Gown production / rental", "f.kind2": "Class jacket order",
+      "f.kind1": "Bachelor's, master's & doctoral gown production / rental", "f.kind2": "Class jacket order",
       "f.kind3": "Engraving / small order", "f.kind4": "Event gift set",
       "f.name": "Your name", "f.nameph": "Name",
       "f.org": "School · department · office", "f.orgph": "e.g. ○○ University, Dept. of ○○",
@@ -395,7 +395,7 @@
       "st.ok": "Your enquiry has been received. Our staff will contact you shortly.",
       "st.err": "It did not go through. Use “Send by email” below and your message will be filled in, or call 1688-0147.",
 
-      "foot.tag": "Production partner for university departments and event staff.<br>Gowns · class jackets · engraved goods · event gift sets · Baksa Gown official reseller.",
+      "foot.tag": "Production partner for university departments and event staff.<br>Bachelor's, master's & doctoral gowns · class jackets · engraved goods · event gift sets · Baksa Gown official reseller.",
       "foot.store": "Smart Store",
       "foot.company": "Company", "foot.ceo": "CEO", "foot.bizno": "Business no.",
       "foot.mall": "E-commerce reg.", "foot.addr": "Address", "foot.tel": "Customer centre",
