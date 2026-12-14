@@ -39,12 +39,18 @@
       "reel.open.jacket": "학교 점퍼(과잠) 구성 열기",
       "reel.open.goods": "굿즈 각인 구성 열기",
       "reel.open.gift": "행사 선물세트 실제 제작 사례 영상 열기",
+      "reel.open.sanjini": "산지니 탈인형 대여 안내 영상 열기",
+      "reel.live.sanjini": "대여 안내 영상",
+      "reel.rental": "대여 · 기부 안내 보기",
 
       "rd.kicker": "상품 구성",
       "rd.compose": "이렇게 구성됩니다",
       "rd.note": "지금 보시는 화면은 구성 안내입니다. 실제 납품·착용 촬영본이 준비되는 대로 이 자리에서 재생됩니다.",
       "um.state": "학과 코드를 조회하면 이곳에 잔여 유니머니와 출고·차감 내역이 표시됩니다.",
       "rd.note.actual": "실제 납품·제작 사례 영상입니다.",
+      "rd.rentalKick": "탈인형 대여",
+      "rd.rental": "대여 · 기부 안내",
+      "rd.note.sanjini": "실제 대여 안내문과 포스터로 만든 영상입니다. 일정과 재고는 1688-0147로 문의해 주세요.",
 
       "show.gown.t": "학사 · 석사 · 박사 학위복", "show.gown.tag": "제작 · 대여 · 케어",
       "show.gown.spec": "학위복 · 학위모 · 후드 · 숄 / 제작 · 대여 · 케어",
@@ -78,27 +84,15 @@
       "show.gift.c2": "상자 · 완충 · 리본까지 포장 설계",
       "show.gift.c3": "수량 · 명찰 · 좌석 순서까지 정리해 당일 배포",
 
-      "items.kicker": "세부 품목",
-      "items.title": "취급 품목 한눈에",
-      "items.note": "품목 이름을 누르면 아래 상담 문의에 그대로 담깁니다.",
-      "items.store": "기존 상품 찾기 · 스마트스토어",
-      "cat.gown": "학위복", "cat.gown.d": "학위모 · 후드 · 숄 포함, 학교 규정에 맞춘 제작·대여·케어",
-      "cat.team": "과잠", "cat.team.d": "학과 · 단과대 단체, 로고 자수 · 패치",
-      "cat.goods": "굿즈 각인", "cat.goods.d": "레이저 각인 · 소량 제작, 유학생 KO · EN 안내",
-      "cat.gift": "선물세트", "cat.gift.d": "학회 · 세미나 답례품, 구성 · 포장 · 당일 배포",
-
-      "item.gown.n": "학사 · 석사 · 박사 학위복", "item.gown.d": "학위복과 학위모·후드. 학교 규정에 맞춘 맞춤 제작·대여",
-      "item.jacket.n": "학교 점퍼(과잠)", "item.jacket.d": "학과·단과대 단체 제작. 로고 자수·패치, 사이즈 배분까지",
-      "item.gift.n": "행사 선물세트", "item.gift.d": "학회·세미나·동문 행사 답례품. 구성부터 포장·납품까지",
-      "item.tumbler.n": "텀블러", "item.tumbler.d": "스테인리스 텀블러, 레이저 각인",
-      "item.pen.n": "볼펜", "item.pen.d": "각인 볼펜, 기관·기업 판촉 세트",
-      "item.keyring.n": "키링", "item.keyring.d": "아크릴·메탈 키링, 학과 캐릭터·로고",
-      "item.tote.n": "에코백", "item.tote.d": "캔버스·면 소재, 실크·전사 인쇄. 행사 배포용",
-      "item.sticker.n": "스티커", "item.sticker.d": "다이컷 스티커, 엠블럼·캐릭터 디자인",
-      "item.towel.n": "자수 타올", "item.towel.d": "로고·캐릭터 자수, 행사·기념 답례품",
-      "item.dish.n": "다식접시", "item.dish.d": "도자 다식접시, 기관 기념품·행사 답례",
-      "item.diploma.n": "학위기 케이스", "item.diploma.d": "학위기 보관 케이스. 학교·학과 로고 인쇄·각인",
-      "item.etc.n": "그 외 품목", "item.etc.d": "원하는 품목을 알려 주시면 제작처를 확인해 견적드립니다",
+      "show.sanjini.t": "산지니 탈인형 대여", "show.sanjini.tag": "대여 · 발전재단 기부",
+      "show.sanjini.lead": "대여 수익의 일부를 부산대학교 발전재단에 기부합니다. 교내 행사·축하 자리에 함께하세요.",
+      "show.sanjini.flag": "수익 일부 발전재단 기부",
+      "show.sanjini.c1": "대여 수익의 일부를 부산대학교 발전재단에 기부, 유니브굿즈는 부산대학교 후원의 집",
+      "show.sanjini.c2": "대여비 1일 50,000원 · 연장 1일 +10,000원 · 연체 1일 +20,000원",
+      "show.sanjini.c3": "평일·주말·공휴일 동일 적용, 주말·공휴일은 대여·반납 불가",
+      "show.sanjini.c4": "평일 09:30~18:30 사전 협의한 교내 지정 장소에서 픽업·반납",
+      "show.sanjini.c5": "대중교통 이동 불가, 화물·승합차 적재, 탈인형 최대 길이 약 85cm, 보조요원 배치 권장",
+      "show.sanjini.c6": "스마트스토어 공지에서 신청 방법 보기",
 
       "moq.t": "수량과 견적 안내",
       "moq.d": "학위복·과잠·단체 굿즈는 수량과 재질, 인쇄·자수 방식에 따라 견적이 달라집니다. 소량 행사와 유학생 기념품은 적은 수량도 가능합니다. 희망 수량과 납기를 알려 주시면 시안과 견적을 함께 안내드립니다.",
@@ -177,6 +171,7 @@
       "f.kind": "문의 구분",
       "f.kind1": "학사 · 석사 · 박사 학위복 제작·대여", "f.kind2": "학교 점퍼(과잠) 제작",
       "f.kind3": "굿즈 각인 · 소량 구매", "f.kind4": "행사 선물세트 제작",
+      "f.kind5": "산지니 탈인형 대여",
       "f.name": "담당자 성함", "f.nameph": "성함",
       "f.org": "소속 (대학 · 학과 · 부서)", "f.orgph": "예) ○○대학교 ○○학과",
       "f.tel": "연락처", "f.telph": "010-0000-0000",
@@ -234,12 +229,18 @@
       "reel.open.jacket": "Open the class jacket details",
       "reel.open.goods": "Open the engraved goods details",
       "reel.open.gift": "Open the event gift set production video",
+      "reel.open.sanjini": "Open the Sanjini mascot rental guide video",
+      "reel.live.sanjini": "Rental guide video",
+      "reel.rental": "See rental & donation details",
 
       "rd.kicker": "What goes in",
       "rd.compose": "What goes in",
       "rd.note": "This is the composition guide. Delivery and fitting footage will play here as soon as it is ready.",
       "um.state": "Enter a department code and the remaining UniMoney and deduction history appear here.",
       "rd.note.actual": "Actual production & delivery footage.",
+      "rd.rentalKick": "Mascot rental",
+      "rd.rental": "Rental & donation",
+      "rd.note.sanjini": "Made from the actual rental notice and poster. For dates and availability, call 1688-0147.",
 
       "show.gown.t": "Bachelor's, master's & doctoral gowns", "show.gown.tag": "Made · rented · care",
       "show.gown.spec": "Gown · cap · hood · stole / made, rented & cared for",
@@ -273,27 +274,15 @@
       "show.gift.c2": "Box, padding and ribbon designed together",
       "show.gift.c3": "Quantities, name cards and seating order organised for the day",
 
-      "items.kicker": "Item list",
-      "items.title": "Everything we make, at a glance",
-      "items.note": "Tap an item name and it is added to the enquiry below.",
-      "items.store": "Browse existing products · Smart Store",
-      "cat.gown": "Gowns", "cat.gown.d": "Cap · hood · stole included, made, rented & cared for to school rules",
-      "cat.team": "Class jackets", "cat.team.d": "Departments & colleges, logo embroidery · patches",
-      "cat.goods": "Engraved goods", "cat.goods.d": "Laser engraving · small runs, KO & EN guidance",
-      "cat.gift": "Gift sets", "cat.gift.d": "Conference & alumni gifts, packed and delivered",
-
-      "item.gown.n": "Bachelor's, master's & doctoral gowns", "item.gown.d": "Gowns, caps and hoods made or rented to your school's regulations",
-      "item.jacket.n": "Class jacket", "item.jacket.d": "Group orders for departments and colleges, with embroidery, patches and sizes",
-      "item.gift.n": "Event gift set", "item.gift.d": "Thank-you sets for conferences, seminars and alumni events, packed and delivered",
-      "item.tumbler.n": "Tumbler", "item.tumbler.d": "Stainless steel tumbler with laser engraving",
-      "item.pen.n": "Pen", "item.pen.d": "Engraved pens for institutional and corporate sets",
-      "item.keyring.n": "Keyring", "item.keyring.d": "Acrylic or metal keyring with your department mascot or logo",
-      "item.tote.n": "Tote bag", "item.tote.d": "Canvas or cotton, silk-screen or transfer print for events",
-      "item.sticker.n": "Sticker", "item.sticker.d": "Die-cut stickers with emblem or mascot artwork",
-      "item.towel.n": "Embroidered towel", "item.towel.d": "Logo or mascot embroidery, event and thank-you favours",
-      "item.dish.n": "Ceramic dish", "item.dish.d": "Ceramic gift dish for institutional gifts and event favours",
-      "item.diploma.n": "Diploma case", "item.diploma.d": "Case for the diploma, printed or engraved with your school logo",
-      "item.etc.n": "Something else", "item.etc.d": "Tell us the item and we will check makers and quote it",
+      "show.sanjini.t": "Sanjini mascot costume rental", "show.sanjini.tag": "Rental · fund donation",
+      "show.sanjini.lead": "Part of the rental fee goes to the Pusan National University Development Fund. Bring the mascot to your campus event.",
+      "show.sanjini.flag": "Part of proceeds donated",
+      "show.sanjini.c1": "Part of the rental fee is donated to the Pusan National University Development Fund; Univgoods is a Pusan National University sponsor house",
+      "show.sanjini.c2": "Rental 50,000 won per day · extension +10,000 won per day · late return +20,000 won per day",
+      "show.sanjini.c3": "Same rate on weekdays, weekends and holidays; no rental or return at weekends and on holidays",
+      "show.sanjini.c4": "Pick-up and return at an agreed on-campus spot, weekdays 09:30–18:30",
+      "show.sanjini.c5": "No public transport: carry it in a van or truck, costume length about 85 cm, an assistant is recommended",
+      "show.sanjini.c6": "See how to apply in the Smart Store notice",
 
       "moq.t": "Quantities and quotes",
       "moq.d": "Prices for gowns, jackets and group goods depend on quantity, material and the print or embroidery method. Small event orders and student favours are fine too. Send the quantity and the date you need, and we reply with a design and a quote together.",
@@ -372,6 +361,7 @@
       "f.kind": "Enquiry type",
       "f.kind1": "Bachelor's, master's & doctoral gown production / rental", "f.kind2": "Class jacket order",
       "f.kind3": "Engraving / small order", "f.kind4": "Event gift set",
+      "f.kind5": "Sanjini mascot rental",
       "f.name": "Your name", "f.nameph": "Name",
       "f.org": "School · department · office", "f.orgph": "e.g. ○○ University, Dept. of ○○",
       "f.tel": "Phone", "f.telph": "010-0000-0000",
@@ -818,37 +808,6 @@
   umFromHash();
   window.addEventListener("hashchange", umFromHash);
 
-  /* ---------------------------------------------------------- item -> form */
-  var itemsField = document.getElementById("f-items");
-  var form = document.getElementById("quoteForm");
-
-  function selectKind(value) {
-    if (!form || !value) return;
-    var radios = form.querySelectorAll('input[name="kind"]');
-    for (var i = 0; i < radios.length; i++) {
-      if (radios[i].value === value) { radios[i].checked = true; return; }
-    }
-  }
-
-  function addItemToForm(name, kind, doScroll) {
-    if (!itemsField || !name) return;
-    var cur = itemsField.value.trim();
-    selectKind(kind);
-    if (!(cur && cur.indexOf(name) !== -1)) {
-      itemsField.value = cur ? cur.replace(/,\s*$/, "") + ", " + name : name;
-    }
-    syncMailto();
-    if (doScroll) goContact();
-  }
-
-  document.querySelectorAll(".item").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var name = lang === "en" ? btn.getAttribute("data-item-en") : btn.getAttribute("data-item");
-      addItemToForm(name, btn.getAttribute("data-kind"), true);
-      window.setTimeout(function () { if (itemsField) itemsField.focus({ preventScroll: true }); }, 620);
-    });
-  });
-
   /* 카드 하단 CTA는 '실제 납품 사례 보기' — 해당 카드의 사례 모달을 엽니다 */
   document.querySelectorAll(".reel__cta").forEach(function (btn) {
     btn.addEventListener("click", function () {
@@ -898,6 +857,12 @@
     }
     modalTitle.textContent = tTitle;
     modalTag.textContent = tag ? tag.textContent : "";
+    /* 카드마다 모달 상단 분류 문구를 바꿀 수 있게 (기본값: 상품 구성) */
+    var kick = modal.querySelector(".modal__kicker");
+    if (kick) {
+      var kickKey = card.getAttribute("data-kicker");
+      kick.textContent = kickKey ? t(kickKey) : t("rd.kicker");
+    }
     modalDetail.innerHTML = "";
     if (detail) {
       var clone = detail.cloneNode(true);
@@ -1013,6 +978,7 @@
   }
 
   /* ---------------------------------------------------------- form */
+  var form = document.getElementById("quoteForm");
   var status = document.getElementById("formStatus");
   var mailBtn = document.getElementById("mailtoBtn");
 

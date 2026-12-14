@@ -17,7 +17,10 @@ FORBIDDEN = ["부산대", "PNU", "후원의 집", "윙바디", "스타렉스", "
              "제습", "QR 대여", "학위수여식", "졸업식", "소개 영상"]
 # '산지니'는 부산대 캐릭터를 뜻할 때만 금지한다. 검색어 '산지니몰'(관리자 전용 공간)은 허용.
 FORBIDDEN_PATTERNS = [("sanjini_character", re.compile(r"산지니(?!몰)"))]
-ALLOWED_TERMS = ["산지니몰"]
+# 2026-12-14 사용자 요청으로 '산지니 탈인형 대여'(발전재단 기부) 카드를 넣었다.
+# 그 카드가 사실을 밝혀야 하는 고유 이름만 허용하고, 나머지 화면에서는 계속 금지한다.
+ALLOWED_TERMS = ["산지니몰", "산지니 탈인형", "산지니 공식 캐릭터",
+                 "부산대학교 발전재단", "부산대학교 후원의 집"]
 
 
 def strip_allowed(text):
@@ -377,9 +380,19 @@ def run(pw):
             && links.length === 1 && links[0].getAttribute('href') === 'https://univgoods.kr'
             && head.innerText.indexOf('판촉물 사이트') < 0
             && head.innerText.indexOf('기존 상품 찾기') < 0; }"""))
-    check("items_store_link_kept_once", page.evaluate("""() => {
+    # 2026-12-14 사용자 요청: '세부 품목 / 취급 품목 한눈에' 영역을 통째로 삭제
+    report("catalog_left", page.evaluate("""() => ({
+        grids: document.querySelectorAll('#itemGrid').length,
+        ledger: document.querySelectorAll('.ledger, .ledger__row, .ledger__cat, .ledger__chips').length,
+        subhead: document.querySelectorAll('.subhead').length,
+        chips: document.querySelectorAll('.item, .item__name').length })"""))
+    check("catalog_removed", page.evaluate("""() => document.querySelectorAll('#itemGrid, .ledger, .ledger__row, .subhead, .item').length === 0
+        && document.body.innerText.indexOf('취급 품목 한눈에') < 0
+        && document.body.innerText.indexOf('세부 품목') < 0
+        && document.body.innerText.indexOf('기존 상품 찾기') < 0"""))
+    check("items_store_link_inside_detail_only", page.evaluate("""() => {
         const links = Array.from(document.querySelectorAll('#items a[href*=\"smartstore.naver.com\"]'));
-        return links.length === 1 && links[0].closest('.subhead') !== null; }"""))
+        return links.length === 1 && links[0].closest('.reel__detail') !== null; }"""))
     # 2026-12-14 사용자 요청: 사이트 전체 텍스트에서 화살표 문자(U+2190-U+21FF 등) 제거
     arrow_hits = page.evaluate("""() => {
         const re = /[\u2190-\u21FF\u25B6\u25B8\u203A\u00BB\u27A1\u27F6]/;
@@ -402,9 +415,9 @@ def run(pw):
     check("footer_menu_without_unimoney", page.evaluate("""() => Array.from(document.querySelectorAll('.footer__menu a'))
         .every(a => a.getAttribute('href') !== '#unimoney')"""))
     report("btn_radius", page.evaluate("() => getComputedStyle(document.querySelector('.btn')).borderRadius"))
-    report("card_radius", page.evaluate("""() => ['.item','.step','.reel__media','.umgate__card','.umgown','.form','.contact__aside']
+    report("card_radius", page.evaluate("""() => ['.step','.reel__media','.umgate__card','.umgown','.form','.contact__aside']
         .map(s => s + ':' + getComputedStyle(document.querySelector(s)).borderRadius)"""))
-    report("head_fonts", page.evaluate("""() => ['.hero__title','.h2','.reel__h','.step h3','.pay__doclist li','.item__name']
+    report("head_fonts", page.evaluate("""() => ['.hero__title','.h2','.reel__h','.step h3','.pay__doclist li','.moq h3']
         .map(function(s){ var f=getComputedStyle(document.querySelector(s)).fontFamily;
                           return s + ':' + (f.split(',')[0]); })"""))
     report("surfaces", page.evaluate("""() => ({ body: getComputedStyle(document.body).backgroundColor,
@@ -414,11 +427,12 @@ def run(pw):
         footer: getComputedStyle(document.querySelector('.footer')).backgroundColor,
         primaryBtn: getComputedStyle(document.querySelector('.btn--primary')).backgroundColor,
         primaryBtnInk: getComputedStyle(document.querySelector('.btn--primary')).color })"""))
-    report("cards_no_shadow", page.evaluate("""() => Array.from(document.querySelectorAll('.item,.step,.reel__media,.umgate__card,.umgown,.form'))
+    report("cards_no_shadow", page.evaluate("""() => Array.from(document.querySelectorAll('.step,.reel__media,.umgate__card,.umgown,.form'))
         .every(el => getComputedStyle(el).boxShadow === 'none')"""))
 
     # 상품 안내 · 쇼케이스
     report("showcase_cards", page.evaluate("() => document.querySelectorAll('.reel').length"))
+    check("showcase_five_cards", page.evaluate("() => document.querySelectorAll('.reel').length") == 5)
     report("showcase_titles", page.evaluate("() => Array.from(document.querySelectorAll('.reel__h')).map(e => e.innerText)"))
     report("showcase_states", page.evaluate("() => Array.from(document.querySelectorAll('.reel')).map(r => (r.querySelector('.reel__open') || r.querySelector('.reel__plateS') || {}).innerText)"))
     # 2026-12-14: '받는 분이 먼저 보는 것' 영역은 카드·모달 모두에서 삭제됨
@@ -429,9 +443,9 @@ def run(pw):
         && document.body.innerText.indexOf('받는 분이 먼저 보는 것') < 0"""))
     report("showcase_ctas", page.evaluate("""() => Array.from(document.querySelectorAll('.reel__cta'))
         .map(b => b.innerText.replace(/\\s+/g, ' ').trim())"""))
-    check("showcase_cta_case_label", page.evaluate("""() => Array.from(document.querySelectorAll('.reel__cta')).length === 4
-        && Array.from(document.querySelectorAll('.reel__cta'))
-             .every(b => b.innerText.indexOf('실제 납품 사례 보기') >= 0)"""))
+    check("showcase_cta_case_label", page.evaluate("""() => { const b = Array.from(document.querySelectorAll('.reel__cta'));
+        return b.length === 5 && b.slice(0, 4).every(x => x.innerText.indexOf('실제 납품 사례 보기') >= 0)
+            && b[4].innerText.indexOf('대여 · 기부 안내 보기') >= 0; }"""))
     # 2026-12-14 사용자 요청: '실제 납품 사례 보기' 옆 화살표 제거 (KO/EN 모두)
     report("showcase_cta_texts", page.evaluate("""() => Array.from(document.querySelectorAll('.reel__cta'))
         .map(b => b.innerText.replace(/\\s+/g, ' ').trim())"""))
@@ -463,12 +477,32 @@ def run(pw):
         const r = v.getBoundingClientRect(); const c = v.closest('.reel__media').getBoundingClientRect();
         return [Math.round(r.width), Math.round(r.height), Math.round(c.width), Math.round(c.height)]; }"""))
 
-    report("items_count", page.evaluate("() => document.querySelectorAll('.item').length"))
-    report("item_names", page.evaluate("() => Array.from(document.querySelectorAll('.item__name')).map(e => e.innerText)"))
-    report("ledger_cats", page.evaluate("() => Array.from(document.querySelectorAll('.ledger__cat span')).map(e => e.innerText)"))
-    report("ledger_rows", page.evaluate("() => document.querySelectorAll('.ledger__row').length"))
-    report("ledger_row_cost", page.evaluate("() => Math.round(document.querySelector('.ledger').getBoundingClientRect().height)"))
-    report("ledger_row_cols", page.evaluate("() => getComputedStyle(document.querySelector('.ledger__row')).gridTemplateColumns"))
+    # 05 산지니 탈인형 대여: 포스터·영상이 실제로 걸려 있고 카드에서 바로 재생되는지
+    page.wait_for_function("""() => { const v = document.querySelector('.reel:nth-child(5) .reel__video');
+        return v && v.readyState >= 1 && v.videoWidth > 0; }""", timeout=20000)
+    sj = page.evaluate("""() => { const card = document.querySelector('.reel:nth-child(5)');
+        const v = card.querySelector('.reel__video');
+        const r = v.getBoundingClientRect(); const m = card.querySelector('.reel__media').getBoundingClientRect();
+        return { readyState: v.readyState, videoWidth: v.videoWidth, videoHeight: v.videoHeight,
+                 paused: v.paused, muted: v.muted, loop: v.loop, autoplay: v.autoplay,
+                 src: (v.currentSrc || '').split('/').pop(),
+                 poster: (v.poster || '').split('/').pop(),
+                 box: [Math.round(r.width), Math.round(r.height)],
+                 media: [Math.round(m.width), Math.round(m.height)],
+                 title: card.querySelector('.reel__h').innerText.trim(),
+                 tag: card.querySelector('.reel__tag').innerText.trim(),
+                 flag: card.querySelector('.reel__flag').innerText.trim(),
+                 label: card.querySelector('.reel__open').innerText.trim(),
+                 cta: card.querySelector('.reel__cta').innerText.trim() }; }""")
+    report("sanjini_card", sj)
+    check("sanjini_card_video", sj["src"].startswith("sanjini-mascot.mp4")
+          and sj["poster"].startswith("sanjini-mascot-poster.jpg")
+          and sj["videoWidth"] == 720 and sj["videoHeight"] == 1280
+          and sj["muted"] and sj["loop"] and sj["autoplay"])
+    check("sanjini_card_copy", sj["title"] == "산지니 탈인형 대여" and sj["tag"] == "대여 · 발전재단 기부"
+          and sj["cta"] == "대여 · 기부 안내 보기" and "발전재단" in sj["flag"]
+          and sj["label"] == "대여 안내 영상")
+
     report("moq_text", page.inner_text(".moq h3"))
 
     # 진행 절차 · 결제 · 서류
@@ -794,7 +828,7 @@ def run(pw):
         umPanel: document.querySelector('.umgown__head h3').innerText,
         pay: document.querySelector('.pay__main h3').innerText,
         showcase: Array.from(document.querySelectorAll('.reel__h')).map(e => e.innerText),
-        itemsTitle: document.querySelector('#items .h3').innerText,
+        itemsTitle: document.querySelector('#items .h2').innerText,
         process: Array.from(document.querySelectorAll('.step h3')).map(e => e.innerText),
         contact: document.querySelector('#contact .h2').innerText.replace(/\\n/g, ' / '),
         submit: document.querySelector('#submitBtn').innerText.trim(),
@@ -827,8 +861,9 @@ def run(pw):
     cta_en = page.evaluate("""() => Array.from(document.querySelectorAll('.reel__cta'))
         .map(b => b.innerText.replace(/\\s+/g, ' ').trim())""")
     report("showcase_cta_texts_en", cta_en)
-    check("showcase_cta_no_arrow_en", len(cta_en) == 4
-          and all(v == "See delivery cases" for v in cta_en))
+    check("showcase_cta_no_arrow_en", len(cta_en) == 5
+          and cta_en.count("See delivery cases") == 4
+          and cta_en[-1] == "See rental & donation details")
     arrow_en = page.evaluate("""() => {
         const re = /[\u2190-\u21FF\u25B6\u25B8\u203A\u00BB\u27A1\u27F6]/;
         const t = document.body.innerText;
@@ -858,6 +893,10 @@ def run(pw):
     report("en_um_headers", page.inner_text(".umtable thead").replace("\n", " | "))
     report("en_contact", page.inner_text(".cinfo").replace("\n", " | ")[:110])
     en_body = page.inner_text("body")
+    # 2026-12-14: 산지니 탈인형 대여 카드가 밝히는 고유 이름만 영문에서도 허용
+    for ok_phrase in ["Pusan National University Development Fund", "Pusan National University sponsor house",
+                      "Sanjini mascot"]:
+        en_body = en_body.replace(ok_phrase, "")
     report("en_forbidden", [w for w in ["PNU", "Pusan National", "Sponsor House"] if w in en_body] +
            (["Sanjini(character)"] if re.search(r"Sanjini(?!\s*Mall)", en_body, re.I) else []))
     report("en_sanjinimall", "Sanjini Mall" in page.title())
@@ -866,16 +905,6 @@ def run(pw):
     page.screenshot(path=OUT + "/verify-desktop-en.png")
     page.click('.lang__btn[data-lang="ko"]')
     page.wait_for_timeout(300)
-
-    # product item -> quote form
-    page.click('.item[data-item="학교 점퍼(과잠)"]')
-    page.wait_for_timeout(900)
-    report("form_items_after_jacket", page.input_value("#f-items"))
-    report("kind_after_jacket", page.evaluate("() => document.querySelector('input[name=\"kind\"]:checked').value"))
-    page.click('.item[data-item="텀블러"]')
-    page.wait_for_timeout(500)
-    report("form_items_after_second", page.input_value("#f-items"))
-    report("kind_after_tumbler", page.evaluate("() => document.querySelector('input[name=\"kind\"]:checked').value"))
 
     # empty submit blocked
     page.evaluate("() => document.getElementById('quoteForm').reset()")
@@ -950,6 +979,40 @@ def run(pw):
     report("modal_closed_esc", page.evaluate("() => document.getElementById('reelModal').hidden"))
     report("modal_video_stopped", page.evaluate("() => document.querySelectorAll('#reelMedia video').length"))
     report("modal_scroll_unlocked", page.evaluate("() => !document.body.classList.contains('is-locked')"))
+
+    # 05 산지니 탈인형 대여 모달: 기부 취지 · 요금 · 픽업/반납 · 전화·공지 링크가 한눈에
+    page.click(".reel:nth-child(5) .reel__media")
+    page.wait_for_timeout(800)
+    sj_modal = page.evaluate("""() => {
+        const card = document.querySelector('#reelDetail');
+        const link = card.querySelector('a[href*="smartstore.naver.com"]');
+        const v = document.querySelector('#reelMedia video');
+        return { open: !document.getElementById('reelModal').hidden,
+                 title: document.getElementById('reelTitle').innerText.trim(),
+                 tag: document.getElementById('reelTag').innerText.trim(),
+                 heading: card.querySelector('.rd__h') ? card.querySelector('.rd__h').innerText.trim() : '',
+                 items: Array.from(card.querySelectorAll('.rd__list li')).map(li => li.innerText.trim()),
+                 notice: link ? link.getAttribute('href') : '',
+                 actions: Array.from(document.querySelectorAll('.modal__actions a, .modal__actions button'))
+                    .map(el => el.innerText.trim() + ' ' + (el.getAttribute('href') || '')),
+                 video: v ? { w: v.videoWidth, h: v.videoHeight, controls: v.controls,
+                              src: (v.currentSrc || '').split('/').pop() } : null }; }""")
+    report("sanjini_modal", sj_modal)
+    sj_text = " ".join(sj_modal["items"])
+    check("sanjini_modal_content", sj_modal["open"] is True
+          and sj_modal["title"] == "산지니 탈인형 대여"
+          and sj_modal["heading"] == "대여 · 기부 안내"
+          and len(sj_modal["items"]) == 6
+          and "발전재단" in sj_text and "50,000원" in sj_text and "09:30" in sj_text
+          and "대중교통" in sj_text and "85cm" in sj_text
+          and "5003184297" in sj_modal["notice"]
+          and any("1688-0147" in a for a in sj_modal["actions"]))
+    check("sanjini_modal_video", sj_modal["video"] is not None
+          and sj_modal["video"]["src"].startswith("sanjini-mascot.mp4")
+          and sj_modal["video"]["w"] == 720 and sj_modal["video"]["controls"] is True)
+    page.screenshot(path=OUT + "/verify-showcase-modal-sanjini.png")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
 
     page.click(".reel:nth-child(2) .reel__media")
     page.wait_for_timeout(400)
@@ -1050,7 +1113,6 @@ def run(pw):
     report("mobile_widths", mp.evaluate("() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]"))
     report("mobile_images_broken", mp.evaluate("""() => Array.from(document.images)
         .filter(i => !i.complete || i.naturalWidth === 0).map(i => (i.currentSrc||i.src).split('/').pop())"""))
-    report("mobile_ledger_cols", mp.evaluate("() => getComputedStyle(document.querySelector('.ledger__row')).gridTemplateColumns"))
 
     # 상단 바: 390px에서 글이 잘리지 않고 전화번호와 겹치지 않는지
     mtop = mp.evaluate("""() => {
