@@ -115,7 +115,17 @@ def run(pw):
     ctx = browser.new_context(viewport={"width": 1440, "height": 900}, locale="ko-KR")
     page = ctx.new_page()
     errors = []
-    page.on("console", lambda m: errors.append(f"{m.type}: {m.text}") if m.type == "error" else None)
+
+    def _console(m):
+        if m.type != "error":
+            return
+        try:
+            where = (m.location or {}).get("url", "")
+        except Exception:
+            where = ""
+        errors.append(f"{m.type}: {m.text}" + (" @ " + where if where else ""))
+
+    page.on("console", _console)
     # 담당자 화면 새로고침이 서버(dept_auth)를 다시 부르는지 요청 기록으로 본다
     auth_requests = []
     page.on("request", lambda r: auth_requests.append(r.url) if "dept_auth" in r.url else None)
@@ -300,6 +310,12 @@ def run(pw):
         check("live_refresh_message", rf["msgErr"] is False and "갱신했습니다" in rf["msg"])
         page.locator("#umOpen .umopen__bar").screenshot(path=ROOT + "/verify-live-um-refresh.png")
 
+    # 사이트 자체 콘솔 오류 — 문의 폼 시험 전에 본다
+    # (FormSubmit 메일 사본은 외부 서비스가 CORS·X-Frame-Options 로 막아 콘솔에 경고를 남깁니다)
+    real_errors = [e for e in errors if "formsubmit.co" not in e]
+    report("live_console_errors", real_errors)
+    check("live_no_console_errors", not real_errors)
+
     # 관리자 화면 — 비밀번호는 저장소에 두지 않는다(서버 모드 표시만 확인)
     adm = ctx.new_page()
     adm.goto(BASE + "admin.html?live=" + str(int(time.time())), wait_until="load")
@@ -432,13 +448,9 @@ def run(pw):
                     report("live_inquiry_cleanup_remaining", removed)
                     check("live_inquiry_clean", removed == 0)
 
-    # formsubmit(메일 사본)은 Cross-Origin-Resource-Policy·X-Frame-Options 로 브라우저 호출을 막습니다.
-    # 사이트 오류가 아니라 외부 서비스 쪽 응답이므로, 그 요청에서 난 콘솔 줄만 따로 적고 나머지를 봅니다.
-    mail_noise = [e for e in errors if "formsubmit.co" in e]
-    errors = [e for e in errors if "formsubmit.co" not in e]
-    report("live_mail_noise", mail_noise)
-    report("live_console_errors", errors)
-    check("live_no_console_errors", not errors)
+    # 문의 폼 제출 뒤에는 FormSubmit(외부 서비스)이 프레임 표시를 거부하며 남기는 경고가 섞일 수 있어
+    # 참고용으로만 적습니다. 사이트 자체 오류 검사는 위(live_no_console_errors)에서 이미 마쳤습니다.
+    report("live_after_inquiry_console", errors[-4:])
     ctx.close()
     browser.close()
 
