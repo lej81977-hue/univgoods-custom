@@ -40,6 +40,14 @@
   }
   function intVal(v) { var n = parseInt(v, 10); return isFinite(n) && n >= 0 ? n : 0; }
 
+  /* 금액은 천 단위 콤마로 보여 줍니다(1,200). 모델에는 숫자만 답습니다. */
+  function money(n) {
+    var v = Number(n || 0);
+    return isFinite(v) ? v.toLocaleString("en-US") : "0";
+  }
+  /* 입력칸에 섞여 들어온 콤마·공백을 걷어내고 숫자만 남깁니다. */
+  function digits(v) { return String(v == null ? "" : v).replace(/[^\d]/g, ""); }
+
   function toast(msg, ms) {
     if (!el.toast) return;
     el.toast.textContent = msg;
@@ -292,7 +300,7 @@
             "</div>" +
             "<div>" +
               '<div class="adm-field" style="max-width:230px"><label class="adm-field__label" for="fGranted">부여 한도 (선결제 금액)</label>' +
-                '<input id="fGranted" class="adm-in adm-in--num" type="number" min="0" step="1" inputmode="numeric" data-bind="granted" value="' + esc(d.granted) + '"></div>' +
+                '<input id="fGranted" class="adm-in adm-in--num" type="text" inputmode="numeric" autocomplete="off" data-money data-bind="granted" value="' + esc(money(d.granted)) + '"></div>' +
               '<div class="adm-tablewrap" style="margin-top:12px">' +
                 '<table class="adm-table"><thead><tr><th>일자</th><th>출고 품목</th>' +
                   '<th class="is-num">차감</th><th class="is-mid">확인</th><th></th></tr></thead>' +
@@ -301,7 +309,7 @@
               '<div class="adm-rowadd">' +
                 '<input id="addDate" class="adm-in" placeholder="' + today() + '" aria-label="일자">' +
                 '<input id="addItem" class="adm-in" placeholder="품목명 (예) 박사 학위복 5벌" aria-label="출고 품목">' +
-                '<input id="addAmt" class="adm-in adm-in--num" type="number" min="0" placeholder="차감" aria-label="차감액">' +
+                '<input id="addAmt" class="adm-in adm-in--num" type="text" inputmode="numeric" autocomplete="off" data-money placeholder="차감" aria-label="차감액">' +
                 '<label><input type="checkbox" id="addOk" checked> 확인</label>' +
                 '<button class="btn btn--line" type="button" data-act="addrow">추가</button>' +
               "</div>" +
@@ -315,14 +323,13 @@
     if (d.features.gown) {
       body +=
         '<section class="adm-sec" data-panel="gown">' +
-          '<div class="adm-sec__head"><h3 class="adm-sec__t">학위복 수량</h3>' +
-            '<p class="adm-sec__d">보유와 대여 중을 넣으면 잔여·상태가 자동으로 계산됩니다.</p></div>' +
+          '<div class="adm-sec__head"><h3 class="adm-sec__t">학위복 보유 수량</h3>' +
+            '<p class="adm-sec__d">사이즈별 현재 보유 수량을 넣으면 상태(대여 가능 · 대여불가)가 바로 바뀝니다.</p></div>' +
           '<div class="adm-tablewrap"><table class="adm-table adm-table--gown"><thead><tr>' +
-            "<th>사이즈</th><th class=\"is-num\">보유</th><th class=\"is-num\">대여 중</th>" +
-            "<th class=\"is-num\">잔여</th><th>상태</th></tr></thead><tbody>" +
+            "<th>사이즈</th><th class=\"is-num\">보유 수량</th><th>상태</th></tr></thead><tbody>" +
             gownsHTML(d) +
           "</tbody></table></div>" +
-          '<p class="adm-note">대여 중은 보유보다 클 수 없습니다. 잔여가 0이면 담당자 화면에 <b>대여 마감</b>으로 나옵니다.</p>' +
+          '<p class="adm-note">담당자 화면에는 사이즈별 <b>보유 수량</b>과 <b>대여 가능 · 대여불가</b>만 나옵니다. 보유가 0이면 <b>대여불가</b>로 표시됩니다.</p>' +
         "</section>";
     }
 
@@ -370,7 +377,7 @@
       return "<tr>" +
         '<td style="width:110px"><input class="adm-in" data-bind="rows.' + i + '.d" value="' + esc(r.d) + '" aria-label="일자"></td>' +
         '<td><input class="adm-in" data-bind="rows.' + i + '.ko" value="' + esc(r.ko) + '" aria-label="출고 품목"></td>' +
-        '<td class="is-num" style="width:84px"><input class="adm-in adm-in--num" type="number" min="0" data-bind="rows.' + i + '.amt" value="' + esc(r.amt) + '" aria-label="차감액"></td>' +
+        '<td class="is-num" style="width:96px"><input class="adm-in adm-in--num" type="text" inputmode="numeric" autocomplete="off" data-money data-bind="rows.' + i + '.amt" value="' + esc(money(r.amt)) + '" aria-label="차감액"></td>' +
         '<td class="is-mid" style="width:56px"><input type="checkbox" data-bind="rows.' + i + '.ok"' + (r.ok ? " checked" : "") + ' aria-label="확인"></td>' +
         '<td class="is-num" style="width:56px"><button class="adm-table__del" type="button" data-act="delrow" data-i="' + i + '">삭제</button></td>' +
         "</tr>";
@@ -379,27 +386,30 @@
 
   function gownsHTML(d) {
     return d.gowns.map(function (g) {
-      var t = Store.gownTotals(g);
       var rows = g.sizes.map(function (s) {
         return "<tr>" +
-          '<td class="is-num" style="width:64px"><b>' + esc(SIZE_LABEL[s.size] || s.size) + "</b></td>" +
-          '<td class="is-num" style="width:84px"><input class="adm-in adm-in--num" type="number" min="0" inputmode="numeric" data-bind="gowns.' + g.kind + "." + s.size + '.have" value="' + esc(s.have) + '" aria-label="' + esc((KIND_LABEL[g.kind] || g.kind) + " " + s.size + " 보유") + '"></td>' +
-          '<td class="is-num" style="width:84px"><input class="adm-in adm-in--num" type="number" min="0" inputmode="numeric" data-bind="gowns.' + g.kind + "." + s.size + '.rent" value="' + esc(s.rent) + '" aria-label="' + esc((KIND_LABEL[g.kind] || g.kind) + " " + s.size + " 대여 중") + '"></td>' +
-          '<td class="is-num" data-free="' + g.kind + ":" + s.size + '"><b>' + (s.have - s.rent) + "</b></td>" +
-          '<td data-state="' + g.kind + ":" + s.size + '">' + stateTag(Store.gownRowState(s)) + "</td>" +
+          '<td style="width:64px"><b>' + esc(SIZE_LABEL[s.size] || s.size) + "</b></td>" +
+          '<td class="is-num" style="width:96px"><input class="adm-in adm-in--num" type="number" min="0" inputmode="numeric" data-bind="gowns.' + g.kind + "." + s.size + '.have" value="' + esc(s.have) + '" aria-label="' + esc((KIND_LABEL[g.kind] || g.kind) + " " + s.size + " 보유 수량") + '"></td>' +
+          '<td data-state="' + g.kind + ":" + s.size + '">' + gownStateTag(s) + "</td>" +
           "</tr>";
       }).join("");
 
-      return '<tr class="adm-gowngroup"><td colspan="5">' +
+      return '<tr class="adm-gowngroup"><td colspan="3">' +
         '<span class="adm-gowngroup__t">' + esc(KIND_LABEL[g.kind] || g.kind) + "</span>" +
-        '<span class="adm-gowngroup__sum" data-sum="' + g.kind + '">보유 ' + t.have + " · 대여 중 " + t.rent + " · 잔여 " + t.free + "</span>" +
+        '<span class="adm-gowngroup__sum" data-sum="' + g.kind + '">보유 ' + gownTotal(g) + "벌</span>" +
         "</td></tr>" + rows;
     }).join("");
   }
 
-  function stateTag(state) {
-    var word = state === "out" ? "대여 마감" : state === "part" ? "일부 대여 중" : "대여 가능";
-    return '<span class="adm-st is-' + state + '">' + word + "</span>";
+  /* 학위복 상태는 보유 수량만으로 정합니다 — 1벌 이상 대여 가능, 0이면 대여불가. */
+  function gownStateTag(s) {
+    var on = Store.gownAvailable(s);
+    return '<span class="adm-st ' + (on ? "is-ok" : "is-out") + '">' +
+      (on ? "대여 가능" : "대여불가") + "</span>";
+  }
+
+  function gownTotal(g) {
+    return (g.sizes || []).reduce(function (n, s) { return n + intVal(s.have); }, 0);
   }
 
   function renderEditor() {
@@ -450,25 +460,11 @@
 
     var v = t.value;
     if (t.type === "checkbox") v = t.checked;
+    else if (t.getAttribute("data-money") !== null) v = intVal(digits(t.value));
     else if (t.type === "number") v = intVal(v);
     if (path === "code") v = Store.upperCode(v);
 
     setPath(S.draft, path, v);
-
-    /* 대여 중은 보유보다 클 수 없다 — 고친 칸만 바로잡고 다시 그리지는 않는다(타이핑 방해 금지) */
-    var m = path.match(/^gowns\.(\w+)\.(\w+)\.(have|rent)$/);
-    if (m) {
-      var row = null;
-      S.draft.gowns.forEach(function (g) {
-        if (g.kind !== m[1]) return;
-        g.sizes.forEach(function (s) { if (s.size === m[2]) row = s; });
-      });
-      if (row && row.rent > row.have) {
-        row.rent = row.have;
-        var rentInput = document.querySelector('[data-bind="gowns.' + m[1] + "." + m[2] + '.rent"]');
-        if (rentInput) rentInput.value = row.have;
-      }
-    }
 
     recalc();
     if (path === "code") {
@@ -505,26 +501,21 @@
     var used = Store.usedAmount(d);
     var remain = Store.remaining(d);
     var setText = function (id, v) { var n = $(id); if (n) n.textContent = v; };
-    setText("mGranted", d.granted);
-    setText("mUsed", used);
-    setText("mRemain", remain);
-    setText("mRemain2", remain);
+    setText("mGranted", money(d.granted));
+    setText("mUsed", money(used));
+    setText("mRemain", money(remain));
+    setText("mRemain2", money(remain));
     var bar = $("mBar");
     if (bar) bar.style.width = (d.granted > 0 ? Math.min(100, Math.round((remain / d.granted) * 100)) : 0) + "%";
 
-    /* 학위복 잔여·상태·합계 */
+    /* 학위복 상태·합계 — 입력한 보유 수량만으로 다시 그립니다 */
     d.gowns.forEach(function (g) {
       g.sizes.forEach(function (s) {
-        var cell = document.querySelector('[data-free="' + g.kind + ":" + s.size + '"]');
-        if (cell) cell.innerHTML = "<b>" + Math.max(0, s.have - s.rent) + "</b>";
         var st = document.querySelector('[data-state="' + g.kind + ":" + s.size + '"]');
-        if (st) st.innerHTML = stateTag(Store.gownRowState(s));
+        if (st) st.innerHTML = gownStateTag(s);
       });
       var sum = document.querySelector('[data-sum="' + g.kind + '"]');
-      if (sum) {
-        var t = Store.gownTotals(g);
-        sum.textContent = "보유 " + t.have + " · 대여 중 " + t.rent + " · 잔여 " + t.free;
-      }
+      if (sum) sum.textContent = "보유 " + gownTotal(g) + "벌";
     });
 
     /* 안내 문구 */
@@ -553,6 +544,16 @@
     return null;
   }
 
+  /* 학위복은 보유 수량만 다룹니다. `rent` 는 화면에서 쓰지 않지만
+     서버(admin_save) 계약을 그대로 두기 위해 늘 0으로 보냅니다. */
+  function payloadOf(d) {
+    var out = clone(d);
+    (out.gowns || []).forEach(function (g) {
+      (g.sizes || []).forEach(function (s) { s.rent = 0; });
+    });
+    return out;
+  }
+
   function save() {
     var d = S.draft;
     if (!d) return;
@@ -568,7 +569,7 @@
     var btn = document.querySelector('[data-act="save"]');
     if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); }
 
-    Store.saveDepartment(d).then(function (saved) {
+    Store.saveDepartment(payloadOf(d)).then(function (saved) {
       /* 코드를 바꿨으면 옛 코드는 목록에서 지운다 */
       if (origCode && origCode !== saved.code) {
         S.list = S.list.filter(function (x) { return x.code !== origCode; });
@@ -760,6 +761,12 @@
     if (el.edit) {
       el.edit.addEventListener("input", onInput);
       el.edit.addEventListener("change", onInput);
+      /* 금액 칸은 포커스를 벗어날 때 천 단위 콤마로 정리해 줍니다. */
+      el.edit.addEventListener("focusout", function (e) {
+        var t = e.target;
+        if (!t || !t.getAttribute || t.getAttribute("data-money") === null) return;
+        t.value = money(digits(t.value));
+      });
       el.edit.addEventListener("click", function (e) {
         var btn = e.target.closest("[data-act]");
         if (!btn) return;
@@ -792,7 +799,7 @@
     var d = S.draft;
     var dateEl = $("addDate"), itemEl = $("addItem"), amtEl = $("addAmt"), okEl = $("addOk");
     var item = (itemEl && itemEl.value || "").trim();
-    var amt = intVal(amtEl && amtEl.value);
+    var amt = intVal(digits(amtEl && amtEl.value));
     if (!item) { toast("출고 품목을 입력해 주세요.", 2400); if (itemEl) itemEl.focus(); return; }
     if (amt <= 0) { toast("차감액을 숫자로 입력해 주세요.", 2400); if (amtEl) amtEl.focus(); return; }
     d.rows.unshift({

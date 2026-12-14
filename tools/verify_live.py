@@ -13,6 +13,7 @@ config.js 가 실서버를 가리키므로 라이브는 '서버 모드'입니다
 실패가 하나라도 있으면 exit 1.
 """
 import os
+import re
 import sys
 import time
 from playwright.sync_api import sync_playwright
@@ -20,6 +21,8 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://sanjinimall.com/"
 CACHE_VERSION = "?v=20261214h"
+# 이번 배포(학위복 보유 수량만 표시)에서 올린 style.css · app.js 캐시 버전
+ASSET_VERSION = "20261214i"
 DEPT_CODE = os.environ.get("SJ_DEPT_CODE", "")
 DEPT_PW = os.environ.get("SJ_DEPT_PW", "")
 
@@ -58,6 +61,9 @@ def feature_state(page):
           gownVisible: vis(gown),
           gownCards: document.querySelectorAll('#umOpen .umg__card').length,
           gownLots: Array.from(document.querySelectorAll('#umOpen .umg__sum')).map(e => e.innerText.replace(/\\n/g, ' ')),
+          gownHeads: (() => { const c = document.querySelector('#umOpen .umg__card');
+            return c ? Array.from(c.querySelectorAll('th')).map(t => t.innerText.trim()) : []; })(),
+          gownStates: Array.from(document.querySelectorAll('#umOpen .umg__st')).map(e => e.innerText.trim()),
           balInDom: !!document.querySelector('#umOpen .umbal'),
           balVisible: vis(document.querySelector('#umOpen .umbal')),
           balanceNums: document.querySelectorAll('#umOpen .umbal__num').length,
@@ -112,6 +118,7 @@ def run(pw):
         config: (document.querySelector('script[src*="config.js"]') || {}).src || '' })""")
     report("live_assets", assets)
     check("live_cache_version", "?v=" in assets["css"] and "?v=" in assets["js"])
+    check("live_asset_version", ASSET_VERSION in assets["css"] and ASSET_VERSION in assets["js"])
     check("live_config_version", CACHE_VERSION in assets["config"])
 
     cfg = page.evaluate("() => ({ url: window.SJ_CONFIG.API_URL, mode: window.SJ_CONFIG.API_MODE,"
@@ -149,8 +156,8 @@ def run(pw):
         page.click("#umSubmit")
         page.wait_for_timeout(2200)
         s = feature_state(page)
-        report("live_dept", {k: s[k] for k in ["single", "tracks", "gownCards", "gownLots",
-                                               "balanceNums", "balance", "title"]})
+        report("live_dept", {k: s[k] for k in ["single", "tracks", "gownCards", "gownLots", "gownHeads",
+                                               "gownStates", "balanceNums", "balance", "title"]})
         check("live_dept_auth", s["openVisible"] and not s["gateVisible"])
         check("live_dept_layout", s["single"] is True and s["tracks"] == 1 and centered(s))
         # 유니머니 권한이 없는 학과(학위복만)라면 유니머니 영역이 없어야 한다
@@ -158,6 +165,13 @@ def run(pw):
             check("live_dept_um_hidden", s["balInDom"] is False and s["guideInDom"] is False
                   and not any(w in s["text"] for w in ["유니머니", "한도 부여", "선결제"]))
         check("live_dept_gown", s["gownCards"] == 3 and "학위복 보유현황" in s["text"])
+        # 학위복은 사이즈 | 보유 | 상태 3열 · 상단은 ‘보유 N벌’ — 대여 중·잔여 없음
+        check("live_dept_gown_table", s["gownHeads"] == ["사이즈", "보유", "상태"])
+        check("live_dept_gown_lots", len(s["gownLots"]) == 3
+              and all(re.fullmatch(r"보유 \d+벌", x.strip()) for x in s["gownLots"]))
+        check("live_dept_gown_states", bool(s["gownStates"])
+              and set(s["gownStates"]) <= {"대여 가능", "대여불가"})
+        check("live_dept_no_rent_words", not any(w in s["text"] for w in ["대여 중", "잔여", "대여 마감"]))
         page.evaluate("() => document.getElementById('umOpen').scrollIntoView({block: 'start', behavior: 'instant'})")
         page.wait_for_timeout(300)
         page.locator("#umOpen").screenshot(path=ROOT + "/verify-live-um-dept.png")

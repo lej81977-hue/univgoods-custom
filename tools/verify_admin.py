@@ -222,15 +222,59 @@ def run(pw):
     page.wait_for_timeout(250)
     check("a101_remain", remain(page) == "315")
     check("a101_panels", page.is_visible('[data-panel="um"]') and page.is_visible('[data-panel="gown"]'))
-    gown_free = page.evaluate("""() => Array.from(document.querySelectorAll('[data-free]'))
-        .map(td => td.getAttribute('data-free') + '=' + td.innerText.trim())""")
-    report("a101_gown_free", gown_free)
-    check("a101_gown_math", "phd:S=0" in gown_free and page.evaluate(
-        "() => document.querySelector('[data-state=\"phd:S\"]').innerText.trim()") == "대여 마감")
+    # 학위복 표는 사이즈 | 보유 수량 | 상태 — 대여 중·잔여 입력칸과 컬럼이 없다
+    gown_table = page.evaluate("""() => ({
+        heads: Array.from(document.querySelectorAll('[data-panel="gown"] thead th')).map(t => t.innerText.trim()),
+        haveInputs: document.querySelectorAll('[data-panel="gown"] input[data-bind$=".have"]').length,
+        rentInputs: document.querySelectorAll('[data-panel="gown"] input[data-bind$=".rent"]').length,
+        freeCells: document.querySelectorAll('[data-free]').length,
+        sum: (document.querySelector('[data-sum="phd"]') || {}).innerText || '',
+        state: (document.querySelector('[data-state="phd:S"]') || {}).innerText || ''
+    })""")
+    report("a101_gown_table", gown_table)
+    check("a101_gown_heads", gown_table["heads"] == ["사이즈", "보유 수량", "상태"])
+    check("a101_gown_have_only", gown_table["haveInputs"] == 12
+          and gown_table["rentInputs"] == 0 and gown_table["freeCells"] == 0)
+    check("a101_gown_status", gown_table["state"] == "대여 가능" and gown_table["sum"] == "보유 10벌")
 
     page.fill("#fGranted", "600")
     page.wait_for_timeout(150)
     check("granted_recalc", remain(page) == "435")
+
+    # 금액은 천 단위 콤마 — 네 자리가 넘으면 12,000 / 11,835 로 보인다
+    page.fill("#fGranted", "12000")
+    page.wait_for_timeout(180)
+    money_admin = page.evaluate("""() => ({
+        input: document.getElementById('fGranted').value,
+        granted: document.getElementById('mGranted').innerText.trim(),
+        used: document.getElementById('mUsed').innerText.trim(),
+        remain: document.getElementById('mRemain').innerText.trim(),
+        remain2: document.getElementById('mRemain2').innerText.trim()
+    })""")
+    report("money_admin", money_admin)
+    check("money_admin_commas", money_admin["granted"] == "12,000"
+          and money_admin["used"] == "165" and money_admin["remain"] == "11,835"
+          and money_admin["remain2"] == "11,835")
+    page.click("#admDocTitle")            # 포커스 아웃 → 입력칸도 콤마 서식으로 정리
+    page.wait_for_timeout(200)
+    check("money_input_blur_format", page.evaluate(
+        "() => document.getElementById('fGranted').value") == "12,000")
+    # 콤마가 들어간 값을 다시 넣어도 숫자로 읽는다
+    page.fill("#fGranted", "1,200")
+    page.wait_for_timeout(180)
+    check("money_input_parses_commas", page.evaluate(
+        "() => document.getElementById('mGranted').innerText.trim()") == "1,200")
+    page.fill("#fGranted", "600")
+    page.wait_for_timeout(150)
+    check("granted_back_to_600", remain(page) == "435")
+    # 차감 내역의 차감액도 콤마 서식
+    page.fill("#addAmt", "1500")
+    page.click("#addDate")
+    page.wait_for_timeout(180)
+    report("money_addamt", page.evaluate("() => document.getElementById('addAmt').value"))
+    check("money_addamt_blur_format", page.evaluate(
+        "() => document.getElementById('addAmt').value") == "1,500")
+    page.fill("#addAmt", "")
 
     page.fill("#addDate", "2026.12.14")
     page.fill("#addItem", "박사 학위복 대여 2벌")
@@ -259,23 +303,29 @@ def run(pw):
     report("after_reload", {"remain": remain(page), "first_row": first_row, "title": page.inner_text("#admDocTitle")})
     check("persist_after_reload", remain(page) == "355" and first_row == "박사 학위복 대여 2벌")
 
-    # ⑤ 학위복 수량 입력 — 잔여·상태 자동 계산, 대여 중 상한
+    # ⑤ 학위복 보유 수량 입력 — 상태·합계가 바로 따라 바뀌고, 0이면 대여불가
     page.fill('[data-bind="gowns.phd.S.have"]', "5")
     page.wait_for_timeout(120)
-    page.fill('[data-bind="gowns.phd.S.rent"]', "9")
-    page.wait_for_timeout(120)
     phd_s = page.evaluate("""() => ({
-        rent: document.querySelector('[data-bind="gowns.phd.S.rent"]').value,
-        free: document.querySelector('[data-free="phd:S"]').innerText.trim(),
         state: document.querySelector('[data-state="phd:S"]').innerText.trim(),
+        sum: document.querySelector('[data-sum="phd"]').innerText.trim(),
+        have: document.querySelector('[data-bind="gowns.phd.S.have"]').value
+    })""")
+    report("gown_have_change", phd_s)
+    check("gown_have_recalc", phd_s["have"] == "5" and phd_s["state"] == "대여 가능"
+          and phd_s["sum"] == "보유 13벌")
+    page.fill('[data-bind="gowns.phd.S.have"]', "0")
+    page.wait_for_timeout(120)
+    phd_zero = page.evaluate("""() => ({
+        state: document.querySelector('[data-state="phd:S"]').innerText.trim(),
+        cls: document.querySelector('[data-state="phd:S"] .adm-st').className,
         sum: document.querySelector('[data-sum="phd"]').innerText.trim()
     })""")
-    report("gown_clamp", phd_s)
-    check("gown_rent_clamped", phd_s["rent"] == "5" and phd_s["free"] == "0")
-    page.fill('[data-bind="gowns.phd.S.rent"]', "2")
+    report("gown_zero", phd_zero)
+    check("gown_zero_unavailable", phd_zero["state"] == "대여불가"
+          and "is-out" in phd_zero["cls"] and phd_zero["sum"] == "보유 8벌")
+    page.fill('[data-bind="gowns.phd.S.have"]', "2")
     page.wait_for_timeout(120)
-    check("gown_state_part", page.evaluate(
-        "() => document.querySelector('[data-state=\"phd:S\"]').innerText.trim()") == "일부 대여 중")
     page.locator('[data-panel="gown"]').screenshot(path=OUT + "/verify-admin-gown-1440.png")
     page.click('[data-act="save"]')
     page.wait_for_timeout(400)
@@ -365,6 +415,28 @@ def run(pw):
     team.click("#umSubmit")
     team.wait_for_timeout(600)
     check("team_a101_updated", team.inner_text(".umbal__num").strip() == "355")
+    # 천 단위 콤마 — 관리자에서 12,000 으로 올리면 담당자 화면에 12,000 / 11,755 로 나온다
+    page.click('#admList .adm-item[data-code="DEMO-A101"]')
+    page.wait_for_timeout(250)
+    page.fill("#fGranted", "12000")
+    page.wait_for_timeout(150)
+    page.click('[data-act="save"]')
+    page.wait_for_timeout(450)
+    team.click("#umLock")
+    team.wait_for_timeout(250)
+    team.fill("#umCode", "DEMO-A101")
+    team.fill("#umPw", "1234")
+    team.click("#umSubmit")
+    team.wait_for_timeout(600)
+    money_team = team.evaluate("""() => ({
+        remain: (document.querySelector('.umbal__num') || {}).innerText || '',
+        stats: Array.from(document.querySelectorAll('.umbal__stats b')).map(b => b.innerText.trim()),
+        row: Array.from(document.querySelectorAll('.umtable tbody tr')[0].children).map(td => td.innerText.trim())
+    })""")
+    report("money_team", money_team)
+    check("money_team_commas", money_team["remain"].strip() == "11,755"
+          and money_team["stats"] == ["12,000", "245", "11,755"]
+          and money_team["row"][2] == "-80" and money_team["row"][3] == "11,755")
     team.close()
 
     # ⑨ 모바일
@@ -429,6 +501,11 @@ def run(pw):
     sp.wait_for_timeout(600)
     check("server_save_called", "admin_save" in CALLS)
     check("server_save_value", (SAVED.get("GTEST-01") or {}).get("granted") == 260)
+    # 화면에서 대여 중을 빼도 payload 는 기존 API 계약대로 rent: 0 을 함께 보낸다
+    sv_gowns = (SAVED.get("GTEST-01") or {}).get("gowns") or []
+    sv_rents = [s.get("rent") for g in sv_gowns for s in (g.get("sizes") or [])]
+    report("server_save_rents", sv_rents)
+    check("server_save_rent_zero", len(sv_rents) == 12 and all(r == 0 for r in sv_rents))
     sp.screenshot(path=OUT + "/verify-admin-server-1440.png")
 
     # 서버 모드 index — 모의 API 학과로 인증, 체험 칩은 숨김

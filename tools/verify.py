@@ -632,7 +632,7 @@ def run(pw):
         const b = document.getElementById('umLock');
         return !!b && b.offsetHeight > 0 && b.innerText.indexOf('잠그기') >= 0; }"""))
 
-    # ③ 학위복 보유현황 — 인증 후에만, 표 3개 × 사이즈 4줄
+    # ③ 학위복 보유현황 — 인증 후에만, 표 3개 × 사이즈 4줄 · 사이즈 | 보유 | 상태
     gown = page.evaluate("""() => {
         const box = document.getElementById('umGown');
         const cards = Array.from(document.querySelectorAll('.umg__card'));
@@ -644,18 +644,58 @@ def run(pw):
           sums: cards.map(c => c.querySelector('.umg__sum').innerText.replace(/\\n/g, ' ')),
           heads: cards.length ? Array.from(cards[0].querySelectorAll('th')).map(t => t.innerText) : [],
           rows: cards.length ? cards[0].querySelectorAll('tbody tr').length : 0,
+          cells: cards.length ? Array.from(cards[0].querySelectorAll('tbody tr'))
+            .map(tr => tr.children.length) : [],
           firstRows: cards.length ? Array.from(cards[0].querySelectorAll('tbody tr'))
             .map(tr => Array.from(tr.children).map(td => td.innerText).join(' / ')) : [],
-          stats: cards.length ? Array.from(cards[0].querySelectorAll('.umg__st')).map(s => s.innerText) : []
+          states: cards.length ? Array.from(cards[0].querySelectorAll('.umg__st')).map(s => s.innerText) : [],
+          text: box ? box.innerText : ''
         };
     }""")
     report("um_gown", gown)
     check("um_gown_visible_after_auth", gown["visible"] is True and len(gown["types"]) == 3)
     check("um_gown_types", gown["types"] == ["박사 학위복", "석사 학위복", "학사 학위복"])
-    check("um_gown_headers", gown["heads"] == ["사이즈", "보유", "대여 중", "잔여", "상태"])
-    check("um_gown_rows", gown["rows"] == 4 and any("대여 마감" in s for s in gown["stats"]))
-    check("um_gown_note", "실시간 업데이트" in gown["note"])
+    # 대여 중·잔여 열은 사라지고 사이즈 | 보유 | 상태 3열만 남습니다
+    check("um_gown_headers", gown["heads"] == ["사이즈", "보유", "상태"])
+    check("um_gown_rows", gown["rows"] == 4 and gown["cells"] == [3, 3, 3, 3])
+    # 상단 합계도 현재 보유 수량만 — A101 박사 2+4+3+1 = 10벌
+    check("um_gown_sum", gown["sums"][0] == "보유 10벌")
+    # 상태는 보유 0일 때만 대여불가 — A101 박사는 네 사이즈 모두 보유가 있어 대여 가능
+    check("um_gown_states_by_stock", gown["states"] == ["대여 가능"] * 4)
+    check("um_gown_no_rent_words", not any(w in gown["text"] for w in ["대여 중", "잔여", "대여 마감"]))
+    check("um_gown_note", "보유 수량" in gown["note"])
     check("um_gown_no_currency", not re.search(r"\d{1,3}(,\d{3})+\s*원", page.inner_text("#umGown")))
+
+    # ③-b 금액 천 단위 콤마 — 부여 한도를 12,500 으로 잠깐 올려 다시 열면 12,500 / 12,335
+    cpage = ctx.new_page()
+    cpage.goto(URL, wait_until="load")
+    cpage.wait_for_timeout(500)
+    cpage.evaluate("""() => window.SJStore.listDepartments().then(function (list) {
+        list.forEach(function (d) { if (d.code === 'DEMO-A101') d.granted = 12500; });
+        return window.SJStore.replaceAll(list);
+    })""")
+    cpage.goto(URL, wait_until="load")
+    cpage.wait_for_timeout(500)
+    um_open(cpage)
+    cpage.fill("#umCode", "DEMO-A101")
+    cpage.fill("#umPw", "1234")
+    cpage.click("#umSubmit")
+    cpage.wait_for_timeout(500)
+    money = cpage.evaluate("""() => ({
+        remain: document.querySelector('.umbal__num').innerText.trim(),
+        stats: Array.from(document.querySelectorAll('.umbal__stats b')).map(b => b.innerText.trim()),
+        row: Array.from(document.querySelectorAll('.umtable tbody tr')[0].children).map(td => td.innerText.trim())
+    })""")
+    report("um_money_commas", money)
+    check("um_money_commas", money["remain"] == "12,335"
+          and money["stats"] == ["12,500", "165", "12,335"]
+          and money["row"][2] == "-30" and money["row"][3] == "12,335")
+    # 시연 데이터는 원래 값(480)으로 되돌려 둔다
+    cpage.evaluate("""() => window.SJStore.listDepartments().then(function (list) {
+        list.forEach(function (d) { if (d.code === 'DEMO-A101') d.granted = 480; });
+        return window.SJStore.replaceAll(list);
+    })""")
+    cpage.close()
 
     # 케이스 1 · DEMO-A101(유니머니 + 학위복): 두 패널이 2단으로 모두 열린다
     a_feat = um_feature_state(page)
@@ -746,6 +786,19 @@ def run(pw):
           c_feat["single"] is True and c_feat["tracks"] == 1 and len(c_feat["children"]) == 1)
     check("um_c303_single_fills_row", centered_in_single(c_feat))
     check("um_c303_title", c_feat["titleKey"] == "um.titleGown" and "학위복" in c_feat["title"])
+    # 보유 0인 사이즈(C303 박사 XL)만 대여불가 — 나머지는 대여 가능
+    c_gown = page.evaluate("""() => ({
+        lots: Array.from(document.querySelectorAll('.umg__sum')).map(e => e.innerText.trim()),
+        states: Array.from(document.querySelectorAll('.umg__st')).map(s => s.innerText),
+        zeroRows: Array.from(document.querySelectorAll('.umg__card'))[0]
+          ? Array.from(Array.from(document.querySelectorAll('.umg__card'))[0].querySelectorAll('tbody tr'))
+            .filter(tr => tr.children[1].innerText.trim() === '0')
+            .map(tr => tr.children[2].innerText.trim()) : []
+    })""")
+    report("um_c303_gown", c_gown)
+    check("um_c303_zero_unavailable", "대여불가" in c_gown["states"]
+          and c_gown["zeroRows"] == ["대여불가"])
+    check("um_c303_sum", c_gown["lots"] == ["보유 4벌", "보유 14벌", "보유 27벌"])
     page.evaluate("() => document.getElementById('umOpen').scrollIntoView({block: 'start', behavior: 'instant'})")
     page.wait_for_timeout(250)
     page.locator("#umOpen").screenshot(path=OUT + "/verify-um-c303.png")
@@ -757,6 +810,15 @@ def run(pw):
     report("um_c303_en", {k: c_en[k] for k in ["title", "titleKey", "text"]})
     check("um_c303_en_title", "Gown inventory" in c_en["title"] and "UniMoney" not in c_en["text"])
     check("um_c303_en_no_hangul", not re.search(r"[\uAC00-\uD7A3]", c_en["text"]))
+    en_gown = page.evaluate("""() => ({
+        lots: Array.from(document.querySelectorAll('.umg__sum')).map(e => e.innerText.trim()),
+        heads: Array.from(document.querySelectorAll('.umg__table th')).map(t => t.innerText),
+        states: Array.from(document.querySelectorAll('.umg__st')).map(s => s.innerText)
+    })""")
+    report("um_c303_en_gown", en_gown)
+    check("um_c303_en_gown_copy", en_gown["lots"] == ["In stock 4", "In stock 14", "In stock 27"]
+          and en_gown["heads"][:3] == ["Size", "In stock", "Status"]
+          and "Unavailable" in en_gown["states"] and "Available" in en_gown["states"])
     page.click('.lang__btn[data-lang="ko"]')
     page.wait_for_timeout(300)
 

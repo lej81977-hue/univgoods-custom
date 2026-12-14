@@ -119,15 +119,9 @@
   function remaining(dept) {
     return Math.max(0, num(dept.granted, 0) - usedAmount(dept));
   }
-  function gownTotals(gown) {
-    var have = 0, rent = 0;
-    (gown.sizes || []).forEach(function (s) { have += num(s.have, 0); rent += num(s.rent, 0); });
-    return { have: have, rent: rent, free: Math.max(0, have - rent) };
-  }
-  function gownRowState(s) {
-    var free = num(s.have, 0) - num(s.rent, 0);
-    if (free <= 0) return "out";
-    return num(s.rent, 0) > 0 ? "part" : "ok";
+  /* 학위복은 보유 수량만 씁니다 — 대여 가능 여부도 보유가 1벌 이상인지로만 봅니다. */
+  function gownAvailable(s) {
+    return num(s.have, 0) > 0;
   }
 
   /* ------------------------------------------------------- local (시연) 모드 */
@@ -394,8 +388,7 @@
     normalizeDept: normalizeDept,
     usedAmount: usedAmount,
     remaining: remaining,
-    gownTotals: gownTotals,
-    gownRowState: gownRowState,
+    gownAvailable: gownAvailable,
     upperCode: upperCode,
     KINDS: KINDS,
     SIZES: SIZES

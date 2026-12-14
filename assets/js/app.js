@@ -153,11 +153,12 @@
       "um.pending": "확인 대기",
       "um.note": "금액은 숫자로 표시되지 않습니다. 학과 코드와 비밀번호로만 확인할 수 있고, 출고·차감 건마다 거래명세서와 확인 내역으로 증빙됩니다. 차감은 담당자 확인 후 확정됩니다.",
       "um.gownT": "학위복 보유현황",
-      "um.gownD": "배정된 학위복의 사이즈별 보유·대여 중·잔여 수량입니다.",
-      "um.gownNote": "실제 운영 시 학과별 배정·반납 현황에 따라 실시간 업데이트됩니다.",
+      "um.gownD": "배정된 학위복의 사이즈별 현재 보유 수량입니다.",
+      "um.gownNote": "실제 운영 시 학과별 배정·반납에 따라 최신 보유 수량으로 업데이트됩니다.",
       "um.g.phd": "박사 학위복", "um.g.ms": "석사 학위복", "um.g.bs": "학사 학위복",
-      "um.g.size": "사이즈", "um.g.have": "보유", "um.g.rent": "대여 중", "um.g.free": "잔여", "um.g.st": "상태",
-      "um.g.ok": "대여 가능", "um.g.part": "일부 대여 중", "um.g.out": "대여 마감",
+      "um.g.size": "사이즈", "um.g.have": "보유", "um.g.st": "상태",
+      /* 보유 수량이 0이면 대여불가, 1벌 이상이면 대여 가능 — 그 두 가지만 씁니다. */
+      "um.g.ok": "대여 가능", "um.g.out": "대여불가",
 
       "ct.kicker": "상담 · 문의",
       "ct.title": "행사 준비,<br>편하게 문의하세요",
@@ -344,11 +345,12 @@
       "um.pending": "Awaiting confirmation",
       "um.note": "No currency figures are shown; only the department code and password reveal them. Every release is backed by a delivery note and a confirmation record, and deductions are final once your contact confirms.",
       "um.gownT": "Gown inventory",
-      "um.gownD": "Assigned gowns by size — in stock, on loan and available.",
-      "um.gownNote": "Live departments update in real time as gowns are assigned and returned.",
+      "um.gownD": "Assigned gown counts by size currently in stock.",
+      "um.gownNote": "Counts stay current as gowns are assigned to and returned from the department.",
       "um.g.phd": "Doctoral gown", "um.g.ms": "Master's gown", "um.g.bs": "Bachelor's gown",
-      "um.g.size": "Size", "um.g.have": "In stock", "um.g.rent": "On loan", "um.g.free": "Available", "um.g.st": "Status",
-      "um.g.ok": "Available", "um.g.part": "Partly on loan", "um.g.out": "Fully on loan",
+      "um.g.size": "Size", "um.g.have": "In stock", "um.g.st": "Status",
+      /* Only two states: in stock (1+) and unavailable (0). */
+      "um.g.ok": "Available", "um.g.out": "Unavailable",
 
       "ct.kicker": "Contact",
       "ct.title": "Planning an event?<br>Just ask us",
@@ -495,6 +497,12 @@
     });
   }
 
+  /* 금액은 천 단위 콤마로 보여 줍니다(1,200). */
+  function fm(n) {
+    var v = Number(n || 0);
+    return isFinite(v) ? v.toLocaleString("en-US") : "0";
+  }
+
   /* 학과명 — 데이터는 {name:{ko,en}} 모양으로 옵니다. */
   function umDeptName(data) {
     var n = (data && data.name) || {};
@@ -546,8 +554,8 @@
       var bal = Math.max(0, granted - running);
       running -= r.amt;
       var done = r.ok !== false;
-      return "<tr><td>" + esc(r.d) + "</td><td>" + esc(r[lang] || r.ko) + "</td><td>-" + r.amt +
-        "</td><td>" + bal + '</td><td><span class="umok' + (done ? "" : " is-wait") + '">' +
+      return "<tr><td>" + esc(r.d) + "</td><td>" + esc(r[lang] || r.ko) + "</td><td>-" + fm(r.amt) +
+        "</td><td>" + fm(bal) + '</td><td><span class="umok' + (done ? "" : " is-wait") + '">' +
         esc(t(done ? "um.ok" : "um.pending")) + "</span></td></tr>";
     }).join("");
 
@@ -559,13 +567,13 @@
         "</div></div>" +
         '<div class="umbal__remain">' +
           '<span class="umbal__cap">' + esc(t("um.remainCap")) + "</span>" +
-          '<span class="umbal__line"><b class="umbal__num">' + remain + "</b>" +
+          '<span class="umbal__line"><b class="umbal__num">' + fm(remain) + "</b>" +
           '<span class="umbal__unit">' + esc(t("um.unit")) + "</span></span>" +
         "</div>" +
         '<div class="umbal__stats">' +
-          "<div><span>" + esc(t("um.granted")) + "</span><b>" + granted + "</b></div>" +
-          "<div><span>" + esc(t("um.used")) + "</span><b>" + total + "</b></div>" +
-          "<div><span>" + esc(t("um.remain")) + "</span><b>" + remain + "</b></div>" +
+          "<div><span>" + esc(t("um.granted")) + "</span><b>" + fm(granted) + "</b></div>" +
+          "<div><span>" + esc(t("um.used")) + "</span><b>" + fm(total) + "</b></div>" +
+          "<div><span>" + esc(t("um.remain")) + "</span><b>" + fm(remain) + "</b></div>" +
         "</div>" +
         '<div class="umbal__bar"><i style="width:' + pct + '%"></i></div>' +
         '<div class="umbal__hist">' +
@@ -583,24 +591,22 @@
     var wrap = umGownGridNode || document.getElementById("umGownGrid");
     if (!wrap || !data || !data.gowns) return;
     wrap.innerHTML = data.gowns.map(function (g) {
-      var have = 0, rent = 0;
-      g.sizes.forEach(function (s) { have += s.have; rent += s.rent; });
+      var have = 0;
+      g.sizes.forEach(function (s) { have += s.have; });
       var body = g.sizes.map(function (s) {
-        var free = s.have - s.rent;
-        var cls = free <= 0 ? "is-out" : (s.rent > 0 ? "is-part" : "is-ok");
-        var word = free <= 0 ? t("um.g.out") : (s.rent > 0 ? t("um.g.part") : t("um.g.ok"));
-        return "<tr><td>" + esc(s.size) + "</td><td>" + s.have + "</td><td>" + s.rent +
-          "</td><td><b>" + free + "</b></td><td><span class=\"umg__st " + cls + "\">" +
-          esc(word) + "</span></td></tr>";
+        /* 대여 중 수량은 화면에서 쓰지 않습니다 — 보유가 0인지만 봅니다. */
+        var on = s.have > 0;
+        return "<tr><td>" + esc(s.size) + "</td><td><b>" + s.have + "</b></td>" +
+          '<td><span class="umg__st ' + (on ? "is-ok" : "is-out") + '">' +
+          esc(t(on ? "um.g.ok" : "um.g.out")) + "</span></td></tr>";
       }).join("");
+      /* 상단 합계도 현재 보유 수량만 — 한국어 ‘보유 10벌’, 영문 ‘In stock 10’ */
+      var sum = t("um.g.have") + " " + have + (lang === "ko" ? "벌" : "");
       return '<div class="umg__card">' +
         '<div class="umg__head"><h4>' + esc(t(g.name || ("um.g." + g.kind))) + "</h4>" +
-          '<p class="umg__sum"><span>' + esc(t("um.g.have")) + " " + have + "</span>" +
-          "<span>" + esc(t("um.g.rent")) + " " + rent + "</span>" +
-          "<span>" + esc(t("um.g.free")) + " " + (have - rent) + "</span></p></div>" +
+          '<p class="umg__sum"><span>' + esc(sum) + "</span></p></div>" +
         '<div class="umg__tablewrap"><table class="umg__table"><thead><tr>' +
           "<th>" + esc(t("um.g.size")) + "</th><th>" + esc(t("um.g.have")) + "</th>" +
-          "<th>" + esc(t("um.g.rent")) + "</th><th>" + esc(t("um.g.free")) + "</th>" +
           "<th>" + esc(t("um.g.st")) + "</th></tr></thead><tbody>" + body +
         "</tbody></table></div></div>";
     }).join("");

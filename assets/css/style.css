@@ -573,15 +573,16 @@ html[lang="en"] .hero__title { font-size: clamp(24px, 2.3vw, 30px); line-height:
 .umg__table th:last-child { border-radius: 0 var(--radius-xs) 0 0; }
 .umg__table td { padding: 6px 4px; border-bottom: 1px solid var(--line); color: #27272a; }
 .umg__table td:first-child { font-family: var(--mono); color: var(--muted); white-space: nowrap; }
-.umg__table td:nth-child(2), .umg__table td:nth-child(3), .umg__table td:nth-child(4),
-.umg__table th:nth-child(2), .umg__table th:nth-child(3), .umg__table th:nth-child(4) {
+/* 사이즈 | 보유 | 상태 — 숫자 칸과 상태 칸은 오른쪽에 붙입니다. */
+.umg__table td:nth-child(2), .umg__table td:nth-child(3),
+.umg__table th:nth-child(2), .umg__table th:nth-child(3) {
   text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;
 }
+.umg__table td:nth-child(2) { font-weight: 700; color: var(--ink); }
 .umg__table td:last-child, .umg__table th:last-child { text-align: right; }
 .umg__table tr:last-child td { border-bottom: 0; }
 .umg__st { font-size: 10.5px; font-weight: 600; white-space: nowrap; }
 .umg__st.is-ok { color: var(--mint-ink); }
-.umg__st.is-part { color: #b45309; }
 .umg__st.is-out { color: #9a3412; }
 .umgown__note { margin-top: 11px; font-size: 12px; line-height: 1.7; color: var(--muted-2); }
 

@@ -255,7 +255,6 @@ button.adm-link:hover { color: var(--mint-ink); background: none; }
 .adm-table input[type="checkbox"] { accent-color: var(--mint-cta-2); width: 15px; height: 15px; }
 .adm-st { font-size: 11px; font-weight: 700; white-space: nowrap; }
 .adm-st.is-ok { color: var(--mint-ink); }
-.adm-st.is-part { color: #b45309; }
 .adm-st.is-out { color: #9a3412; }
 .adm-rowadd { display: grid; grid-template-columns: 108px minmax(0, 1fr) 82px 66px auto; gap: 6px; margin-top: 9px; align-items: center; }
 .adm-rowadd .adm-in { padding: 7px 9px; font-size: 12.5px; }
