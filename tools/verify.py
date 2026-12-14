@@ -816,6 +816,81 @@ def run(pw):
     check("um_gown_note", "보유 수량" in gown["note"])
     check("um_gown_no_currency", not re.search(r"\d{1,3}(,\d{3})+\s*원", page.inner_text("#umGown")))
 
+    # ③-1 석사 후드(공학 주황 · 자연 노랑) · 모자 — 석사 학위복 카드 안 배지 줄
+    acc = page.evaluate("""() => {
+        const cards = Array.from(document.querySelectorAll('.umg__card'));
+        const bar = document.querySelector('.umg__acc');
+        const tags = bar ? Array.from(bar.querySelectorAll('.umg__acc-tag')) : [];
+        const color = t => { const s = getComputedStyle(t);
+          return s.backgroundColor + ' / ' + s.color + ' / ' + s.borderTopColor; };
+        const msCard = cards[1] || null;
+        const table = msCard ? msCard.querySelector('.umg__table') : null;
+        return {
+          barsPerCard: cards.map(c => c.querySelectorAll('.umg__acc').length),
+          inMsCard: !!(bar && msCard && msCard.contains(bar)),
+          belowTable: !!(bar && table) &&
+            bar.getBoundingClientRect().top >= table.getBoundingClientRect().bottom - 1,
+          tags: tags.map(t => t.innerText.replace(/\\s+/g, ' ').trim()),
+          classes: tags.map(t => t.className),
+          colors: tags.map(color),
+          role: bar ? bar.getAttribute('role') : '',
+          aria: bar ? bar.getAttribute('aria-label') : '',
+          text: bar ? bar.innerText : ''
+        };
+    }""")
+    report("um_acc", {"barsPerCard": acc["barsPerCard"], "inMsCard": acc["inMsCard"],
+                      "belowTable": acc["belowTable"], "tags": acc["tags"], "role": acc["role"]})
+    check("um_acc_only_ms_card", acc["barsPerCard"] == [0, 1, 0] and acc["inMsCard"] is True
+          and acc["belowTable"] is True)
+    check("um_acc_tags", acc["tags"] == ["후드(주황) 22개", "후드(노랑) 8개", "모자 30개"])
+    check("um_acc_tag_tones",
+          ["is-orange" in c for c in acc["classes"]] == [True, False, False]
+          and ["is-yellow" in c for c in acc["classes"]] == [False, True, False]
+          and ["is-cap" in c for c in acc["classes"]] == [False, False, True]
+          and len(set(acc["colors"])) == 3)
+    check("um_acc_a11y", acc["role"] == "group" and acc["aria"] == "석사 후드 · 모자 수량")
+    # 영어 화면에서도 자연스럽게 — Hood (Orange) 22 / Hood (Yellow) 8 / Cap 30
+    page.click('.lang__btn[data-lang="en"]')
+    page.wait_for_timeout(400)
+    acc_en = page.evaluate("""() => {
+        const bar = document.querySelector('.umg__acc');
+        return { tags: bar ? Array.from(bar.querySelectorAll('.umg__acc-tag'))
+                     .map(t => t.innerText.replace(/\\s+/g, ' ').trim()) : [],
+                 aria: bar ? bar.getAttribute('aria-label') : '',
+                 text: bar ? bar.innerText : '',
+                 msCard: document.querySelectorAll('.umg__card')[1].innerText };
+    }""")
+    report("um_acc_en", acc_en)
+    check("um_acc_en_copy", acc_en["tags"] == ["Hood (Orange) 22", "Hood (Yellow) 8", "Cap 30"]
+          and acc_en["aria"] == "Master's hood and cap counts"
+          and not re.search(r"[\uAC00-\uD7A3]", acc_en["msCard"]))
+    page.click('.lang__btn[data-lang="ko"]')
+    page.wait_for_timeout(350)
+
+    # 후드·모자가 모두 0이면 배지 줄 자체를 그리지 않는다 — 새로고침으로 다시 읽어 확인
+    page.evaluate("""() => window.SJStore.listDepartments().then(function (list) {
+        list.forEach(function (d) { if (d.code === 'DEMO-A101')
+          d.accessories = { hood_orange: 0, hood_yellow: 0, cap: 0 }; });
+        return window.SJStore.replaceAll(list); })""")
+    page.click("#umRefresh")
+    page.wait_for_timeout(800)
+    acc_zero = page.evaluate("""() => ({ bars: document.querySelectorAll('.umg__acc').length,
+        gown: document.getElementById('umGown').innerText })""")
+    report("um_acc_zero", {"bars": acc_zero["bars"]})
+    check("um_acc_hidden_when_zero", acc_zero["bars"] == 0
+          and "후드" not in acc_zero["gown"] and "모자" not in acc_zero["gown"])
+    page.evaluate("""() => window.SJStore.listDepartments().then(function (list) {
+        list.forEach(function (d) { if (d.code === 'DEMO-A101')
+          d.accessories = { hood_orange: 22, hood_yellow: 8, cap: 30 }; });
+        return window.SJStore.replaceAll(list); })""")
+    page.click("#umRefresh")
+    page.wait_for_timeout(800)
+    acc_back = page.evaluate("""() => Array.from(document.querySelectorAll('.umg__acc-tag'))
+        .map(t => t.innerText.replace(/\\s+/g, ' ').trim())""")
+    report("um_acc_back", acc_back)
+    check("um_acc_restores", acc_back == ["후드(주황) 22개", "후드(노랑) 8개", "모자 30개"])
+
+
     # ④ 새로고침 — 다시 로그인하지 않고 최신 수량·유니머니를 서버에서 다시 받아 즉시 갱신
     rbar = page.evaluate("""() => {
         const acts = document.querySelector('#umOpen .umopen__acts');
@@ -1680,6 +1755,32 @@ def run(pw):
         const w = document.documentElement.clientWidth;
         return Array.from(document.querySelectorAll('#unimoney .umgown, #unimoney .umg__card, #unimoney .umopen__top'))
           .every(el => el.getBoundingClientRect().right <= w + 1); }"""))
+    # 모바일에서도 석사 후드·모자 배지가 카드 안에서 줄바꿈되어 깨지지 않는다
+    macc = mp.evaluate("""() => {
+        const bar = document.querySelector('#unimoney .umg__acc');
+        const card = bar ? bar.closest('.umg__card') : null;
+        const w = document.documentElement.clientWidth;
+        const cb = card ? card.getBoundingClientRect() : null;
+        const bb = bar ? bar.getBoundingClientRect() : null;
+        const tags = bar ? Array.from(bar.querySelectorAll('.umg__acc-tag')) : [];
+        return {
+          present: !!bar,
+          texts: tags.map(t => t.innerText.replace(/\\s+/g, ' ').trim()),
+          insideCard: !!cb && !!bb && bb.left >= cb.left - 1 && bb.right <= cb.right + 1
+            && bb.top >= cb.top - 1 && bb.bottom <= cb.bottom + 1,
+          fits: !!bb && bb.left >= -1 && bb.right <= w + 1,
+          tagFits: tags.every(t => t.getBoundingClientRect().right <= w + 1),
+          heights: tags.map(t => Math.round(t.getBoundingClientRect().height)),
+          rows: Array.from(new Set(tags.map(t => Math.round(t.getBoundingClientRect().top)))).length
+        };
+    }""")
+    report("mobile_um_acc", macc)
+    check("mobile_um_acc_shown", macc["present"] is True
+          and macc["texts"] == ["후드(주황) 22개", "후드(노랑) 8개", "모자 30개"])
+    check("mobile_um_acc_fits", macc["insideCard"] is True and macc["fits"] is True
+          and macc["tagFits"] is True
+          and all(h >= 18 for h in macc["heights"]))
+    mp.locator("#unimoney .umg__card").nth(1).screenshot(path=OUT + "/verify-mobile-um-acc-390.png")
     # 모바일에서도 새로고침 · 로그아웃이 한 줄에 나란히, 누를 수 있는 크기로 남는다
     mrf = mp.evaluate("""() => {
         const acts = document.querySelector('#umOpen .umopen__acts');

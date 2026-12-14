@@ -85,6 +85,7 @@ MOCK_DEPT = {
     "acct": {"name": "박미숙", "phone": "051-510-1461", "email": "jst@pusan.ac.kr"},
     "memo": "부재중 / 학위복 케어서비스 관련 내용 전달 요청 / 연락완료 (8/7)",
     "granted": 200, "rows": MOCK_ROWS, "gowns": MOCK_GOWNS,
+    "accessories": {"hood_orange": 7, "hood_yellow": 3, "cap": 9},
 }
 CALLS = []
 SAVED = {}
@@ -356,6 +357,83 @@ def run(pw):
     page.locator('[data-panel="gown"]').screenshot(path=OUT + "/verify-admin-gown-1440.png")
     page.click('[data-act="save"]')
     page.wait_for_timeout(400)
+
+    # ⑤-0 석사 후드(공학 주황 · 자연 노랑) · 모자 — 학위복 패널 안 입력칸(표는 3열 그대로)
+    acc = page.evaluate("""() => {
+        const sec = document.querySelector('[data-panel="gown"]');
+        const box = sec ? sec.querySelector('.adm-gownacc') : null;
+        const ins = box ? Array.from(box.querySelectorAll('input')) : [];
+        const label = n => { const f = n.closest('.adm-field');
+          const l = f && f.querySelector('.adm-field__label'); return l ? l.innerText.trim() : ''; };
+        const heads = sec ? Array.from(sec.querySelectorAll('table.adm-table--gown thead th'))
+          .map(t => t.innerText.trim()) : [];
+        return {
+          inGownPanel: !!box && sec.contains(box),
+          count: ins.length,
+          binds: ins.map(n => n.getAttribute('data-bind')),
+          types: ins.map(n => n.type),
+          mins: ins.map(n => n.getAttribute('min')),
+          labels: ins.map(label),
+          values: ins.map(n => n.value),
+          heading: box ? (box.querySelector('.adm-gownacc__t') || {}).innerText : '',
+          hint: box ? (box.querySelector('.adm-gownacc__d') || {}).innerText : '',
+          tableHeads: heads
+        };
+    }""")
+    report("acc_fields", acc)
+    check("acc_in_gown_panel", acc["inGownPanel"] is True and acc["count"] == 3)
+    check("acc_binds", acc["binds"] == ["accessories.hood_orange", "accessories.hood_yellow", "accessories.cap"])
+    check("acc_number_inputs", acc["types"] == ["number"] * 3 and acc["mins"] == ["0"] * 3)
+    check("acc_labels", acc["labels"] == ["후드 (공학 주황)", "후드 (자연 노랑)", "모자 (학사모)"])
+    check("acc_seed_values", acc["values"] == ["22", "8", "30"])
+    check("acc_hint_text", acc["hint"] == "석사 학위복은 전공별 후드 색상(주황/노랑)과 모자를 함께 관리합니다.")
+    check("acc_keeps_gown_table", acc["tableHeads"] == ["사이즈", "보유 수량", "상태"])
+    check("acc_stored_before", page.evaluate("""() => {
+        const d = JSON.parse(localStorage.getItem('sanjinimall.departments.v1') || '[]')
+            .filter(x => x.code === 'DEMO-A101')[0] || {};
+        return d.accessories || null;
+    }""") == {"hood_orange": 22, "hood_yellow": 8, "cap": 30})
+
+    # 값이 바뀌면 ‘저장 안 됨’이 뜨고, ‘되돌리기’로 저장된 값으로 돌아온다
+    page.fill('#fAccHoodOrange', "40")
+    page.wait_for_timeout(150)
+    check("acc_input_dirty", page.evaluate(
+        "() => !document.getElementById('admDirty').hidden") is True)
+    page.locator('[data-panel="gown"]').screenshot(path=OUT + "/verify-admin-gownacc-1440.png")
+    page.click('[data-act="revert"]')
+    page.wait_for_timeout(300)
+    reverted_acc = page.evaluate("""() => ({
+        v: document.getElementById('fAccHoodOrange').value,
+        dirty: !document.getElementById('admDirty').hidden,
+        stored: (JSON.parse(localStorage.getItem('sanjinimall.departments.v1') || '[]')
+                 .filter(x => x.code === 'DEMO-A101')[0] || {}).accessories || null
+    })""")
+    report("acc_revert", reverted_acc)
+    check("acc_revert_restores", reverted_acc["v"] == "22" and reverted_acc["dirty"] is False
+          and reverted_acc["stored"] == {"hood_orange": 22, "hood_yellow": 8, "cap": 30})
+
+    # 고친 후드·모자 수량이 저장되고, 새로고침 뒤에도 그대로 남는다
+    page.fill('#fAccHoodOrange', "30")
+    page.fill('#fAccHoodYellow', "5")
+    page.fill('#fAccCap', "31")
+    page.wait_for_timeout(200)
+    page.click('[data-act="save"]')
+    page.wait_for_timeout(600)
+    saved_acc = page.evaluate("""() => (JSON.parse(localStorage.getItem('sanjinimall.departments.v1') || '[]')
+        .filter(x => x.code === 'DEMO-A101')[0] || {}).accessories || null""")
+    report("acc_saved", saved_acc)
+    check("acc_save_localstorage", saved_acc == {"hood_orange": 30, "hood_yellow": 5, "cap": 31})
+    page.reload(wait_until="load")
+    page.wait_for_timeout(700)
+    if page.is_visible("#admGate"):
+        unlock(page)
+    page.click('#admList .adm-item[data-code="DEMO-A101"]')
+    page.wait_for_timeout(350)
+    kept_acc = page.evaluate("""() => [document.getElementById('fAccHoodOrange').value,
+        document.getElementById('fAccHoodYellow').value, document.getElementById('fAccCap').value,
+        !document.getElementById('admDirty').hidden]""")
+    report("acc_after_reload", kept_acc)
+    check("acc_persist", kept_acc == ["30", "5", "31", False])
 
     # ⑤-1 사용 항목 — 라디오 3종 대신 항목별 체크박스 ON/OFF
     feats = page.evaluate("""() => ({
@@ -1021,12 +1099,29 @@ def run(pw):
     check("server_no_localstorage", sp.evaluate(
         "() => localStorage.getItem('sanjinimall.departments.v1') === null"))
 
+    # 서버가 준 후드·모자 수량도 그대로 입력칸에 들어온다
+    srv_acc = sp.evaluate("""() => ({
+        binds: Array.from(document.querySelectorAll('[data-panel="gown"] .adm-gownacc input'))
+          .map(n => n.getAttribute('data-bind')),
+        values: [document.getElementById('fAccHoodOrange').value,
+                 document.getElementById('fAccHoodYellow').value,
+                 document.getElementById('fAccCap').value]
+    })""")
+    report("server_acc", srv_acc)
+    check("server_acc_from_api", srv_acc["values"] == ["7", "3", "9"]
+          and srv_acc["binds"] == ["accessories.hood_orange", "accessories.hood_yellow", "accessories.cap"])
+
     sp.fill("#fGranted", "260")
+    sp.fill("#fAccHoodOrange", "9")
     sp.wait_for_timeout(120)
     sp.click('[data-act="save"]')
     sp.wait_for_timeout(600)
     check("server_save_called", "admin_save" in CALLS)
     check("server_save_value", (SAVED.get("GTEST-01") or {}).get("granted") == 260)
+    # 후드·모자도 admin_save payload 에 숫자로 실리고, 서버가 돌려준 값이 그대로 남는다
+    sv_acc = (SAVED.get("GTEST-01") or {}).get("accessories")
+    report("server_save_acc", sv_acc)
+    check("server_save_accessories", sv_acc == {"hood_orange": 9, "hood_yellow": 3, "cap": 9})
     # 화면에서 대여 중을 빼도 payload 는 기존 API 계약대로 rent: 0 을 함께 보낸다
     sv_gowns = (SAVED.get("GTEST-01") or {}).get("gowns") or []
     sv_rents = [s.get("rent") for g in sv_gowns for s in (g.get("sizes") or [])]
@@ -1068,6 +1163,11 @@ def run(pw):
     report("server_index", sstate)
     check("server_index_auth", sstate["open"] and sstate["dept"] == "기술창업대학원")
     check("server_index_figures", sstate["remain"].strip() in ("200", "140", "260"))
+    # 담당자 화면에도 서버가 준 후드·모자가 그대로 보인다
+    sv_acc_tags = st.evaluate("""() => Array.from(document.querySelectorAll('#umGown .umg__acc-tag'))
+        .map(t => t.innerText.replace(/\\s+/g, ' ').trim())""")
+    report("server_index_acc", sv_acc_tags)
+    check("server_index_acc_tags", sv_acc_tags == ["후드(주황) 7개", "후드(노랑) 3개", "모자 9개"])
     st.screenshot(path=OUT + "/verify-admin-server-team-1440.png")
     st.close()
 

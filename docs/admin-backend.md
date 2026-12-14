@@ -108,9 +108,12 @@ API_KEY: "<Supabase anon public 키>",               // Apps Script면 ""
   ],
   "gowns": [
     { "kind": "phd", "sizes": [{ "size": "S", "have": 3, "rent": 0 }, { "size": "M", "have": 4, "rent": 0 }] }
-  ]
+  ],
+  "accessories": { "hood_orange": 35, "hood_yellow": 9, "cap": 44 }
 }
 ```
+
+`accessories` 는 **석사 학위복의 후드 색상(공학 주황 · 자연 노랑)과 모자 수량**입니다. 실서버에는 `sj_departments.accessories`(jsonb) 컬럼으로 있고, `sj_dept_json`·`admin_save` 가 이 모양 그대로 읽고 저장합니다. 학과가 후드·모자를 한 벌도 받지 않았으면 세 값이 모두 0이고, 담당자 화면에는 배지가 나오지 않습니다.
 
 `features` 가 사용 항목(권한)입니다. 관리자 화면에서는 라디오 3종 대신 **항목별 체크박스**로 켜고 끕니다(항목이 늘면 FEAT_LABEL 에 한 줄만 더하면 됩니다).
 
@@ -141,7 +144,7 @@ API_KEY: "<Supabase anon public 키>",               // Apps Script면 ""
 > 새로 구축할 때는 아래 SQL에 이어서 다음을 실행하고, `sj_dept_json`·`admin_save` 의 JSON 부분에도
 > `'contact', jsonb_build_object('name', d.contact_name, 'phone', d.contact_phone, 'email', d.contact_email)`,
 > `'acct', jsonb_build_object('name', d.acct_name, 'phone', d.acct_phone, 'email', d.acct_email)`,
-> `'memo', d.memo` 를 넣고, 저장 시 `p_dept->'contact'->>'name'` 같은 값으로 되돌려 넣습니다.
+> `'memo', d.memo`, `'accessories', coalesce(d.accessories, '{}'::jsonb)` 를 넣고, 저장 시 `p_dept->'contact'->>'name'`, `p_dept->'accessories'` 같은 값으로 되돌려 넣습니다.
 >
 > ```sql
 > alter table public.sj_departments
@@ -152,6 +155,10 @@ API_KEY: "<Supabase anon public 키>",               // Apps Script면 ""
 >   add column if not exists acct_phone    text not null default '',
 >   add column if not exists acct_email    text not null default '',
 >   add column if not exists memo          text not null default '';
+>
+> -- 석사 후드 색상(공학 주황 · 자연 노랑)과 모자 수량 (2026-12-14 추가)
+> alter table public.sj_departments
+>   add column if not exists accessories jsonb not null default '{}'::jsonb;
 > ```
 
 ```sql

@@ -75,6 +75,13 @@
     }).join("");
   }
 
+  /* 석사 학위복의 후드 색상(공학 주황 · 자연 노랑)과 모자 수량.
+     종류(gowns)와 달리 학과당 한 벌씩이라 단순한 값 세 개입니다. */
+  function accOf(d) {
+    var a = (d && d.accessories) || {};
+    return { hood_orange: intVal(a.hood_orange), hood_yellow: intVal(a.hood_yellow), cap: intVal(a.cap) };
+  }
+
   function isDirty() {
     if (!S.draft) return false;
     var a = clean(S.draft), b = S.isNew ? null : clean(S.orig);
@@ -84,7 +91,8 @@
     return {
       code: d.code, pw: d.pw, name: d.name,
       contact: d.contact, acct: d.acct, memo: d.memo,
-      features: d.features, granted: d.granted, rows: d.rows, gowns: d.gowns
+      features: d.features, granted: d.granted, rows: d.rows, gowns: d.gowns,
+      accessories: accOf(d)
     };
   }
 
@@ -388,6 +396,7 @@
 
     /* 학위복 -------------------------------------------------------------- */
     if (d.features.gown) {
+      var acc = accOf(d);
       body +=
         '<section class="adm-sec" data-panel="gown">' +
           '<div class="adm-sec__head"><h3 class="adm-sec__t">학위복 보유 수량</h3>' +
@@ -396,6 +405,15 @@
             "<th>사이즈</th><th class=\"is-num\">보유 수량</th><th>상태</th></tr></thead><tbody>" +
             gownsHTML(d) +
           "</tbody></table></div>" +
+          '<div class="adm-gownacc">' +
+            '<p class="adm-gownacc__t">석사 후드 · 모자</p>' +
+            '<div class="adm-gownacc__grid">' +
+              accField("fAccHoodOrange", "후드 (공학 주황)", "accessories.hood_orange", acc.hood_orange) +
+              accField("fAccHoodYellow", "후드 (자연 노랑)", "accessories.hood_yellow", acc.hood_yellow) +
+              accField("fAccCap", "모자 (학사모)", "accessories.cap", acc.cap, "adm-gownacc__field--cap") +
+            "</div>" +
+            '<p class="adm-gownacc__d">석사 학위복은 전공별 후드 색상(주황/노랑)과 모자를 함께 관리합니다.</p>' +
+          "</div>" +
           '<p class="adm-note">담당자 화면에는 사이즈별 <b>보유 수량</b>과 <b>대여 가능 · 대여불가</b>만 나옵니다. 보유가 0이면 <b>대여불가</b>로 표시됩니다.</p>' +
         "</section>";
     }
@@ -464,6 +482,14 @@
         '<td class="is-num" style="width:56px"><button class="adm-table__del" type="button" data-act="delrow" data-i="' + i + '">삭제</button></td>' +
         "</tr>";
     }).join("");
+  }
+
+  /* 석사 후드·모자 입력칸 한 칸 — 학위복 표 아래에 나란히 놓입니다. */
+  function accField(id, label, bind, value, mod) {
+    return '<div class="adm-field adm-gownacc__field' + (mod ? " " + mod : "") + '">' +
+      '<label class="adm-field__label" for="' + id + '">' + esc(label) + "</label>" +
+      '<input id="' + id + '" class="adm-in adm-in--num" type="number" min="0" inputmode="numeric" data-bind="' + bind + '" value="' + esc(intVal(value)) + '">' +
+      "</div>";
   }
 
   function gownsHTML(d) {
@@ -669,6 +695,8 @@
     (out.gowns || []).forEach(function (g) {
       (g.sizes || []).forEach(function (s) { s.rent = 0; });
     });
+    /* 후드·모자도 화면의 숫자를 그대로 서버 계약 모양으로 보냅니다. */
+    out.accessories = accOf(d);
     return out;
   }
 

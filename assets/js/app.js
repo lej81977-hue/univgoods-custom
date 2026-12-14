@@ -163,6 +163,9 @@
       "um.g.size": "사이즈", "um.g.have": "보유", "um.g.st": "상태",
       /* 보유 수량이 0이면 대여불가, 1벌 이상이면 대여 가능 — 그 두 가지만 씁니다. */
       "um.g.ok": "대여 가능", "um.g.out": "대여불가",
+      /* 석사 학위복은 전공별 후드 색(주황·노랑)과 모자를 함께 씁니다 */
+      "um.acc.label": "석사 후드 · 모자 수량",
+      "um.acc.hoodOrange": "후드(주황)", "um.acc.hoodYellow": "후드(노랑)", "um.acc.cap": "모자",
 
       "ct.kicker": "상담 · 문의",
       "ct.title": "행사 준비,<br>편하게 문의하세요",
@@ -359,6 +362,8 @@
       "um.g.size": "Size", "um.g.have": "In stock", "um.g.st": "Status",
       /* Only two states: in stock (1+) and unavailable (0). */
       "um.g.ok": "Available", "um.g.out": "Unavailable",
+      "um.acc.label": "Master's hood and cap counts",
+      "um.acc.hoodOrange": "Hood (Orange)", "um.acc.hoodYellow": "Hood (Yellow)", "um.acc.cap": "Cap",
 
       "ct.kicker": "Contact",
       "ct.title": "Planning an event?<br>Just ask us",
@@ -600,6 +605,30 @@
       "</div>";
   }
 
+  /* 석사 학위복의 후드 색상(공학 주황 · 자연 노랑)과 모자 수량.
+     학과가 후드·모자를 한 벌이라도 받았을 때만 배지 줄을 그립니다(모두 0이면 표만). */
+  function umAccBar(data) {
+    var a = data && data.accessories;
+    if (!a || typeof a !== "object") return "";
+    var orange = parseInt(a.hood_orange, 10); if (!isFinite(orange) || orange < 0) orange = 0;
+    var yellow = parseInt(a.hood_yellow, 10); if (!isFinite(yellow) || yellow < 0) yellow = 0;
+    var cap = parseInt(a.cap, 10); if (!isFinite(cap) || cap < 0) cap = 0;
+    if (orange <= 0 && yellow <= 0 && cap <= 0) return "";
+    var unit = lang === "ko" ? "개" : "";
+    var tags = [];
+    if (orange > 0) {
+      tags.push('<span class="umg__acc-tag is-orange">' + esc(t("um.acc.hoodOrange")) + " " + orange + unit + "</span>");
+    }
+    if (yellow > 0) {
+      tags.push('<span class="umg__acc-tag is-yellow">' + esc(t("um.acc.hoodYellow")) + " " + yellow + unit + "</span>");
+    }
+    if (cap > 0) {
+      tags.push('<span class="umg__acc-tag is-cap">' + esc(t("um.acc.cap")) + " " + cap + unit + "</span>");
+    }
+    return '<div class="umg__acc" role="group" aria-label="' + esc(t("um.acc.label")) + '">' +
+      tags.join("") + "</div>";
+  }
+
   function umRenderGowns(data) {
     var wrap = umGownGridNode || document.getElementById("umGownGrid");
     if (!wrap || !data || !data.gowns) return;
@@ -621,7 +650,9 @@
         '<div class="umg__tablewrap"><table class="umg__table"><thead><tr>' +
           "<th>" + esc(t("um.g.size")) + "</th><th>" + esc(t("um.g.have")) + "</th>" +
           "<th>" + esc(t("um.g.st")) + "</th></tr></thead><tbody>" + body +
-        "</tbody></table></div></div>";
+        "</tbody></table></div>" +
+        (g.kind === "ms" ? umAccBar(data) : "") +
+        "</div>";
     }).join("");
   }
 

@@ -21,9 +21,9 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://sanjinimall.com/"
 CACHE_VERSION = "?v=20261214h"
-# 이번 배포(상단 메뉴 '학과 안내 · 상담 · 문의' 정리 · 바로가기 키캡의 리본 박스 로고)에서 올린 캐시 버전
-CSS_VERSION = "20261214m"
-JS_VERSION = "20261214n"
+# 이번 배포(석사 학위복 후드 색상 · 모자 수량)에서 올린 캐시 버전
+CSS_VERSION = "20261214n"
+JS_VERSION = "20261214o"
 DEPT_CODE = os.environ.get("SJ_DEPT_CODE", "")
 DEPT_PW = os.environ.get("SJ_DEPT_PW", "")
 
@@ -239,6 +239,13 @@ def run(pw):
         check("live_dept_gown_states", bool(s["gownStates"])
               and set(s["gownStates"]) <= {"대여 가능", "대여불가"})
         check("live_dept_no_rent_words", not any(w in s["gownText"] for w in ["대여 중", "잔여", "대여 마감"]))
+        # 석사 학위복 후드(주황·노랑) · 모자 수량 — 학과가 후드·모자를 받은 경우에만 배지가 붙는다
+        acc_tags = page.evaluate("""() => Array.from(document.querySelectorAll('#umGown .umg__acc-tag'))
+            .map(t => t.innerText.replace(/\\s+/g, ' ').trim())""")
+        report("live_dept_acc", acc_tags)
+        check("live_dept_acc_tags",
+              all(re.fullmatch(r"(후드\(주황\)|후드\(노랑\)|모자) \d+개", x) for x in acc_tags)
+              and len(set(acc_tags)) == len(acc_tags))
         page.evaluate("() => document.getElementById('umOpen').scrollIntoView({block: 'start', behavior: 'instant'})")
         page.wait_for_timeout(300)
         page.locator("#umOpen").screenshot(path=ROOT + "/verify-live-um-dept.png")

@@ -28,7 +28,9 @@ window.SJ_SEED = {
         { kind: "bs", sizes: [
           { size: "S", have: 12, rent: 0 }, { size: "M", have: 18, rent: 2 },
           { size: "L", have: 14, rent: 1 }, { size: "XL", have: 6, rent: 0 }] }
-      ]
+      ],
+      /* 석사 학위복 후드 색(공학 주황 · 자연 노랑)과 모자 수량 */
+      accessories: { hood_orange: 22, hood_yellow: 8, cap: 30 }
     },
     {
       code: "DEMO-B202",

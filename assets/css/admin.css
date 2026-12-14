@@ -306,6 +306,17 @@ button.adm-link:hover { color: var(--mint-ink); background: none; }
 .adm-gowngroup__sum { font-size: 11.5px; color: var(--muted-2); margin-left: 8px; }
 .adm-gowngroup td.is-num { text-align: right; }
 
+/* 석사 후드 · 모자 — 학위복 표 아래 한 줄(주황/노랑/모자) */
+.adm-gownacc { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.adm-gownacc__t { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+.adm-gownacc__grid {
+  margin-top: 9px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 10px; max-width: 520px;
+}
+.adm-gownacc__field .adm-field__label { font-size: 11.5px; white-space: nowrap; }
+.adm-gownacc__field .adm-in { padding: 7px 9px; font-size: 12.5px; width: 100%; }
+.adm-gownacc__d { margin-top: 9px; font-size: 11.5px; line-height: 1.7; color: var(--muted-2); }
+
 /* 토스트 */
 .adm-toast {
   position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 14px);
@@ -356,4 +367,6 @@ button.adm-link:hover { color: var(--mint-ink); background: none; }
   .adm-doc__acts .btn { flex: 1 1 auto; }
   .adm-doc__acts .btn--danger-line { flex: 1 1 100%; order: 3; }
   .adm-copy__k { min-width: 58px; }
+  .adm-gownacc__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; }
+  .adm-gownacc__field--cap { grid-column: 1 / -1; }
 }

@@ -85,6 +85,7 @@ verify-*.png                   검증 스크린샷
 - `assets/js/config.js` 는 지금 **실서버(Supabase) 모드**입니다: `API_URL` = `https://yuihxgpbsfyqvfsuqcms.supabase.co/rest/v1`, `API_MODE` = `supabase`, `API_KEY` = anon 키. 관리자 비밀번호는 서버(`sj_settings`)에만 있고 클라이언트 파일에는 없습니다(`ADMIN_PASSWORD: ""`).
 - 시연(로컬) 모드가 필요하면 `config.js` 의 `API_URL` 을 비우거나, 검증 스크립트처럼 `window.SJ_CONFIG_OVERRIDE = { API_URL: "", ADMIN_PASSWORD: "..." }` 를 페이지 앞에 주입합니다. 시연 모드 기본 비밀번호는 공개 파일이므로 시연 전용입니다.
 - 학과 추가(코드·비밀번호·사용 항목 체크박스: 유니머니 · 학위복) · 유니머니 부여 한도와 차감 내역(금액은 천 단위 콤마) · 학위복 보유 수량(대여 가능·대여불가 자동 판정) · 담당자 안내 문구 원클릭 복사 · JSON 백업/불러오기.
+- **석사 후드 · 모자**: 학위복 패널 표 아래에 `후드 (공학 주황)` · `후드 (자연 노랑)` · `모자 (학사모)` 수량을 넣습니다. 담당자 화면에서는 석사 학위복 카드 안에 `후드(주황) 35개 · 후드(노랑) 9개 · 모자 44개` 배지로 보이고(모두 0이면 배지 없음, 영문은 `Hood (Orange) 35` …), 저장은 `sj_dept_json`/`admin_save` 의 `accessories: { hood_orange, hood_yellow, cap }` 로 오갑니다.
 - **담당자 정보**는 기본 정보(비밀번호 아래)에 담당자명·연락처·이메일 세 칸, **회계담당자 정보 + 메모/비고**는 사용 항목(유니머니·학위복) 패널을 모두 지난 **제일 끝 섹션**에 있습니다. 두 묶음 모두 담당자 화면에는 나오지 않고 관리자만 봅니다. 저장은 `sj_dept_json`/`admin_save` 의 `contact: {name, phone, email}` · `acct: {name, phone, email}` · `memo` 로 오갑니다.
 - 왼쪽 목록 검색(`#admSearch`)은 학과명·코드뿐 아니라 담당자·회계담당자의 이름·연락처·이메일로도 찾습니다.
 - 사용 항목은 라디오 3종이 아니라 **항목별 체크박스**로 켜고 끕니다(켜진 항목만 담당자 화면·상단 태그·목록 배지에 나옵니다). 둘 다 끄면 경고가 뜨고 저장이 막힙니다. 항목을 늘리려면 `admin.js` 의 `FEAT_LABEL`·`FEAT_ORDER` 에 한 줄만 더합니다.

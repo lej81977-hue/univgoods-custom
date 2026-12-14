@@ -86,6 +86,17 @@
     return { name: str(s.name), phone: str(s.phone), email: str(s.email) };
   }
 
+  /* 석사 학위복의 후드 색상(공학 주황 · 자연 노랑)과 모자 수량입니다.
+     예전 자료처럼 값이 없거나 일부만 와도 0으로 채워 화면이 숫자를 기대하게 둡니다. */
+  function normalizeAccessories(a) {
+    var s = a && typeof a === "object" ? a : {};
+    return {
+      hood_orange: num(s.hood_orange, 0),
+      hood_yellow: num(s.hood_yellow, 0),
+      cap: num(s.cap, 0)
+    };
+  }
+
   function normalizeDept(d) {
     if (!d) return null;
     var code = upperCode(d.code);
@@ -107,7 +118,8 @@
       memo: str(d.memo),
       granted: num(d.granted, 0),
       rows: (Array.isArray(d.rows) ? d.rows : []).map(normalizeRow).filter(Boolean),
-      gowns: normalizeGowns(d.gowns)
+      gowns: normalizeGowns(d.gowns),
+      accessories: normalizeAccessories(d.accessories)
     };
   }
 
@@ -121,7 +133,8 @@
       features: { unimoney: false, gown: true },
       granted: 0,
       rows: [],
-      gowns: normalizeGowns([])
+      gowns: normalizeGowns([]),
+      accessories: { hood_orange: 0, hood_yellow: 0, cap: 0 }
     };
   }
 
@@ -400,6 +413,7 @@
     emptyDept: emptyDept,
     normalizeDept: normalizeDept,
     normalizePerson: normalizePerson,
+    normalizeAccessories: normalizeAccessories,
     usedAmount: usedAmount,
     remaining: remaining,
     gownAvailable: gownAvailable,
