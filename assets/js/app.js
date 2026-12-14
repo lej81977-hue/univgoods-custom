@@ -9,6 +9,7 @@
     ko: {
       "a11y.skip": "본문으로 바로가기",
       "top.brand": "대학 굿즈 전문 기업 · 학과·행사 담당자를 위한 공간",
+      "brand.name": "유니브굿즈",
       "nav.items": "상품 안내",
       "nav.process": "진행 절차",
       "nav.money": "정산 · 유니머니",
@@ -22,12 +23,6 @@
       "hero.chip2": "시안 확인 후 제작",
       "hero.chip3": "납품 현장 카드 결제",
 
-      "hero.sum.cap": "한눈 요약",
-      "hero.sum.k1": "취급 영역", "hero.sum.v1": "학위복 · 단체복 · 굿즈 각인 · 행사 선물세트",
-      "hero.sum.k2": "진행 범위", "hero.sum.v2": "시안 → 승인 → 제작 → 검수 → 납품 → 정산",
-      "hero.sum.k3": "결제", "hero.sum.v3": "납품 현장 카드 단말기 · 계좌이체",
-      "hero.sum.k4": "행정 서류", "hero.sum.v4": "견적서 · 거래명세서 · 전자세금계산서 · 사업자등록증 · 통장사본 · 승낙사항",
-      "hero.sum.k6": "문의", "hero.sum.v6": "1688-0147 · univgoods@naver.com",
 
       "show.title": "상품 안내",
       "show.promo": "판촉물 사이트 바로가기 ↗",
@@ -36,7 +31,6 @@
       "reel.pending": "촬영본 준비 중",
       "reel.open2": "구성 보기",
       "reel.live": "실제 제작 사례",
-      "reel.call": "전화 상담",
       "reel.case": "실제 납품 사례 보기",
       "reel.close": "구성 닫기",
       "reel.open.gown": "학사 · 석사 · 박사 학위복 구성 열기",
@@ -208,6 +202,7 @@
     en: {
       "a11y.skip": "Skip to content",
       "top.brand": "University Goods Specialist · Space for Departments & Event Staff",
+      "brand.name": "Univgoods",
       "nav.items": "Product guide",
       "nav.process": "Process",
       "nav.money": "Settlement · UniMoney",
@@ -221,12 +216,6 @@
       "hero.chip2": "Production after proof approval",
       "hero.chip3": "Card terminal payment on delivery",
 
-      "hero.sum.cap": "At a glance",
-      "hero.sum.k1": "What we make", "hero.sum.v1": "Gowns · groupwear · engraved goods · event gift sets",
-      "hero.sum.k2": "How far we go", "hero.sum.v2": "Design → approval → production → QC → delivery → settlement",
-      "hero.sum.k3": "Payment", "hero.sum.v3": "Card terminal on delivery · bank transfer",
-      "hero.sum.k4": "Paperwork", "hero.sum.v4": "Quotation · delivery note · e-tax invoice · business registration · bank account copy · consent form (승낙사항)",
-      "hero.sum.k6": "Contact", "hero.sum.v6": "1688-0147 · univgoods@naver.com",
 
       "show.title": "Product guide",
       "show.promo": "Promo goods site ↗",
@@ -235,7 +224,6 @@
       "reel.pending": "Footage in production",
       "reel.open2": "See what's in it",
       "reel.live": "Actual production footage",
-      "reel.call": "Call us",
       "reel.case": "See delivery cases",
       "reel.close": "Close",
       "reel.open.gown": "Open the gown details",

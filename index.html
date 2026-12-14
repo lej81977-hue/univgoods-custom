@@ -36,7 +36,7 @@
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261214a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261214b">
 <script>document.documentElement.className += " js";</script>
 
 <script type="application/ld+json">
@@ -102,11 +102,12 @@
   <div class="wrap header__in">
     <a class="brand" href="#top" aria-label="유니브굿즈 홈">
       <img class="brand__logo" src="assets/img/logo-univgoods-header.png" width="168" height="75" alt="유니브굿즈 univgoods 로고">
+      <span class="brand__name" data-i18n="brand.name">유니브굿즈</span>
     </a>
 
     <nav class="nav" id="nav" aria-label="주요 메뉴">
-      <a href="https://univgoods.kr" target="_blank" rel="noopener" data-i18n="nav.items">상품 안내</a>
       <a href="#process" data-i18n="nav.process">진행 절차</a>
+      <a href="https://univgoods.kr" target="_blank" rel="noopener" data-i18n="nav.items">상품 안내</a>
       <a class="nav__cta" href="#contact" data-i18n="nav.contact">상담 · 문의</a>
     </nav>
 
@@ -141,38 +142,71 @@
       </ul>
     </div>
 
-    <aside class="hero__aside" aria-labelledby="sumCap">
-      <p class="hero__cap" id="sumCap" data-i18n="hero.sum.cap">한눈 요약</p>
-      <table class="facts">
-        <tbody>
-          <tr>
-            <th scope="row" data-i18n="hero.sum.k1">취급 영역</th>
-            <td data-i18n="hero.sum.v1">학위복 · 단체복 · 굿즈 각인 · 행사 선물세트</td>
-          </tr>
-          <tr>
-            <th scope="row" data-i18n="hero.sum.k2">진행 범위</th>
-            <td data-i18n="hero.sum.v2">시안 → 승인 → 제작 → 검수 → 납품 → 정산</td>
-          </tr>
-          <tr>
-            <th scope="row" data-i18n="hero.sum.k3">결제</th>
-            <td data-i18n="hero.sum.v3">납품 현장 카드 단말기 · 계좌이체</td>
-          </tr>
-          <tr>
-            <th scope="row" data-i18n="hero.sum.k4">행정 서류</th>
-            <td data-i18n="hero.sum.v4">견적서 · 거래명세서 · 전자세금계산서 · 사업자등록증 · 통장사본 · 승낙사항</td>
-          </tr>
-          <tr>
-            <th scope="row" data-i18n="hero.sum.k6">문의</th>
-            <td data-i18n="hero.sum.v6">1688-0147 · univgoods@naver.com</td>
-          </tr>
-        </tbody>
-      </table>
-    </aside>
+  </div>
+</section>
+
+<!-- ===================== PROCESS ===================== -->
+<section class="section" id="process">
+  <div class="wrap">
+    <div class="sec__head">
+      <div>
+        <p class="kicker" data-i18n="proc.kicker">진행 절차</p>
+        <h2 class="h2" data-i18n="proc.title">맡기시면 이렇게 진행됩니다</h2>
+      </div>
+      <p class="sec__note" data-i18n="proc.lead">로고 파일만 주시면 나머지는 저희가 준비합니다. 각 단계마다 확인받고 진행하며, 납품 현장 결제와 행정 서류는 이어서 한눈에 확인하실 수 있습니다.</p>
+    </div>
+
+    <ol class="steps">
+      <li class="step">
+        <span class="step__no">01</span>
+        <h3 data-i18n="proc.s1t">상담 · 견적</h3>
+        <p data-i18n="proc.s1d">품목, 수량, 예산, 납기를 확인하고 견적서를 드립니다. 전화·이메일·방문 모두 가능합니다.</p>
+        <span class="step__need" data-i18n="proc.s1n">필요 자료 · 로고(AI·PDF·PNG), 수량, 사용 날짜</span>
+      </li>
+      <li class="step">
+        <span class="step__no">02</span>
+        <h3 data-i18n="proc.s2t">시안 · 샘플</h3>
+        <p data-i18n="proc.s2d">로고를 살린 시안을 먼저 보여 드리고, 필요한 품목은 샘플로 확인한 뒤 진행합니다.</p>
+        <span class="step__need" data-i18n="proc.s2n">확인 사항 · 인쇄 위치, 색상, 재질</span>
+      </li>
+      <li class="step">
+        <span class="step__no">03</span>
+        <h3 data-i18n="proc.s3t">제작 · 검수</h3>
+        <p data-i18n="proc.s3d">자수·각인·인쇄 후 수량과 품질을 검수하고, 개별 포장으로 정리합니다.</p>
+        <span class="step__need" data-i18n="proc.s3n">확인 사항 · 검수 결과 공유</span>
+      </li>
+      <li class="step">
+        <span class="step__no">04</span>
+        <h3 data-i18n="proc.s4t">납품 · 정산</h3>
+        <p data-i18n="proc.s4d">약속한 일정에 맞춰 납품하고, 납품 현장에서 카드 단말기로 결제하실 수 있습니다.</p>
+        <span class="step__need" data-i18n="proc.s4n">지원 · 견적서 · 거래명세서 · 세금계산서 · 사업자등록증</span>
+      </li>
+    </ol>
+
+    <div class="pay">
+      <div class="pay__main">
+        <p class="pay__kick" data-i18n="pay.kick">납품 · 정산</p>
+        <h3 data-i18n="pay.t">납품 시 현장 카드 결제, 학교 행정 서류 일체</h3>
+        <p data-i18n="pay.d">학과 법인카드로 납품 현장에서 카드 단말기로 바로 결제하실 수 있습니다. 학교 행정 집행에 맞춰 필요한 서류를 함께 준비해 드립니다. 계좌이체도 가능하며, 서류는 담당 선생님께 먼저 보내 드립니다.</p>
+        <a class="btn btn--line" href="#contact" data-i18n="pay.cta">정산 방식 상담</a>
+      </div>
+      <div class="pay__docs">
+        <p class="pay__docsT" data-i18n="pay.docsT">행정 서류 6종</p>
+        <ul class="pay__doclist">
+          <li><span data-i18n="pay.doc1">견적서</span><i aria-hidden="true">✓</i></li>
+          <li><span data-i18n="pay.doc2">거래명세서</span><i aria-hidden="true">✓</i></li>
+          <li><span data-i18n="pay.doc3">전자세금계산서</span><i aria-hidden="true">✓</i></li>
+          <li><span data-i18n="pay.doc4">사업자등록증</span><i aria-hidden="true">✓</i></li>
+          <li><span data-i18n="pay.doc5">통장사본</span><i aria-hidden="true">✓</i></li>
+          <li><span data-i18n="pay.doc6">승낙사항</span><i aria-hidden="true">✓</i></li>
+        </ul>
+      </div>
+    </div>
   </div>
 </section>
 
 <!-- ===================== ITEMS / SHOWCASE ===================== -->
-<section class="section" id="items">
+<section class="section section--white section--ruled" id="items">
   <div class="wrap">
     <div class="sec__head">
       <div>
@@ -202,7 +236,6 @@
             <button class="reel__cta" type="button" data-reel aria-haspopup="dialog" aria-controls="reelModal" data-item="학사 · 석사 · 박사 학위복" data-item-en="Bachelor's, master's & doctoral gowns" data-kind="학사 · 석사 · 박사 학위복 제작·대여">
               <span data-i18n="reel.case">실제 납품 사례 보기</span><span aria-hidden="true">→</span>
             </button>
-            <a class="reel__call" href="tel:16880147" data-i18n="reel.call">전화 상담</a>
           </div>
         </div>
         <div class="reel__detail" hidden>
@@ -235,7 +268,6 @@
             <button class="reel__cta" type="button" data-reel aria-haspopup="dialog" aria-controls="reelModal" data-item="학교 점퍼(과잠)" data-item-en="Class jacket" data-kind="학교 점퍼(과잠) 제작">
               <span data-i18n="reel.case">실제 납품 사례 보기</span><span aria-hidden="true">→</span>
             </button>
-            <a class="reel__call" href="tel:16880147" data-i18n="reel.call">전화 상담</a>
           </div>
         </div>
         <div class="reel__detail" hidden>
@@ -267,7 +299,6 @@
             <button class="reel__cta" type="button" data-reel aria-haspopup="dialog" aria-controls="reelModal" data-item="굿즈 각인" data-item-en="Engraved goods" data-kind="굿즈 각인 · 소량 구매">
               <span data-i18n="reel.case">실제 납품 사례 보기</span><span aria-hidden="true">→</span>
             </button>
-            <a class="reel__call" href="tel:16880147" data-i18n="reel.call">전화 상담</a>
           </div>
         </div>
         <div class="reel__detail" hidden>
@@ -297,7 +328,6 @@
             <button class="reel__cta" type="button" data-reel aria-haspopup="dialog" aria-controls="reelModal" data-item="행사 선물세트" data-item-en="Event gift set" data-kind="행사 선물세트 제작">
               <span data-i18n="reel.case">실제 납품 사례 보기</span><span aria-hidden="true">→</span>
             </button>
-            <a class="reel__call" href="tel:16880147" data-i18n="reel.call">전화 상담</a>
           </div>
         </div>
         <div class="reel__detail" hidden>
@@ -390,66 +420,6 @@
       <h3 data-i18n="moq.t">수량과 견적 안내</h3>
       <p data-i18n="moq.d">학위복·과잠·단체 굿즈는 수량과 재질, 인쇄·자수 방식에 따라 견적이 달라집니다. 소량 행사와 유학생 기념품은 적은 수량도 가능합니다. 희망 수량과 납기를 알려 주시면 시안과 견적을 함께 안내드립니다.</p>
       <a class="btn btn--line" href="#contact" data-i18n="moq.cta">수량 상담하기</a>
-    </div>
-  </div>
-</section>
-
-<!-- ===================== PROCESS ===================== -->
-<section class="section section--white section--ruled" id="process">
-  <div class="wrap">
-    <div class="sec__head">
-      <div>
-        <p class="kicker" data-i18n="proc.kicker">진행 절차</p>
-        <h2 class="h2" data-i18n="proc.title">맡기시면 이렇게 진행됩니다</h2>
-      </div>
-      <p class="sec__note" data-i18n="proc.lead">로고 파일만 주시면 나머지는 저희가 준비합니다. 각 단계마다 확인받고 진행하며, 정산과 행정 서류는 위 정산 안내에서 먼저 확인하실 수 있습니다.</p>
-    </div>
-
-    <ol class="steps">
-      <li class="step">
-        <span class="step__no">01</span>
-        <h3 data-i18n="proc.s1t">상담 · 견적</h3>
-        <p data-i18n="proc.s1d">품목, 수량, 예산, 납기를 확인하고 견적서를 드립니다. 전화·이메일·방문 모두 가능합니다.</p>
-        <span class="step__need" data-i18n="proc.s1n">필요 자료 · 로고(AI·PDF·PNG), 수량, 사용 날짜</span>
-      </li>
-      <li class="step">
-        <span class="step__no">02</span>
-        <h3 data-i18n="proc.s2t">시안 · 샘플</h3>
-        <p data-i18n="proc.s2d">로고를 살린 시안을 먼저 보여 드리고, 필요한 품목은 샘플로 확인한 뒤 진행합니다.</p>
-        <span class="step__need" data-i18n="proc.s2n">확인 사항 · 인쇄 위치, 색상, 재질</span>
-      </li>
-      <li class="step">
-        <span class="step__no">03</span>
-        <h3 data-i18n="proc.s3t">제작 · 검수</h3>
-        <p data-i18n="proc.s3d">자수·각인·인쇄 후 수량과 품질을 검수하고, 개별 포장으로 정리합니다.</p>
-        <span class="step__need" data-i18n="proc.s3n">확인 사항 · 검수 결과 공유</span>
-      </li>
-      <li class="step">
-        <span class="step__no">04</span>
-        <h3 data-i18n="proc.s4t">납품 · 정산</h3>
-        <p data-i18n="proc.s4d">약속한 일정에 맞춰 납품하고, 납품 현장에서 카드 단말기로 결제하실 수 있습니다.</p>
-        <span class="step__need" data-i18n="proc.s4n">지원 · 견적서 · 거래명세서 · 세금계산서 · 사업자등록증</span>
-      </li>
-    </ol>
-
-    <div class="pay">
-      <div class="pay__main">
-        <p class="pay__kick" data-i18n="pay.kick">납품 · 정산</p>
-        <h3 data-i18n="pay.t">납품 시 현장 카드 결제, 학교 행정 서류 일체</h3>
-        <p data-i18n="pay.d">학과 법인카드로 납품 현장에서 카드 단말기로 바로 결제하실 수 있습니다. 학교 행정 집행에 맞춰 필요한 서류를 함께 준비해 드립니다. 계좌이체도 가능하며, 서류는 담당 선생님께 먼저 보내 드립니다.</p>
-        <a class="btn btn--line" href="#contact" data-i18n="pay.cta">정산 방식 상담</a>
-      </div>
-      <div class="pay__docs">
-        <p class="pay__docsT" data-i18n="pay.docsT">행정 서류 6종</p>
-        <ul class="pay__doclist">
-          <li><span data-i18n="pay.doc1">견적서</span><i aria-hidden="true">✓</i></li>
-          <li><span data-i18n="pay.doc2">거래명세서</span><i aria-hidden="true">✓</i></li>
-          <li><span data-i18n="pay.doc3">전자세금계산서</span><i aria-hidden="true">✓</i></li>
-          <li><span data-i18n="pay.doc4">사업자등록증</span><i aria-hidden="true">✓</i></li>
-          <li><span data-i18n="pay.doc5">통장사본</span><i aria-hidden="true">✓</i></li>
-          <li><span data-i18n="pay.doc6">승낙사항</span><i aria-hidden="true">✓</i></li>
-        </ul>
-      </div>
     </div>
   </div>
 </section>
@@ -701,8 +671,8 @@
     </div>
 
     <nav class="footer__menu" aria-label="푸터 메뉴">
-      <a href="https://univgoods.kr" target="_blank" rel="noopener" data-i18n="nav.items">상품 안내</a>
       <a href="#process" data-i18n="nav.process">진행 절차</a>
+      <a href="https://univgoods.kr" target="_blank" rel="noopener" data-i18n="nav.items">상품 안내</a>
       <a href="#contact" data-i18n="nav.contact">상담 · 문의</a>
       <a href="https://smartstore.naver.com/univgoods" target="_blank" rel="noopener" data-i18n="foot.store">스마트스토어</a>
     </nav>
@@ -724,6 +694,6 @@
   <span data-i18n="fab.text">상담 문의</span>
 </a>
 
-<script src="assets/js/app.js?v=20261214a" defer></script>
+<script src="assets/js/app.js?v=20261214b" defer></script>
 </body>
 </html>

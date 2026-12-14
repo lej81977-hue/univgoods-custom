@@ -254,11 +254,40 @@ def run(pw):
     check("topbar_wording_space",
           page.inner_text(".topbar__brand") == "대학 굿즈 전문 기업 · 학과·행사 담당자를 위한 공간")
     check("brand_tag_removed", page.evaluate("() => !document.querySelector('.brand__tag')"))
-    check("hero_docs_label",
-          page.evaluate("""() => { const rows = Array.from(document.querySelectorAll('.facts tbody tr'));
-            const r = rows.find(tr => tr.querySelector('td') && tr.innerText.indexOf('견적서') >= 0);
-            return !!r && r.querySelector('th').innerText.trim() === '행정 서류'
-                   && r.querySelector('td').innerText.indexOf('승낙사항') >= 0; }"""))
+    # 2026-12-14 사용자 요청: 영문 로고 옆에 한글 '유니브굿즈' 표기 (데스크톱·모바일 모두 노출)
+    brand_name_d = page.evaluate("""() => {
+        const n = document.querySelector('.brand__name');
+        if (!n) return null;
+        const logo = document.querySelector('.brand__logo');
+        const tools = document.querySelector('.header__tools');
+        const r = n.getBoundingClientRect(), l = logo.getBoundingClientRect();
+        const t = tools.getBoundingClientRect();
+        const cs = getComputedStyle(n);
+        return { text: n.innerText.trim(), display: cs.display, visibility: cs.visibility,
+                 w: Math.round(r.width), h: Math.round(r.height), fontSize: cs.fontSize,
+                 rightOfLogo: Math.round(r.left - l.right),
+                 clearOfTools: Math.round(t.left - r.right),
+                 clipped: n.scrollWidth - n.clientWidth,
+                 lines: Math.round(r.height / parseFloat(cs.lineHeight || r.height)) };
+    }""")
+    report("brand_name_desktop", brand_name_d)
+    check("brand_name_desktop_ok",
+          brand_name_d is not None and brand_name_d["text"] == "유니브굿즈"
+          and brand_name_d["display"] != "none" and brand_name_d["visibility"] == "visible"
+          and brand_name_d["w"] > 0 and brand_name_d["h"] > 0
+          and brand_name_d["rightOfLogo"] >= 4 and brand_name_d["clearOfTools"] >= 8
+          and brand_name_d["clipped"] <= 0)
+    page.evaluate("() => window.scrollTo(0,0)")
+    page.wait_for_timeout(250)
+    page.screenshot(path=OUT + "/verify-header-1440.png",
+                    clip={"x": 0, "y": 0, "width": 1440, "height": 130})
+    # 2026-12-14 사용자 요청: Hero '한눈 요약' 표 삭제 — 표가 없고, 서류 6종은 진행 절차에 그대로 남는다
+    check("hero_summary_removed", page.evaluate("""() => document.querySelector('.hero__aside') === null
+        && document.querySelector('.facts') === null
+        && document.getElementById('sumCap') === null"""))
+    check("process_docs_six", page.evaluate("""() => {
+        const li = Array.from(document.querySelectorAll('#process .pay__doclist li')).map(el => el.innerText.trim());
+        return li.length === 6 && li.some(t => t.indexOf('견적서') >= 0) && li.some(t => t.indexOf('승낙사항') >= 0); }"""))
     check("acceptance_form_everywhere", page.evaluate("""() => {
         const c = document.querySelector('#contact [data-i18n=\"ct.docsv\"]').innerText;
         const li = Array.from(document.querySelectorAll('#process .pay__doclist li')).map(el => el.innerText);
@@ -270,15 +299,13 @@ def run(pw):
                                         "척척": "척척" in meta_desc, "예산·정산": "예산·정산" in meta_desc,
                                         "한 곳에 통합": "한 곳에 통합" in meta_desc})
 
-    # 카탈로그형 구조: 히어로 요약표 / 4대 영역 인덱스
-    report("hero_facts_rows", page.evaluate("() => document.querySelectorAll('.facts tbody tr').length"))
-    report("hero_facts_text", page.inner_text(".facts").replace("\n", " | ")[:160])
+    # 섹션 순서: Hero → 진행 절차 → 상품 안내 → 상담·문의 → 유니머니
     report("services_removed", page.evaluate("() => document.getElementById('services') === null"))
     order = page.evaluate("() => Array.from(document.querySelectorAll('main > section')).map(s => s.id)")
     report("section_order", order)
-    check("section_order_expected", order == ["top", "items", "process", "contact", "unimoney"])
-    check("items_second", order[1:2] == ["items"])
-    check("process_third", order[2:3] == ["process"])
+    check("section_order_expected", order == ["top", "process", "items", "contact", "unimoney"])
+    check("process_second", order[1:2] == ["process"])
+    check("items_third", order[2:3] == ["items"])
     check("contact_fourth", order[3:4] == ["contact"])
     check("unimoney_above_footer", page.evaluate("""() => {
         const sec = document.getElementById('unimoney');
@@ -286,16 +313,16 @@ def run(pw):
         return !!sec && !!foot && sec.compareDocumentPosition(foot) & Node.DOCUMENT_POSITION_FOLLOWING ? true : false; }"""))
     nav_labels = page.evaluate("() => Array.from(document.querySelectorAll('.nav a')).map(a => a.innerText.trim())")
     report("nav_labels", nav_labels)
-    check("nav_simple", nav_labels == ["상품 안내", "진행 절차", "상담 · 문의"])
+    check("nav_simple", nav_labels == ["진행 절차", "상품 안내", "상담 · 문의"])
     nav_targets = page.evaluate("() => Array.from(document.querySelectorAll('.nav a')).map(a => a.getAttribute('href'))")
     report("nav_targets", nav_targets)
     check("nav_without_unimoney", "#unimoney" not in nav_targets)
     check("footer_menu_without_unimoney", page.evaluate("""() => Array.from(document.querySelectorAll('.footer__menu a'))
         .every(a => a.getAttribute('href') !== '#unimoney')"""))
     report("btn_radius", page.evaluate("() => getComputedStyle(document.querySelector('.btn')).borderRadius"))
-    report("card_radius", page.evaluate("""() => ['.item','.step','.reel__media','.umgate__card','.umgown','.form','.hero__aside']
+    report("card_radius", page.evaluate("""() => ['.item','.step','.reel__media','.umgate__card','.umgown','.form','.contact__aside']
         .map(s => s + ':' + getComputedStyle(document.querySelector(s)).borderRadius)"""))
-    report("head_fonts", page.evaluate("""() => ['.hero__title','.h2','.reel__h','.step h3','.facts td','.item__name']
+    report("head_fonts", page.evaluate("""() => ['.hero__title','.h2','.reel__h','.step h3','.pay__doclist li','.item__name']
         .map(function(s){ var f=getComputedStyle(document.querySelector(s)).fontFamily;
                           return s + ':' + (f.split(',')[0]); })"""))
     report("surfaces", page.evaluate("""() => ({ body: getComputedStyle(document.body).backgroundColor,
@@ -327,6 +354,13 @@ def run(pw):
         return Math.round(r.width / r.height * 100) / 100; }"""))
     report("showcase_flags", page.evaluate("() => Array.from(document.querySelectorAll('.reel__flag')).map(e => e.innerText)"))
     report("showcase_calls", page.evaluate("() => Array.from(document.querySelectorAll('.reel__call')).map(a => a.innerText.trim() + ' ' + a.getAttribute('href'))"))
+    # 2026-12-14 사용자 요청: 카드 안 '전화 상담' 링크는 모두 제거 (상담·문의 섹션과 모달의 전화 버튼은 유지)
+    check("showcase_calls_removed", page.evaluate("() => document.querySelectorAll('.reel__call').length === 0")
+          and page.evaluate("""() => !Array.from(document.querySelectorAll('.reel__acts'))
+                .some(a => a.innerText.indexOf('전화 상담') >= 0)"""))
+    check("showcase_case_cta_only", page.evaluate("""() => Array.from(document.querySelectorAll('.reel__acts'))
+        .every(a => a.querySelectorAll('a,button').length === 1
+                   && a.querySelector('.reel__cta') !== null)"""))
     report("gift_label", page.inner_text(".reel__open--live"))
     report("gift_label_no_muted", "무음" not in page.inner_text(".reel__open--live"))
 
@@ -693,7 +727,7 @@ def run(pw):
     page.wait_for_timeout(300)
     report("en_h1", page.inner_text("h1").replace("\n", " / "))
     report("en_nav", page.inner_text(".nav").replace("\n", " | "))
-    report("en_hero_table", page.inner_text(".facts").replace("\n", " | ")[:140])
+    report("en_process_note", page.inner_text("#process .sec__note")[:120])
     report("en_pay", page.inner_text(".pay__main h3"))
     report("en_docs", page.inner_text(".pay__doclist").replace("\n", " | "))
     report("en_submit", page.inner_text("#submitBtn").strip())
@@ -905,19 +939,40 @@ def run(pw):
     mtop = mp.evaluate("""() => {
         const tb = document.querySelector('.topbar__brand');
         const tc = document.querySelector('.topbar__contact');
+        const n = document.querySelector('.brand__name');
+        const logo = document.querySelector('.brand__logo');
+        const tools = document.querySelector('.header__tools');
+        const r = n ? n.getBoundingClientRect() : null;
+        const l = logo.getBoundingClientRect(), t = tools.getBoundingClientRect();
         return { text: tb.innerText,
                  cut: tb.scrollWidth - tb.clientWidth,
                  gap: Math.round(tc.getBoundingClientRect().left - tb.getBoundingClientRect().right),
-                 tagInDom: !!document.querySelector('.brand__tag') };
+                 tagInDom: !!document.querySelector('.brand__tag'),
+                 brandName: n ? { text: n.innerText.trim(), w: Math.round(r.width), h: Math.round(r.height),
+                                  display: getComputedStyle(n).display,
+                                  fontSize: getComputedStyle(n).fontSize,
+                                  rightOfLogo: Math.round(r.left - l.right),
+                                  clearOfTools: Math.round(t.left - r.right),
+                                  clipped: n.scrollWidth - n.clientWidth } : null };
     }""")
     report("mobile_topbar", mtop)
     check("mobile_topbar_fits",
           mtop["cut"] <= 0 and mtop["gap"] >= 4 and mtop["tagInDom"] is False
           and mtop["text"] == "대학 굿즈 전문 기업 · 학과·행사 담당자를 위한 공간")
+    bn = mtop["brandName"]
+    report("mobile_brand_name", bn)
+    check("mobile_brand_name_ok",
+          bn is not None and bn["text"] == "유니브굿즈" and bn["display"] != "none"
+          and bn["w"] > 0 and bn["h"] > 0 and bn["rightOfLogo"] >= 2
+          and bn["clearOfTools"] >= 4 and bn["clipped"] <= 0)
+    check("mobile_no_hscroll", mp.evaluate(
+        "() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"))
 
     mp.evaluate("() => window.scrollTo(0,0)")
     mp.wait_for_timeout(200)
     mp.screenshot(path=OUT + "/verify-mobile.png")
+    mp.screenshot(path=OUT + "/verify-header-390.png",
+                  clip={"x": 0, "y": 0, "width": 390, "height": 130})
     mp.screenshot(path=OUT + "/verify-mobile-full.png", full_page=True)
 
     mp.evaluate("() => document.getElementById('showcase').scrollIntoView()")
@@ -1013,6 +1068,39 @@ def run(pw):
     mp.click("#burger")
     mp.wait_for_timeout(250)
     report("menu_closed", not mp.evaluate("() => document.getElementById('nav').classList.contains('is-open')"))
+
+    # 360px (갤럭시/중저가 안드로이드): 로고 옆 '유니브굿즈'가 KO/EN·햄버거와 겹치지 않는지
+    s360 = browser.new_context(viewport={"width": 360, "height": 800}, device_scale_factor=2,
+                               is_mobile=True, has_touch=True, locale="ko-KR")
+    sp = s360.new_page()
+    sp.goto(URL, wait_until="load")
+    sp.wait_for_timeout(700)
+    h360 = sp.evaluate("""() => {
+        const n = document.querySelector('.brand__name');
+        const l = document.querySelector('.brand__logo').getBoundingClientRect();
+        const t = document.querySelector('.header__tools').getBoundingClientRect();
+        const r = n.getBoundingClientRect();
+        const ko = document.querySelector('.lang__btn[data-lang=\"ko\"]').getBoundingClientRect();
+        return { text: n.innerText.trim(), w: Math.round(r.width), h: Math.round(r.height),
+                 fontSize: getComputedStyle(n).fontSize,
+                 rightOfLogo: Math.round(r.left - l.right),
+                 clearOfTools: Math.round(t.left - r.right),
+                 clearOfLang: Math.round(ko.left - r.right),
+                 clipped: n.scrollWidth - n.clientWidth,
+                 sameLine: Math.abs((r.top + r.bottom) / 2 - (l.top + l.bottom) / 2) < 22,
+                 hscroll: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    }""")
+    report("brand_name_360", h360)
+    check("brand_name_360_ok",
+          h360["text"] == "유니브굿즈" and h360["w"] > 0 and h360["h"] > 0
+          and h360["rightOfLogo"] >= 2 and h360["clearOfLang"] >= 4 and h360["clipped"] <= 0
+          and h360["sameLine"] and h360["hscroll"] <= 1)
+    sp.screenshot(path=OUT + "/verify-header-360.png",
+                  clip={"x": 0, "y": 0, "width": 360, "height": 110})
+    sp.tap('.lang__btn[data-lang="en"]')
+    sp.wait_for_timeout(400)
+    report("brand_name_360_en", sp.evaluate("() => document.querySelector('.brand__name').innerText.trim()"))
+    s360.close()
 
     report("mobile_console_errors", merr)
     report("mobile_network_issues", [i for i in missues if "favicon" not in i])
