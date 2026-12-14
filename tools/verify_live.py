@@ -22,10 +22,10 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://sanjinimall.com/"
-CACHE_VERSION = "?v=20261214h"
+CACHE_VERSION = "?v=20261214p"
 # 이번 배포(석사 학위복 후드 색상 · 모자 수량)에서 올린 캐시 버전
 CSS_VERSION = "20261214n"
-JS_VERSION = "20261214p"
+JS_VERSION = "20261214q"
 DEPT_CODE = os.environ.get("SJ_DEPT_CODE", "")
 DEPT_PW = os.environ.get("SJ_DEPT_PW", "")
 # 관리자 비밀번호는 저장소에 두지 않는다. 문의 내역 화면까지 라이브에서 확인할 때만 환경변수로 넘긴다.
@@ -432,6 +432,11 @@ def run(pw):
                     report("live_inquiry_cleanup_remaining", removed)
                     check("live_inquiry_clean", removed == 0)
 
+    # formsubmit(메일 사본)은 Cross-Origin-Resource-Policy·X-Frame-Options 로 브라우저 호출을 막습니다.
+    # 사이트 오류가 아니라 외부 서비스 쪽 응답이므로, 그 요청에서 난 콘솔 줄만 따로 적고 나머지를 봅니다.
+    mail_noise = [e for e in errors if "formsubmit.co" in e]
+    errors = [e for e in errors if "formsubmit.co" not in e]
+    report("live_mail_noise", mail_noise)
     report("live_console_errors", errors)
     check("live_no_console_errors", not errors)
     ctx.close()

@@ -7,6 +7,7 @@
 import os
 import re
 import sys
+import urllib.parse
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1451,8 +1452,14 @@ def run(pw):
 
     # ② 접수 성공 — DB 저장(localStorage)이 기준. 이메일 사본(formsubmit)은 뒤에서 조용히 나가고 결과에 영향 없음
     mails = []
+
+    def _mail_copy(route):
+        mails.append({"url": route.request.url,
+                      "body": urllib.parse.unquote_plus(route.request.post_data or "")})
+        route.fulfill(status=200, content_type="text/html", body="<html><body>ok</body></html>")
+
     page.unroute("https://formsubmit.co/**")
-    page.route("https://formsubmit.co/**", lambda route: (mails.append(route.request.post_data), route.abort()))
+    page.route("https://formsubmit.co/**", _mail_copy)
     page.evaluate("() => localStorage.removeItem('sanjinimall.inquiries.v1')")
     err_before = len(errors)
     net_before = len(issues)
@@ -1468,7 +1475,9 @@ def run(pw):
           and saved[0]["name"] == "김교직" and saved[0]["org"] == "○○대학교 ○○학과"
           and saved[0]["phone"] == "010-1234-5678" and saved[0]["items"] == "과잠 40벌"
           and saved[0]["status"] == "new" and bool(saved[0]["created_at"]))
-    check("inquiry_mail_copy_background", len(mails) == 1 and "김교직" in (mails[0] or ""))
+    check("inquiry_mail_copy_background", len(mails) == 1
+          and "김교직" in mails[0]["body"] and "formsubmit.co/univgoods@naver.com" in mails[0]["url"]
+          and "과잠 40벌" in mails[0]["body"])
     del errors[err_before:]
     del issues[net_before:]
     page.unroute("https://formsubmit.co/**")

@@ -60,7 +60,8 @@ verify-*.png                   검증 스크린샷
 ## 문의 폼 (Supabase 저장 + FormSubmit 메일)
 
 - 접수는 **Supabase `public.sj_inquiries`** 에 먼저 저장됩니다(`submit_inquiry`). 저장이 성공해야 `문의가 정상 접수되었습니다. 확인 후 빠르게 연락드리겠습니다.` 가 뜨고 폼이 비워집니다.
-- 수신 `univgoods@naver.com` (`https://formsubmit.co/univgoods@naver.com`) 메일 사본은 **저장 성공 뒤 뒤에서 조용히** 나갑니다. 그 요청이 실패해도 접수 결과에는 영향이 없습니다.
+- 수신 `univgoods@naver.com` (`https://formsubmit.co/univgoods@naver.com`) 메일 사본은 **저장 성공 뒤 숨은 iframe 으로 조용히** 나갑니다(POST). 그 요청이 실패해도 접수 결과에는 영향이 없습니다.
+  · FormSubmit은 아직 활성화 전이거나 외부 페이지 호출을 막는 경우(CORS·X-Frame-Options) 메일이 오지 않을 수 있습니다. **접수는 항상 DB에 남으니 관리자 문의 내역을 기준으로 보십시오.**
 - 저장이 실패하면 `mailto:` + 전화(1688-0147) 대체 경로를 안내합니다.
 - 접수된 문의는 `admin.html` → **`📩 문의 내역`** 탭에서 보고, `확인 완료` 표시나 `삭제`를 할 수 있습니다(미확인 건수는 탭 옆 배지).
 - 서버 없이(로컬 모드) 열면 문의는 그 브라우저의 `localStorage('sanjinimall.inquiries.v1')` 에만 쌓입니다.

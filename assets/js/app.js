@@ -1151,20 +1151,39 @@
     var Store = window.SJStore;
 
     /* 이메일 사본 — 접수 성공 뒤에 조용히 한 통 더 보냅니다.
-       이 요청이 실패해도 접수 결과에는 영향을 주지 않습니다(formsubmit 인증 전·외부 오류 대비). */
+       Supabase 저장과 무관하게(formsubmit 인증 전·CORS·외부 오류와 상관없이) 동작하도록
+       fetch 대신 숨은 iframe 으로 폼을 그대로 POST 합니다. 이 요청이 실패해도 접수 결과에는 영향이 없습니다. */
     function mailCopy(payload) {
-      var data = {};
-      INQUIRY_MAIL_FIELDS.forEach(function (k) { if (payload[k]) data[k] = payload[k]; });
-      data._subject = payload._subject || "[sanjinimall.com] 새 제작 문의";
-      data._template = "table";
-      data._captcha = "false";
-      data.agree = payload.agree || "동의";
       try {
-        fetch("https://formsubmit.co/ajax/univgoods@naver.com", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          body: JSON.stringify(data)
-        }).catch(function () {});
+        var fields = {};
+        INQUIRY_MAIL_FIELDS.forEach(function (k) { if (payload[k]) fields[k] = payload[k]; });
+        fields._subject = payload._subject || "[sanjinimall.com] 새 제작 문의";
+        fields._template = "table";
+        fields._captcha = "false";
+        fields.agree = payload.agree || "동의";
+
+        var frame = document.createElement("iframe");
+        frame.name = "sjMailFrame" + Date.now();
+        frame.style.display = "none";
+        frame.setAttribute("aria-hidden", "true");
+        frame.tabIndex = -1;
+        document.body.appendChild(frame);
+
+        var f = document.createElement("form");
+        f.action = "https://formsubmit.co/univgoods@naver.com";
+        f.method = "POST";
+        f.target = frame.name;
+        f.style.display = "none";
+        Object.keys(fields).forEach(function (k) {
+          var i = document.createElement("input");
+          i.type = "hidden"; i.name = k; i.value = fields[k];
+          f.appendChild(i);
+        });
+        document.body.appendChild(f);
+        f.submit();
+
+        window.setTimeout(function () { try { f.parentNode.removeChild(f); } catch (e) {} }, 1500);
+        window.setTimeout(function () { try { frame.parentNode.removeChild(frame); } catch (e) {} }, 20000);
       } catch (e) {}
     }
 

@@ -1358,7 +1358,8 @@ def run(pw):
     st.screenshot(path=OUT + "/verify-admin-server-team-1440.png")
 
     # 공개 상담 문의 — 서버 모드에서는 Supabase submit_inquiry 로 접수(이메일 사본은 뒤에서 조용히)
-    st.route("https://formsubmit.co/**", lambda r: r.abort())
+    st.route("https://formsubmit.co/**", lambda r: r.fulfill(
+        status=200, content_type="text/html", body="<html><body>ok</body></html>"))
     st.fill("#f-name", "정교직")
     st.fill("#f-org", "사범대학 교육학과")
     st.fill("#f-phone", "010-7777-8888")
