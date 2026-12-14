@@ -8,6 +8,9 @@
       · 잠금 전에는 학과 자료가 화면·DOM 어디에도 없다
       · 관리자 비밀번호 오류/성공, 시연 모드 저장(localStorage) 지속
       · 관리자에서 고친 유니머니·학위복이 index.html 담당자 화면에 그대로 나온다
+      · 권한은 라디오 3종이 아니라 항목별 체크박스(유니머니 · 학위복) — 켜고 끄면 패널·배지가 따라온다
+      · 사용 항목을 모두 끄면 안내가 뜨고 저장이 막힌다
+      · 상단 고정 액션 바의 ‘학과 삭제’ 버튼으로 스크롤 없이 지우고 목록·DB에서 완전히 사라진다
       · 권한(학위복만) 학과는 유니머니 영역이 생기지 않는다
       · 서버 모드(API_URL 설정)에서는 fetch 로만 오가고 localStorage 를 쓰지 않는다
     스크린샷: verify-admin-*.png (저장소 루트)
@@ -349,6 +352,96 @@ def run(pw):
     page.click('[data-act="save"]')
     page.wait_for_timeout(400)
 
+    # ⑤-1 사용 항목 — 라디오 3종 대신 항목별 체크박스 ON/OFF
+    feats = page.evaluate("""() => ({
+        radios: document.querySelectorAll('input[type=radio][name="perm"]').length,
+        boxes: Array.from(document.querySelectorAll('[data-feat]')).map(b => ({
+            key: b.getAttribute('data-feat'), type: b.type, checked: b.checked,
+            label: (b.closest('.adm-feat').querySelector('.adm-feat__t') || {}).innerText || '',
+            desc: (b.closest('.adm-feat').querySelector('.adm-feat__d') || {}).innerText || ''
+        })),
+        tags: Array.from(document.querySelectorAll('.adm-doc__tags .adm-tag--feat')).map(t => t.innerText.trim())
+    })""")
+    report("feat_ui", feats)
+    check("feat_no_radios", feats["radios"] == 0)
+    check("feat_checkboxes", [(b["key"], b["type"], b["checked"]) for b in feats["boxes"]] ==
+          [("unimoney", "checkbox", True), ("gown", "checkbox", True)])
+    check("feat_labels", [b["label"] for b in feats["boxes"]] == ["유니머니(선결제)", "학위복"])
+    check("feat_descs", "선결제 한도와 차감 내역" in feats["boxes"][0]["desc"]
+          and "학위복 보유 수량" in feats["boxes"][1]["desc"])
+    check("feat_tags_both", feats["tags"] == ["유니머니", "학위복"])
+    page.locator(".adm-grid").screenshot(path=OUT + "/verify-admin-checkbox-1440.png")
+
+    # 학위복을 끄면 학위복 패널·배지가 바로 사라지고 유니머니만 남는다
+    page.uncheck('[data-feat="gown"]')
+    page.wait_for_timeout(250)
+    off_gown = page.evaluate("""() => ({
+        um: !!document.querySelector('[data-panel="um"]'),
+        gown: !!document.querySelector('[data-panel="gown"]'),
+        tags: Array.from(document.querySelectorAll('.adm-doc__tags .adm-tag--feat')).map(t => t.innerText.trim()),
+        checked: document.querySelector('[data-feat="gown"]').checked,
+        onCls: document.querySelector('[data-feat="gown"]').closest('.adm-feat').className,
+        warn: !document.getElementById('warnFeat').hidden
+    })""")
+    report("feat_off_gown", off_gown)
+    check("feat_off_hides_gown_panel", off_gown["um"] is True and off_gown["gown"] is False
+          and off_gown["checked"] is False and "is-on" not in off_gown["onCls"])
+    check("feat_off_updates_tags", off_gown["tags"] == ["유니머니"] and off_gown["warn"] is False)
+
+    # 유니머니도 끄면 — 최소 1개 안내가 뜨고, 저장이 막힌다
+    page.uncheck('[data-feat="unimoney"]')
+    page.wait_for_timeout(250)
+    none_on = page.evaluate("""() => ({
+        um: !!document.querySelector('[data-panel="um"]'),
+        gown: !!document.querySelector('[data-panel="gown"]'),
+        warn: !document.getElementById('warnFeat').hidden,
+        warnText: document.getElementById('warnFeat').innerText.trim(),
+        tags: Array.from(document.querySelectorAll('.adm-doc__tags .adm-tag')).map(t => t.innerText.trim()),
+        warnTag: !!document.querySelector('.adm-doc__tags .adm-tag--warn')
+    })""")
+    report("feat_none", none_on)
+    check("feat_none_warns", none_on["warn"] is True and "최소 1개 이상의 사용 항목" in none_on["warnText"])
+    check("feat_none_hides_panels", none_on["um"] is False and none_on["gown"] is False)
+    check("feat_none_tag_warn", none_on["warnTag"] is True and "사용 항목 없음" in none_on["tags"])
+
+    saved_before = page.evaluate("""() => JSON.parse(localStorage.getItem('sanjinimall.departments.v1') || '[]')""")
+    page.click('[data-act="save"]')
+    page.wait_for_timeout(400)
+    blocked_feat = page.evaluate("""() => ({
+        toast: document.getElementById('admToast').innerText.trim(),
+        list: JSON.parse(localStorage.getItem('sanjinimall.departments.v1') || '[]')
+    })""")
+    report("feat_none_save_blocked", blocked_feat["toast"])
+    check("feat_none_blocks_save", "최소 1개 이상의 사용 항목" in blocked_feat["toast"]
+          and [(d["code"], d["features"]) for d in blocked_feat["list"]] ==
+              [(d["code"], d["features"]) for d in saved_before])
+
+    # 다시 켜면 두 패널이 돌아오고 저장된다
+    page.check('[data-feat="unimoney"]')
+    page.wait_for_timeout(200)
+    page.check('[data-feat="gown"]')
+    page.wait_for_timeout(200)
+    back_on = page.evaluate("""() => ({
+        um: !!document.querySelector('[data-panel="um"]'), gown: !!document.querySelector('[data-panel="gown"]'),
+        warn: !document.getElementById('warnFeat').hidden
+    })""")
+    report("feat_back_on", back_on)
+    check("feat_back_on_restores", back_on["um"] is True and back_on["gown"] is True and back_on["warn"] is False)
+    page.click('[data-act="save"]')
+    page.wait_for_timeout(450)
+    check("feat_saved_both", page.evaluate("""() => {
+        const d = JSON.parse(localStorage.getItem('sanjinimall.departments.v1') || '[]')
+            .filter(x => x.code === 'DEMO-A101')[0] || {};
+        return !!(d.features && d.features.unimoney && d.features.gown);
+    }"""))
+
+    # 사이드바 배지도 ‘학위복만 관리’ 같은 고정 표현 대신 켜진 항목만
+    badges = page.evaluate("""() => Object.fromEntries(Array.from(document.querySelectorAll('#admList .adm-item')).map(b =>
+        [b.getAttribute('data-code'), b.querySelector('.adm-item__meta').innerText.replace(/\\s+/g, ' ').trim()]))""")
+    report("list_badges", badges)
+    check("list_badges_features", badges["DEMO-A101"] == "DEMO-A101 · 유니머니 · 학위복"
+          and badges["DEMO-B202"] == "DEMO-B202 · 유니머니" and badges["DEMO-C303"] == "DEMO-C303 · 학위복")
+
     # ⑥ 권한 ‘학위복만’ — 유니머니 영역이 아예 없다
     page.click('#admList .adm-item[data-code="DEMO-C303"]')
     page.wait_for_timeout(300)
@@ -368,6 +461,12 @@ def run(pw):
         "() => !!document.getElementById('fNameKo') && document.getElementById('admDocTitle').innerText === '새 학과'"))
     check("new_dept_default_gown_only", page.is_visible('[data-panel="gown"]')
           and not page.query_selector('[data-panel="um"]'))
+    check("new_dept_gown_box_checked", page.evaluate(
+        "() => document.querySelector('[data-feat=\"gown\"]').checked === true"
+        " && document.querySelector('[data-feat=\"unimoney\"]').checked === false"))
+    # 새로 추가 중인 학과는 지울 것이 없으므로 상단 삭제 버튼을 만들지 않는다
+    check("new_dept_no_delete_btn", page.evaluate(
+        "() => document.querySelector('.adm-doc__acts [data-act=\"deldept\"]') === null"))
     page.fill("#fNameKo", "기술창업대학원")
     page.fill("#fNameEn", "Graduate School of Technology Entrepreneurship")
     page.fill("#fCode", "gtech-01")          # 소문자로 넣어도 대문자로 바뀐다
@@ -662,6 +761,67 @@ def run(pw):
     check("genpw_unique", bool(genpw["pw"]) and genpw["pw"] not in genpw["others"])
     check("genpw_no_warn", genpw["warn"] is True and "is-warn" not in genpw["cls"])
 
+    # ⑭ 상단 학과 삭제 — 중복 학과를 스크롤 없이 지운다(맨 아래 위험 영역은 상단 바로 하나로 정리)
+    dp.click('#admList .adm-item[data-code="DEMO-K102"]')
+    dp.wait_for_timeout(300)
+    dp.evaluate("() => window.scrollTo(0, document.body.scrollHeight)")
+    dp.wait_for_timeout(250)
+    del_btn = dp.evaluate("""() => {
+        const b = document.querySelector('.adm-doc__acts [data-act="deldept"]');
+        if (!b) return null;
+        const r = b.getBoundingClientRect();
+        return {
+            text: b.innerText.trim(),
+            cls: b.className,
+            color: getComputedStyle(b).color,
+            inView: r.top >= 0 && r.bottom <= window.innerHeight,
+            afterSave: !!b.parentElement.querySelector('.btn--primary'),
+            danger: document.querySelectorAll('.adm-danger').length,
+            dangerBtns: document.querySelectorAll('[data-act="deldept"]').length
+        };
+    }""")
+    report("top_delete_btn", del_btn)
+    check("top_delete_present", del_btn is not None and del_btn["text"] == "학과 삭제")
+    check("top_delete_danger_style", "btn--danger-line" in del_btn["cls"])
+    check("top_delete_visible_while_scrolled", del_btn["inView"] is True)
+    check("delete_single_place", del_btn["danger"] == 0 and del_btn["dangerBtns"] == 1)
+    dp.evaluate("() => window.scrollTo(0,0)")
+    dp.wait_for_timeout(200)
+    dp.screenshot(path=OUT + "/verify-admin-delete-top-1440.png")
+
+    # 확인창에서 ‘취소’하면 그대로 남는다
+    DIALOG_PLAN.clear()
+    DIALOG_PLAN.append("dismiss")
+    dp.click('.adm-doc__acts [data-act="deldept"]')
+    dp.wait_for_timeout(400)
+    check("delete_cancel_keeps", "DEMO-K102" in list_codes(dp))
+
+    # ‘확인’하면 목록·저장소(localStorage)에서 함께 사라지고 다음 학과가 열린다
+    DIALOG_PLAN.clear()
+    DIALOG_PLAN.append("accept")
+    dp.click('.adm-doc__acts [data-act="deldept"]')
+    dp.wait_for_timeout(700)
+    deleted = dp.evaluate("""() => ({
+        codes: Array.from(document.querySelectorAll('#admList .adm-item')).map(b => b.getAttribute('data-code')),
+        stored: JSON.parse(localStorage.getItem('sanjinimall.departments.v1') || '[]').map(d => d.code),
+        count: document.getElementById('admCount').innerText.trim(),
+        toast: document.getElementById('admToast').innerText.trim(),
+        title: document.getElementById('admDocTitle').innerText.trim()
+    })""")
+    report("delete_result", deleted)
+    check("delete_removes_from_list", "DEMO-K102" not in deleted["codes"] and len(deleted["codes"]) == 3)
+    check("delete_removes_from_store", "DEMO-K102" not in deleted["stored"] and len(deleted["stored"]) == 3)
+    check("delete_toast", "DEMO-K102" in deleted["toast"] and "삭제했습니다" in deleted["toast"])
+    check("delete_opens_next", deleted["title"] not in ("", "새 학과") and deleted["count"].startswith("학과 3곳"))
+    dp.reload(wait_until="load")
+    dp.wait_for_timeout(700)
+    if dp.is_visible("#admGate"):
+        dp.fill("#admPw", "sanjini2026")
+        dp.click("#admGateBtn")
+        dp.wait_for_timeout(500)
+    check("delete_survives_reload", "DEMO-K102" not in list_codes(dp)
+          and len(list_codes(dp)) == 3)
+
     dctx.close()
 
     # ============================================================ 서버 모드 (모의 API)
@@ -747,6 +907,27 @@ def run(pw):
     server_codes = list_codes(sp)
     report("server_rename_codes", server_codes)
     check("server_rename_no_duplicate", server_codes == ["GTEST-02"])
+
+    # 서버 모드 학과 삭제 — 상단 버튼 → admin_delete 로 DB에서 지운다
+    sp.click('#admList .adm-item[data-code="GTEST-02"]')
+    sp.wait_for_timeout(300)
+    DIALOG_PLAN.clear()
+    DIALOG_PLAN.append("accept")
+    del_calls_before = CALLS.count("admin_delete")
+    sp.click('.adm-doc__acts [data-act="deldept"]')
+    sp.wait_for_timeout(1000)
+    server_deleted = sp.evaluate("""() => ({
+        codes: Array.from(document.querySelectorAll('#admList .adm-item')).map(b => b.getAttribute('data-code')),
+        count: document.getElementById('admCount').innerText.trim(),
+        toast: document.getElementById('admToast').innerText.trim(),
+        empty: !!document.querySelector('#admEdit .adm-empty')
+    })""")
+    report("server_delete", {"ui": server_deleted, "saved": list(SAVED.keys()),
+                             "calls": CALLS.count("admin_delete")})
+    check("server_delete_called", CALLS.count("admin_delete") > del_calls_before)
+    check("server_delete_db", "GTEST-02" not in SAVED)
+    check("server_delete_ui_empty", server_deleted["codes"] == [] and server_deleted["empty"] is True
+          and "삭제했습니다" in server_deleted["toast"])
 
     report("server_console_errors", serr)
     check("server_no_console_errors", not serr)

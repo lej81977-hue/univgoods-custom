@@ -112,13 +112,14 @@ API_KEY: "<Supabase anon public 키>",               // Apps Script면 ""
 }
 ```
 
-`features` 가 권한입니다.
+`features` 가 사용 항목(권한)입니다. 관리자 화면에서는 라디오 3종 대신 **항목별 체크박스**로 켜고 끕니다(항목이 늘면 FEAT_LABEL 에 한 줄만 더하면 됩니다).
 
-| 화면 선택 | features | 담당자 화면 |
+| 체크박스 | features | 담당자 화면 |
 | --- | --- | --- |
-| 학위복만 관리 | `{unimoney:false, gown:true}` | 학위복 보유현황만 |
-| 유니머니만 관리 | `{unimoney:true, gown:false}` | 잔여 한도·차감 내역만 |
-| 모두 관리 | `{unimoney:true, gown:true}` | 둘 다 |
+| 학위복만 켜 둠 | `{unimoney:false, gown:true}` | 학위복 보유현황만 |
+| 유니머니만 켜 둠 | `{unimoney:true, gown:false}` | 잔여 한도·차감 내역만 |
+| 둘 다 켜 둠 | `{unimoney:true, gown:true}` | 둘 다 |
+| 둘 다 끔 | — 저장이 막힙니다(“최소 1개 이상의 사용 항목을 선택해 주세요.”) | — |
 
 ---
 
