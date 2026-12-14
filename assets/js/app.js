@@ -18,7 +18,7 @@
       "hero.title": "학위복 · 단체복 · 굿즈 각인<br>행사 선물세트까지",
       "hero.lead": "대학·학과·기관에 필요한 학위복 대여부터 단체복, 기념품, 행사 선물세트까지 예산에 맞게 유니브굿즈에서 준비해 드립니다. 일정과 수량만 알려 주시면 시안부터 납품·행정 서류까지 맞춰 드립니다.",
       "hero.cta1": "상담 · 견적 요청",
-      "hero.cta2": "상품 안내 보기",
+      "hero.cta2": "대표 상품 안내",
       "hero.chip1": "로고 파일만 주시면 시안까지",
       "hero.chip2": "시안 확인 후 제작",
       "hero.chip3": "납품 현장 카드 결제",
@@ -28,7 +28,7 @@
       "hero.sc3": "학교몰 네이버스마트스토어",
 
 
-      "show.title": "상품 안내",
+      "show.title": "대표 상품 안내",
 
       "reel.pending": "촬영본 준비 중",
       "reel.open2": "구성 보기",
@@ -136,6 +136,9 @@
       "um.titleBoth": "유니머니 · 학위복 — 학과 담당자 전용",
       "um.titleGown": "학위복 보유현황 — 학과 담당자 전용",
       "um.lock": "로그아웃 · 잠그기",
+      "um.refresh": "새로고침",
+      "um.refreshed": "최신 정보로 갱신했습니다",
+      "um.refreshErr": "새로고침하지 못했습니다. 연결을 확인하고 다시 눌러 주세요.",
       "um.lead": "학과에서 예산을 먼저 집행하시면 학과 전용 코드와 함께 유니머니 한도가 부여됩니다. 주문·출고 때마다 자동으로 차감되고, 담당 선생님은 학과 코드와 비밀번호로 잔여 한도·사용 내역·학위복 보유현황을 확인하실 수 있습니다.",
       "um.leadUm": "학과에서 예산을 먼저 집행하시면 학과 전용 코드와 함께 유니머니 한도가 부여됩니다. 주문·출고 때마다 자동으로 차감되고, 담당 선생님은 학과 코드와 비밀번호로 잔여 한도와 사용 내역을 확인하실 수 있습니다.",
       "um.s1t": "한도 부여", "um.s1d": "선결제를 진행하시면 학과 전용 코드와 함께 유니머니 한도가 발급됩니다.",
@@ -210,7 +213,7 @@
       "hero.title": "Gowns · groupwear · engraved goods<br>and event gift sets",
       "hero.lead": "From academic gown rentals to groupwear, custom souvenirs and event gift sets for universities, departments and institutions — Univgoods prepares everything to fit your budget. Send us your schedule and quantities, and we will handle design, delivery and paperwork.",
       "hero.cta1": "Request a quote",
-      "hero.cta2": "See the product guide",
+      "hero.cta2": "See featured products",
       "hero.chip1": "Send a logo file, get a design",
       "hero.chip2": "Production after proof approval",
       "hero.chip3": "Card terminal payment on delivery",
@@ -220,7 +223,7 @@
       "hero.sc3": "School Mall (Naver Smart Store)",
 
 
-      "show.title": "Product guide",
+      "show.title": "Featured products",
 
       "reel.pending": "Footage in production",
       "reel.open2": "See what's in it",
@@ -328,6 +331,9 @@
       "um.titleBoth": "UniMoney · Gowns — department access",
       "um.titleGown": "Gown inventory — department access",
       "um.lock": "Log out · Lock",
+      "um.refresh": "Refresh",
+      "um.refreshed": "Updated with the latest data",
+      "um.refreshErr": "Could not refresh. Check the connection and try again.",
       "um.lead": "When a department processes its budget in advance, we issue a department code together with a UniMoney limit. Every order and release is deducted automatically, and staff can check the remaining limit, history and gown inventory with the code and password.",
       "um.leadUm": "When a department processes its budget in advance, we issue a department code together with a UniMoney limit. Every order and release is deducted automatically, and staff can check the remaining limit and history with the code and password.",
       "um.s1t": "Limit issued", "um.s1d": "Once the prepayment goes through, the department code and its UniMoney limit are issued.",
@@ -490,6 +496,11 @@
      실제 데이터는 SJStore(assets/js/store.js)가 서버 또는 seed-data.js 에서 가져옵니다. */
   var UMDATA = {};
   var lastUm = null;
+
+  /* '새로고침'용으로 마지막 인증에 쓴 코드·비밀번호를 메모리에만 잠깐 들고 있습니다.
+     저장소(localStorage·쿠키·URL)에는 남기지 않고, 잠그면 바로 지웁니다. */
+  var currentAuthCode = null;
+  var currentAuthPw = null;
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -692,7 +703,10 @@
   /* 다시 잠그기: 게이트만 남기고 모든 내용을 지운다 */
   function umLock(reset) {
     lastUm = null;
+    currentAuthCode = null;
+    currentAuthPw = null;
     UMDATA = {};
+    umMsg(null);
     umSetFeatures(null);
     umSetTitle(null);
     if (umOpen) umOpen.hidden = true;
@@ -725,6 +739,9 @@
         return;
       }
       umUnlock(code, data);
+      /* 새로고침이 다시 인증을 요청할 수 있게 방금 통한 코드·비밀번호만 담아 둔다 */
+      currentAuthCode = code;
+      currentAuthPw = pw;
     }).catch(function () {
       umLock(false);
       umShowError(true);
@@ -755,6 +772,82 @@
       if (umCode) umCode.focus();
     });
   }
+
+  /* ---- 새로고침: 다시 로그인하지 않고 서버에서 최신 수량·잔여 한도를 다시 받아 그린다 */
+  var umRefreshBtn = document.getElementById("umRefresh");
+  var umRefreshMsg = document.getElementById("umRefreshMsg");
+  var umMsgTimer = null;
+  var umRefreshing = false;
+
+  /* 갱신 안내는 짧게 한 줄로만 — 성공은 잠시 뒤에 지우고, 실패는 남겨 둔다. */
+  function umMsg(key, isErr, suffix) {
+    if (!umRefreshMsg) return;
+    if (umMsgTimer) { window.clearTimeout(umMsgTimer); umMsgTimer = null; }
+    if (!key) {
+      umRefreshMsg.hidden = true;
+      umRefreshMsg.removeAttribute("data-i18n");
+      umRefreshMsg.textContent = "";
+      umRefreshMsg.classList.remove("is-err");
+      return;
+    }
+    umRefreshMsg.setAttribute("data-i18n", key);
+    umRefreshMsg.textContent = t(key) + (suffix || "");
+    umRefreshMsg.classList.toggle("is-err", !!isErr);
+    umRefreshMsg.hidden = false;
+    if (!isErr) {
+      umMsgTimer = window.setTimeout(function () { umMsg(null); }, 4000);
+    }
+  }
+
+  function umBusy(on) {
+    if (!umRefreshBtn) return;
+    umRefreshBtn.disabled = !!on;
+    umRefreshBtn.classList.toggle("is-busy", !!on);
+    if (on) umRefreshBtn.setAttribute("aria-busy", "true");
+    else umRefreshBtn.removeAttribute("aria-busy");
+  }
+
+  function umClock() {
+    var d = new Date();
+    var h = d.getHours(), m = d.getMinutes();
+    return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
+  }
+
+  function umRefresh() {
+    if (umRefreshing) return;
+    var code = currentAuthCode;
+    var pw = currentAuthPw;
+    /* 잠근契거나 아직 인증하지 않았으면 아무 일도 하지 않는다. */
+    if (!code || code !== lastUm || !store) return;
+    umRefreshing = true;
+    umBusy(true);
+    umMsg(null);
+
+    store.deptAuth(code, pw).then(function (data) {
+      if (!data) {
+        /* 코드·비밀번호가 서버에서 더 이상 통해지 않으면(재발급·폐기) 게이트로 돌아간다 */
+        umLock(true);
+        umShowError(true);
+        if (umCode) umCode.focus();
+        return;
+      }
+      /* 관리자가 권한·수량을 바꿨을 수 있으니 패널 구성·제목도 최신값에 맞춘다 */
+      UMDATA[code] = data;
+      var feats = data.features || { unimoney: true, gown: true };
+      umSetFeatures(feats);
+      umSetTitle(feats);
+      umRender(code);
+      umMsg("um.refreshed", false, " · " + umClock());
+    }).catch(function () {
+      /* 연결이 잠깐 끊긴 경우에는 보던 내용을 지우지 않고 안내만 남긴다 */
+      umMsg("um.refreshErr", true);
+    }).then(function () {
+      umRefreshing = false;
+      umBusy(false);
+    });
+  }
+
+  if (umRefreshBtn) umRefreshBtn.addEventListener("click", umRefresh);
 
   /* ------------------------------------------- unimoney (quiet, folded by default) */
   var umSec = document.getElementById("unimoney");

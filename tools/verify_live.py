@@ -21,8 +21,9 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://sanjinimall.com/"
 CACHE_VERSION = "?v=20261214h"
-# 이번 배포(학위복 보유 수량만 표시)에서 올린 style.css · app.js 캐시 버전
-ASSET_VERSION = "20261214i"
+# 이번 배포(담당자 화면 '새로고침' 버튼 · Hero '대표 상품 안내')에서 올린 캐시 버전
+CSS_VERSION = "20261214k"
+JS_VERSION = "20261214l"
 DEPT_CODE = os.environ.get("SJ_DEPT_CODE", "")
 DEPT_PW = os.environ.get("SJ_DEPT_PW", "")
 
@@ -109,6 +110,9 @@ def run(pw):
     page = ctx.new_page()
     errors = []
     page.on("console", lambda m: errors.append(f"{m.type}: {m.text}") if m.type == "error" else None)
+    # 담당자 화면 새로고침이 서버(dept_auth)를 다시 부르는지 요청 기록으로 본다
+    auth_requests = []
+    page.on("request", lambda r: auth_requests.append(r.url) if "dept_auth" in r.url else None)
 
     page.goto(BASE + "?live=" + str(int(time.time())) + "#unimoney", wait_until="load")
     page.wait_for_timeout(900)
@@ -119,7 +123,7 @@ def run(pw):
         config: (document.querySelector('script[src*="config.js"]') || {}).src || '' })""")
     report("live_assets", assets)
     check("live_cache_version", "?v=" in assets["css"] and "?v=" in assets["js"])
-    check("live_asset_version", ASSET_VERSION in assets["css"] and ASSET_VERSION in assets["js"])
+    check("live_asset_version", CSS_VERSION in assets["css"] and JS_VERSION in assets["js"])
     check("live_config_version", CACHE_VERSION in assets["config"])
 
     cfg = page.evaluate("() => ({ url: window.SJ_CONFIG.API_URL, mode: window.SJ_CONFIG.API_MODE,"
@@ -128,6 +132,36 @@ def run(pw):
     check("live_server_mode", cfg["store"] == "server" and "supabase.co" in cfg["url"]
           and cfg["mode"] == "supabase")
     check("live_no_demo_password", cfg["pw"] == "")
+
+    # Hero 오른쪽 버튼 — '대표 상품 안내'가 이 페이지의 #items 로 바로 연결되는지
+    hcta = page.evaluate("""() => {
+        const b = document.querySelector('.hero__cta a[data-i18n="hero.cta2"]');
+        return b ? { text: b.innerText.trim(), href: b.getAttribute('href'),
+                     target: b.getAttribute('target'), rel: b.getAttribute('rel'),
+                     items: !!document.getElementById('items') } : null;
+    }""")
+    report("live_hero_cta2", hcta)
+    check("live_hero_cta2_items", hcta is not None and hcta["text"] == "대표 상품 안내"
+          and hcta["href"] == "#items" and hcta["target"] is None and hcta["rel"] is None
+          and hcta["items"] is True)
+
+    # 문의 표 '온라인 주문' — 상품 안내 바로가기와 같은 세 쇼핑몰 링크가 모두 걸려 있는지
+    cstore = page.evaluate("""() => {
+        const row = Array.from(document.querySelectorAll('.cinfo tbody tr'))
+          .find(tr => tr.querySelector('th') && tr.querySelector('th').innerText.trim() === '온라인 주문');
+        if (!row) return null;
+        const links = Array.from(row.querySelectorAll('a'));
+        return { names: links.map(a => a.innerText.trim()),
+                 hrefs: links.map(a => a.getAttribute('href')),
+                 targets: links.map(a => a.getAttribute('target')),
+                 rels: links.map(a => a.getAttribute('rel')) };
+    }""")
+    report("live_contact_store", cstore)
+    check("live_contact_store_links", cstore is not None and cstore["hrefs"] == [
+        "https://univgoods.kr/shop/list.php?cate=902", "https://univgoods.kr",
+        "https://smartstore.naver.com/univgoods"]
+          and all(t == "_blank" for t in cstore["targets"])
+          and all("noopener" in (r or "") for r in cstore["rels"]))
 
     fold = page.evaluate("() => document.getElementById('unimoney').classList.contains('is-open')")
     check("live_opens_from_hash", fold is True)
@@ -180,6 +214,50 @@ def run(pw):
         page.evaluate("() => document.getElementById('umOpen').scrollIntoView({block: 'start', behavior: 'instant'})")
         page.wait_for_timeout(300)
         page.locator("#umOpen").screenshot(path=ROOT + "/verify-live-um-dept.png")
+
+        # 담당자 화면 '새로고침' — 다시 로그인하지 않고 서버에서 잡값을 다시 받아 갱신
+        rbtn = page.evaluate("""() => {
+            const acts = document.querySelector('#umOpen .umopen__acts');
+            const r = document.getElementById('umRefresh');
+            const l = document.getElementById('umLock');
+            const rr = r ? r.getBoundingClientRect() : null;
+            const lr = l ? l.getBoundingClientRect() : null;
+            return {
+              inBar: !!acts && acts.parentElement.classList.contains('umopen__bar'),
+              ids: acts ? Array.from(acts.children).map(c => c.id) : [],
+              text: r ? r.innerText.trim() : '',
+              i18nKey: r ? (r.querySelector('span') || {}).getAttribute('data-i18n') : '',
+              lockText: l ? l.innerText.trim() : '',
+              size: rr ? [Math.round(rr.width), Math.round(rr.height)] : [0, 0],
+              sameLine: !!rr && !!lr && Math.abs((rr.top + rr.height / 2) - (lr.top + lr.height / 2)) < 4
+            };
+        }""")
+        report("live_refresh_bar", rbtn)
+        check("live_refresh_button", rbtn["inBar"] is True and rbtn["ids"] == ["umRefresh", "umLock"]
+              and rbtn["text"] == "새로고침" and rbtn["i18nKey"] == "um.refresh"
+              and rbtn["lockText"].find("잠그기") >= 0 and rbtn["sameLine"] is True
+              and rbtn["size"][1] >= 34)
+        before = len(auth_requests)
+        page.click("#umRefresh")
+        page.wait_for_timeout(3000)
+        rf = page.evaluate("""() => ({
+            gate: !document.getElementById('umGate').hidden,
+            open: !document.getElementById('umOpen').hidden,
+            err: !document.getElementById('umErr').hidden,
+            busy: document.getElementById('umRefresh').getAttribute('aria-busy'),
+            disabled: document.getElementById('umRefresh').disabled,
+            msg: document.getElementById('umRefreshMsg').innerText.trim(),
+            msgErr: document.getElementById('umRefreshMsg').className.indexOf('is-err') >= 0,
+            gownCards: document.querySelectorAll('#umOpen .umg__card').length,
+            balance: (document.querySelector('#umOpen .umbal__num') || {}).innerText || ''
+        })""")
+        report("live_refresh_result", {**rf, "auth_requests": len(auth_requests) - before})
+        check("live_refresh_refetches_server", len(auth_requests) - before >= 1)
+        check("live_refresh_stays_open", rf["open"] is True and rf["gate"] is False
+              and rf["err"] is False and rf["busy"] is None and rf["disabled"] is False
+              and rf["gownCards"] == 3)
+        check("live_refresh_message", rf["msgErr"] is False and "갱신했습니다" in rf["msg"])
+        page.locator("#umOpen .umopen__bar").screenshot(path=ROOT + "/verify-live-um-refresh.png")
 
     # 관리자 화면 — 비밀번호는 저장소에 두지 않는다(서버 모드 표시만 확인)
     adm = ctx.new_page()

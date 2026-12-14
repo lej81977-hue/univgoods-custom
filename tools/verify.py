@@ -344,6 +344,36 @@ def run(pw):
           and all(w >= 34 and h >= 34 for w, h in sc["keycapBoxes"])
           and all(b[2] >= 44 for b in sc["rowBoxes"]))
     check("hero_shortcuts_no_arrows", sc is not None and sc["arrows"] == [])
+    # 2026-12-14 사용자 요청: Hero 오른쪽 버튼을 '대표 상품 안내'로 바꾸고 이 페이지의 #items 로 바로 연결
+    hcta = page.evaluate("""() => {
+        const b = document.querySelector('.hero__cta a[data-i18n="hero.cta2"]');
+        const t = document.getElementById('items');
+        return b ? {
+          text: b.innerText.trim(), href: b.getAttribute('href'),
+          target: b.getAttribute('target'), rel: b.getAttribute('rel'),
+          inPage: b.getAttribute('href') === '#items' && !!t,
+          targetExists: !!t && Math.round(t.getBoundingClientRect().height) > 0,
+          besideCta1: !!document.querySelector('.hero__cta a[data-i18n="hero.cta1"]')
+        } : null;
+    }""")
+    report("hero_cta2", hcta)
+    check("hero_cta2_label", hcta is not None and hcta["text"] == "대표 상품 안내")
+    check("hero_cta2_links_items", hcta is not None and hcta["inPage"] is True
+          and hcta["targetExists"] is True and hcta["target"] is None and hcta["rel"] is None)
+    # 실제 클릭으로 #items 섹션까지 내려가는지 (주소 해시 + 섹션이 화면 안에 들어오는지)
+    page.click('.hero__cta a[data-i18n="hero.cta2"]')
+    page.wait_for_timeout(700)
+    hgoto = page.evaluate("""() => {
+        const t = document.getElementById('items');
+        const r = t.getBoundingClientRect();
+        return { hash: location.hash, top: Math.round(r.top), inView: r.top < window.innerHeight && r.bottom > 0,
+                 scrollY: Math.round(window.scrollY) };
+    }""")
+    report("hero_cta2_jump", hgoto)
+    check("hero_cta2_jumps_to_items", hgoto["hash"] == "#items" and hgoto["inView"] is True
+          and hgoto["scrollY"] > 200)
+    page.evaluate("() => window.scrollTo(0, 0)")
+    page.wait_for_timeout(250)
     check("hero_shortcuts_two_columns",
           sc is not None and sc["cols"] == 2 and sc["sideBySide"] is True
           and sc["width"] >= 260 and sc["insideWrap"] is True)
@@ -386,6 +416,13 @@ def run(pw):
             && links.length === 1 && links[0].getAttribute('href') === 'https://univgoods.kr'
             && head.innerText.indexOf('판촉물 사이트') < 0
             && head.innerText.indexOf('기존 상품 찾기') < 0; }"""))
+    # 2026-12-14 사용자 요청: #items 제목도 '대표 상품 안내' — 외부 쇼핑몰 링크는 그대로 둔다
+    check("items_title_copy", page.evaluate("""() => {
+        const h = document.querySelector('#items .sec__head .h2');
+        const a = h ? h.querySelector('a') : null;
+        return !!h && h.innerText.trim() === '대표 상품 안내'
+            && !!a && a.getAttribute('href') === 'https://univgoods.kr';
+    }"""))
     # 2026-12-14 사용자 요청: '세부 품목 / 취급 품목 한눈에' 영역을 통째로 삭제
     report("catalog_left", page.evaluate("""() => ({
         grids: document.querySelectorAll('#itemGrid').length,
@@ -666,6 +703,163 @@ def run(pw):
     check("um_gown_note", "보유 수량" in gown["note"])
     check("um_gown_no_currency", not re.search(r"\d{1,3}(,\d{3})+\s*원", page.inner_text("#umGown")))
 
+    # ④ 새로고침 — 다시 로그인하지 않고 최신 수량·유니머니를 서버에서 다시 받아 즉시 갱신
+    rbar = page.evaluate("""() => {
+        const acts = document.querySelector('#umOpen .umopen__acts');
+        const r = document.getElementById('umRefresh');
+        const l = document.getElementById('umLock');
+        const head = document.querySelector('#umOpen .umopen__head');
+        const rr = r ? r.getBoundingClientRect() : null;
+        const lr = l ? l.getBoundingClientRect() : null;
+        const ab = acts ? acts.getBoundingClientRect() : null;
+        const svg = r ? r.querySelector('svg') : null;
+        return {
+          actsInBar: !!acts && acts.parentElement.classList.contains('umopen__bar'),
+          ids: acts ? Array.from(acts.children).map(c => c.id) : [],
+          text: r ? r.innerText.trim() : '',
+          i18nKey: r ? (r.querySelector('span') || {}).getAttribute('data-i18n') : '',
+          lockText: l ? l.innerText.trim() : '',
+          size: rr ? [Math.round(rr.width), Math.round(rr.height)] : [0, 0],
+          lockSize: lr ? [Math.round(lr.width), Math.round(lr.height)] : [0, 0],
+          gap: rr && lr ? Math.round(lr.left - rr.right) : -1,
+          sameLine: !!rr && !!lr && Math.abs((rr.top + rr.height / 2) - (lr.top + lr.height / 2)) < 4,
+          clearOfHead: !!rr && !!head && rr.left >= Math.round(head.getBoundingClientRect().right) - 4,
+          svgPath: svg ? (svg.querySelector('path') || {}).getAttribute('d') : '',
+          visible: !!ab && ab.width > 0 && ab.height > 0 && !!rr && rr.width > 0
+        };
+    }""")
+    report("um_refresh_bar", rbar)
+    check("um_refresh_button",
+          rbar["actsInBar"] is True and rbar["ids"] == ["umRefresh", "umLock"]
+          and rbar["text"] == "새로고침" and rbar["i18nKey"] == "um.refresh"
+          and rbar["lockText"].find("잠그기") >= 0 and rbar["visible"] is True
+          and rbar["size"][1] >= 34 and rbar["sameLine"] is True and rbar["gap"] >= 4)
+    check("um_refresh_icon", rbar["svgPath"].startswith("M21.5 2v6h-6"))
+
+    # 인증 요청을 세어 두면 '다시 로그인하지 않았다'를 증명할 수 있다 (응답도 조금 늦춰 로딩 상태를 본다)
+    page.evaluate("""() => {
+        window.__authCalls = [];
+        window.__origAuth = window.SJStore.deptAuth;
+        window.SJStore.deptAuth = function (code, pw) {
+          window.__authCalls.push([code, pw]);
+          const orig = window.__origAuth;
+          return new Promise(function (res) { window.setTimeout(function () { res(orig(code, pw)); }, 350); });
+        };
+    }""")
+    # 관리자가 관리자 화면에서 수량을 바꾼 상황: 부여 한도 480→900, 박사 S 2→7벌
+    page.evaluate("""() => window.SJStore.listDepartments().then(function (list) {
+        list.forEach(function (d) { if (d.code === 'DEMO-A101') { d.granted = 900;
+          d.gowns.forEach(function (g) { if (g.kind === 'phd') g.sizes[0].have = 7; }); } });
+        return window.SJStore.replaceAll(list); })""")
+    page.click("#umRefresh")
+    busy = page.evaluate("""() => {
+        const r = document.getElementById('umRefresh');
+        const svg = r.querySelector('svg');
+        return { ariaBusy: r.getAttribute('aria-busy'), cls: r.className, disabled: r.disabled,
+                 anim: getComputedStyle(svg).animationName,
+                 msgHidden: document.getElementById('umRefreshMsg').hidden };
+    }""")
+    report("um_refresh_busy", busy)
+    check("um_refresh_busy_state", busy["ariaBusy"] == "true" and "is-busy" in busy["cls"]
+          and busy["disabled"] is True and busy["anim"] == "umSpin")
+    page.wait_for_timeout(900)
+    fresh = page.evaluate("""() => ({
+        remain: document.querySelector('.umbal__num').innerText.trim(),
+        stats: Array.from(document.querySelectorAll('.umbal__stats b')).map(b => b.innerText.trim()),
+        gownSum: document.querySelector('.umg__sum').innerText.trim(),
+        gateVisible: !document.getElementById('umGate').hidden,
+        openVisible: !document.getElementById('umOpen').hidden,
+        errVisible: !document.getElementById('umErr').hidden,
+        ariaBusy: document.getElementById('umRefresh').getAttribute('aria-busy'),
+        disabled: document.getElementById('umRefresh').disabled,
+        msg: document.getElementById('umRefreshMsg').innerText.trim(),
+        msgErr: document.getElementById('umRefreshMsg').className.indexOf('is-err') >= 0,
+        msgShown: !document.getElementById('umRefreshMsg').hidden
+    })""")
+    report("um_refresh_result", fresh)
+    check("um_refresh_refetches", page.evaluate("() => window.__authCalls.length") == 1
+          and page.evaluate("() => window.__authCalls[0]") == ["DEMO-A101", "1234"])
+    check("um_refresh_updates", fresh["remain"] == "735" and fresh["stats"] == ["900", "165", "735"]
+          and fresh["gownSum"] == "보유 15벌")
+    check("um_refresh_stays_open", fresh["gateVisible"] is False and fresh["openVisible"] is True
+          and fresh["errVisible"] is False and fresh["ariaBusy"] is None and fresh["disabled"] is False)
+    check("um_refresh_message", fresh["msgShown"] is True and fresh["msgErr"] is False
+          and "갱신했습니다" in fresh["msg"])
+    # 안내는 몇 초 뒤 스스로 사라진다
+    page.wait_for_timeout(4400)
+    check("um_refresh_message_autohide",
+          page.evaluate("() => document.getElementById('umRefreshMsg').hidden") is True)
+
+    # 권한(이용 항목)이 바뀌어도 새로고침 한 번으로 화면 구성이 따라온다 — 학위복 끄기 → 켜기
+    page.evaluate("""() => window.SJStore.listDepartments().then(function (list) {
+        list.forEach(function (d) { if (d.code === 'DEMO-A101') d.features = { unimoney: true, gown: false }; });
+        return window.SJStore.replaceAll(list); })""")
+    page.click("#umRefresh")
+    page.wait_for_timeout(800)
+    off = um_feature_state(page)
+    report("um_refresh_permissions", {k: off[k] for k in
+        ["single", "tracks", "gownInDom", "gownCards", "balVisible", "titleKey"]})
+    check("um_refresh_applies_permissions",
+          off["gownInDom"] is False and off["gownCards"] == 0 and off["single"] is True
+          and off["balVisible"] is True and off["titleKey"] == "um.title")
+    # 원래대로 돌려 놓고 새로고침 — 둘 다 · 부여 480 · 박사 S 2벌
+    page.evaluate("""() => window.SJStore.listDepartments().then(function (list) {
+        list.forEach(function (d) { if (d.code === 'DEMO-A101') { d.granted = 480;
+          d.features = { unimoney: true, gown: true };
+          d.gowns.forEach(function (g) { if (g.kind === 'phd') g.sizes[0].have = 2; }); } });
+        return window.SJStore.replaceAll(list); })""")
+    page.click("#umRefresh")
+    page.wait_for_timeout(800)
+    back = um_feature_state(page)
+    check("um_refresh_restores", back["gownVisible"] is True and back["gownCards"] == 3
+          and back["single"] is False and back["titleKey"] == "um.titleBoth"
+          and page.inner_text(".umbal__num").strip() == "315")
+
+    # 연결이 끊긴 경우 — 보던 내용은 지우지 않고 안내만 남긴다
+    page.evaluate("""() => { window.SJStore.deptAuth = function () {
+        return Promise.reject(new Error('NETWORK')); }; }""")
+    page.click("#umRefresh")
+    page.wait_for_timeout(500)
+    net = page.evaluate("""() => ({
+        gateVisible: !document.getElementById('umGate').hidden,
+        openVisible: !document.getElementById('umOpen').hidden,
+        remain: document.querySelector('.umbal__num').innerText.trim(),
+        msg: document.getElementById('umRefreshMsg').innerText.trim(),
+        msgErr: document.getElementById('umRefreshMsg').className.indexOf('is-err') >= 0,
+        ariaBusy: document.getElementById('umRefresh').getAttribute('aria-busy'),
+        disabled: document.getElementById('umRefresh').disabled
+    })""")
+    report("um_refresh_network", net)
+    check("um_refresh_network_keeps_view",
+          net["openVisible"] is True and net["gateVisible"] is False and net["remain"] == "315"
+          and net["msgErr"] is True and "새로고침하지 못했습니다" in net["msg"]
+          and net["ariaBusy"] is None and net["disabled"] is False)
+    page.evaluate("() => { window.SJStore.deptAuth = window.__origAuth; }")
+
+    # 발급 정보가 폐기·재발급되어 더 이상 통하지 않으면 그때만 게이트로 돌아간다
+    page.evaluate("""() => window.SJStore.listDepartments().then(function (list) {
+        list.forEach(function (d) { if (d.code === 'DEMO-A101') d.pw = '9999'; });
+        return window.SJStore.replaceAll(list); })""")
+    page.click("#umRefresh")
+    page.wait_for_timeout(600)
+    revoked = um_gate_state(page)
+    report("um_refresh_revoked", {k: revoked[k] for k in
+        ["gateVisible", "openVisible", "errVisible", "codeValue", "gownCards", "balanceNums"]})
+    check("um_refresh_revoked_returns_gate",
+          revoked["gateVisible"] is True and revoked["openVisible"] is False
+          and revoked["errVisible"] is True and revoked["codeValue"] == ""
+          and revoked["gownCards"] == 0 and revoked["balanceNums"] == 0)
+    # 원래 비밀번호로 되돌리고 다시 인증 — 이후 검사는 잠금 해제된 A101 상태에서 이어진다
+    page.evaluate("""() => window.SJStore.listDepartments().then(function (list) {
+        list.forEach(function (d) { if (d.code === 'DEMO-A101') d.pw = '1234'; });
+        return window.SJStore.replaceAll(list); })""")
+    page.fill("#umCode", "DEMO-A101")
+    page.fill("#umPw", "1234")
+    page.click("#umSubmit")
+    page.wait_for_timeout(500)
+    check("um_reauth_after_revoked", page.evaluate("() => !document.getElementById('umOpen').hidden")
+          and page.inner_text(".umbal__num").strip() == "315")
+
     # ③-b 금액 천 단위 콤마 — 부여 한도를 12,500 으로 잠깐 올려 다시 열면 12,500 / 12,335
     cpage = ctx.new_page()
     cpage.goto(URL, wait_until="load")
@@ -720,6 +914,19 @@ def run(pw):
           and locked["codeValue"] == "" and locked["pwValue"] == "")
     check("um_lock_hides_scheme", not any(w in locked["panelText"] for w in
           ["한도 부여", "보안 · 관리 원칙", "학위복 보유현황", "잔여 유니머니"]))
+    # 잠그면 새로고침용으로 들고 있던 코드·비밀번호도 지운다 — 숨은 버튼을 눌러도 아무 요청도 없어야 한다
+    page.evaluate("""() => { window.__lockCalls = 0; const o = window.__origAuth;
+        window.SJStore.deptAuth = function (c, p) { window.__lockCalls++; return o(c, p); };
+        document.getElementById('umRefresh').click(); }""")
+    page.wait_for_timeout(450)
+    after_lock = page.evaluate("""() => ({ calls: window.__lockCalls,
+        gate: !document.getElementById('umGate').hidden,
+        open: !document.getElementById('umOpen').hidden,
+        msgHidden: document.getElementById('umRefreshMsg').hidden })""")
+    report("um_refresh_after_lock", after_lock)
+    check("um_refresh_cleared_after_lock", after_lock["calls"] == 0 and after_lock["gate"] is True
+          and after_lock["open"] is False and after_lock["msgHidden"] is True)
+    page.evaluate("() => { window.SJStore.deptAuth = window.__origAuth; }")
 
     # 체험용 칩: 코드·비번 자동 입력 후 바로 열림
     page.click('.umchip[data-code="DEMO-A101"]')
@@ -839,6 +1046,43 @@ def run(pw):
 
     # 상담·문의
     report("contact_info_rows", page.evaluate("() => document.querySelectorAll('.cinfo tbody tr').length"))
+    # 2026-12-14 사용자 요청: '온라인 주문' 행도 첫 화면 '상품 안내 바로가기'와 같은 세 쇼핑몰로 연결
+    cstore = page.evaluate("""() => {
+        const row = Array.from(document.querySelectorAll('.cinfo tbody tr'))
+          .find(tr => tr.querySelector('th') && tr.querySelector('th').innerText.trim() === '온라인 주문');
+        if (!row) return null;
+        const links = Array.from(row.querySelectorAll('a'));
+        const sc = Array.from(document.querySelectorAll('.hero__shortcuts a.shortcut'));
+        const cell = row.querySelector('td');
+        const cr = cell.getBoundingClientRect();
+        const w = document.documentElement.clientWidth;
+        return {
+          count: links.length,
+          names: links.map(a => a.innerText.trim()),
+          hrefs: links.map(a => a.getAttribute('href')),
+          targets: links.map(a => a.getAttribute('target')),
+          rels: links.map(a => a.getAttribute('rel')),
+          heroHrefs: sc.map(a => a.getAttribute('href')),
+          heroNames: sc.map(a => a.querySelector('.shortcut__name').innerText.trim()),
+          heights: links.map(a => Math.round(a.getBoundingClientRect().height)),
+          rows: Array.from(new Set(links.map(a => Math.round(a.getBoundingClientRect().top)))).length,
+          fits: cr.right <= w + 1 && cr.width > 0,
+          oldCopyGone: row.innerText.indexOf('스마트스토어에서도 구매할 수 있습니다') < 0
+        };
+    }""")
+    report("contact_store_links", cstore)
+    check("contact_store_three_links",
+          cstore is not None and cstore["count"] == 3
+          and cstore["hrefs"] == ["https://univgoods.kr/shop/list.php?cate=902",
+                                  "https://univgoods.kr",
+                                  "https://smartstore.naver.com/univgoods"]
+          and cstore["hrefs"] == cstore["heroHrefs"]
+          and cstore["names"] == cstore["heroNames"]
+          and all(t == "_blank" for t in cstore["targets"])
+          and all("noopener" in (r or "") for r in cstore["rels"]))
+    check("contact_store_links_tidy",
+          cstore is not None and cstore["fits"] is True and cstore["oldCopyGone"] is True
+          and all(h >= 18 for h in cstore["heights"]) and cstore["rows"] <= 2)
     report("contact_info_head", page.inner_text(".cinfo").replace("\n", " | ")[:120])
 
     over = page.evaluate("""() => {
@@ -1312,6 +1556,41 @@ def run(pw):
         const w = document.documentElement.clientWidth;
         return Array.from(document.querySelectorAll('#unimoney .umgown, #unimoney .umg__card, #unimoney .umopen__top'))
           .every(el => el.getBoundingClientRect().right <= w + 1); }"""))
+    # 모바일에서도 새로고침 · 로그아웃이 한 줄에 나란히, 누를 수 있는 크기로 남는다
+    mrf = mp.evaluate("""() => {
+        const acts = document.querySelector('#umOpen .umopen__acts');
+        const r = document.getElementById('umRefresh').getBoundingClientRect();
+        const l = document.getElementById('umLock').getBoundingClientRect();
+        const w = document.documentElement.clientWidth;
+        return { ids: Array.from(acts.children).map(c => c.id),
+                 refresh: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)],
+                 lock: [Math.round(l.left), Math.round(l.top), Math.round(l.width), Math.round(l.height)],
+                 sameLine: Math.abs((r.top + r.height / 2) - (l.top + l.height / 2)) < 4,
+                 gap: Math.round(l.left - r.right),
+                 fits: r.left >= -1 && l.right <= w + 1 && r.width >= 80 && l.width >= 100,
+                 text: document.getElementById('umRefresh').innerText.trim() };
+    }""")
+    report("mobile_um_refresh_bar", mrf)
+    check("mobile_um_refresh_bar_ok", mrf["ids"] == ["umRefresh", "umLock"]
+          and mrf["sameLine"] is True and mrf["gap"] >= 4 and mrf["fits"] is True
+          and mrf["refresh"][3] >= 30 and mrf["lock"][3] >= 30 and mrf["text"] == "새로고침")
+    mp.tap("#umRefresh")
+    mp.wait_for_timeout(700)
+    mrr = mp.evaluate("""() => ({
+        open: !document.getElementById('umOpen').hidden,
+        gate: !document.getElementById('umGate').hidden,
+        msg: document.getElementById('umRefreshMsg').innerText.trim(),
+        msgErr: document.getElementById('umRefreshMsg').className.indexOf('is-err') >= 0,
+        busy: document.getElementById('umRefresh').getAttribute('aria-busy'),
+        gownCards: document.querySelectorAll('#umOpen .umg__card').length
+    })""")
+    report("mobile_um_refresh", mrr)
+    check("mobile_um_refresh_works", mrr["open"] is True and mrr["gate"] is False
+          and mrr["msgErr"] is False and "갱신했습니다" in mrr["msg"]
+          and mrr["busy"] is None and mrr["gownCards"] == 3)
+    mp.evaluate("() => document.getElementById('umOpen').scrollIntoView({block: 'start', behavior: 'instant'})")
+    mp.wait_for_timeout(300)
+    mp.locator("#umOpen .umopen__bar").screenshot(path=OUT + "/verify-mobile-um-refresh.png")
     mp.evaluate("() => document.getElementById('umOpen').scrollIntoView({block: 'start', behavior: 'instant'})")
     mp.wait_for_timeout(400)
     mp.screenshot(path=OUT + "/verify-mobile-unimoney-auth.png")

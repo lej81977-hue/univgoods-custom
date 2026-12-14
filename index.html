@@ -36,7 +36,7 @@
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261214i">
+<link rel="stylesheet" href="assets/css/style.css?v=20261214k">
 <script>document.documentElement.className += " js";</script>
 
 <script type="application/ld+json">
@@ -133,7 +133,7 @@
       <p class="hero__lead" data-i18n="hero.lead">대학·학과·기관에 필요한 학위복 대여부터 단체복, 기념품, 행사 선물세트까지 예산에 맞게 유니브굿즈에서 준비해 드립니다. 일정과 수량만 알려 주시면 시안부터 납품·행정 서류까지 맞춰 드립니다.</p>
       <div class="hero__cta">
         <a class="btn btn--primary" href="#contact" data-i18n="hero.cta1">상담 · 견적 요청</a>
-        <a class="btn btn--line" href="https://univgoods.kr" target="_blank" rel="noopener" data-i18n="hero.cta2">상품 안내 보기</a>
+        <a class="btn btn--line" href="#items" data-i18n="hero.cta2">대표 상품 안내</a>
       </div>
       <ul class="hero__notes">
         <li data-i18n="hero.chip1">로고 파일만 주시면 시안까지</li>
@@ -234,7 +234,7 @@
   <div class="wrap">
     <div class="sec__head">
       <div>
-        <h2 class="h2"><a href="https://univgoods.kr" target="_blank" rel="noopener"><span data-i18n="show.title">상품 안내</span></a></h2>
+        <h2 class="h2"><a href="https://univgoods.kr" target="_blank" rel="noopener"><span data-i18n="show.title">대표 상품 안내</span></a></h2>
       </div>
     </div>
 
@@ -421,7 +421,13 @@
           <tr><th scope="row" data-i18n="ct.addr">주소</th><td data-i18n="ct.addrv">부산광역시 금정구 금강로 194번길 7-3, 세원빌딩 2층 201호</td></tr>
           <tr><th scope="row" data-i18n="ct.pay">결제 · 정산</th><td data-i18n="ct.payv">납품 시 현장 카드 단말기 결제</td></tr>
           <tr><th scope="row" data-i18n="ct.docs">행정 서류</th><td data-i18n="ct.docsv">견적서 · 거래명세서 · 전자세금계산서 · 사업자등록증 · 통장사본 · 승낙사항</td></tr>
-          <tr><th scope="row" data-i18n="ct.store">온라인 주문</th><td><a href="https://smartstore.naver.com/univgoods" target="_blank" rel="noopener" data-i18n="ct.storev">스마트스토어에서도 구매할 수 있습니다</a></td></tr>
+          <tr><th scope="row" data-i18n="ct.store">온라인 주문</th><td>
+            <span class="storelinks">
+              <a href="https://univgoods.kr/shop/list.php?cate=902" target="_blank" rel="noopener" data-i18n="hero.sc1">오피스용품</a>
+              <a href="https://univgoods.kr" target="_blank" rel="noopener" data-i18n="hero.sc2">홍보물품</a>
+              <a href="https://smartstore.naver.com/univgoods" target="_blank" rel="noopener" data-i18n="hero.sc3">학교몰 네이버스마트스토어</a>
+            </span>
+          </td></tr>
         </tbody>
       </table>
 
@@ -556,11 +562,18 @@
               <p class="umopen__kick" data-i18n="um.openKick">담당자 인증 완료</p>
               <h2 class="h2 um__title" data-i18n="um.title">유니머니 — 학과 선결제 한도</h2>
             </div>
-            <button class="btn btn--line umlock" type="button" id="umLock">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="15" height="10" rx="2"/><path d="M7.5 10V7a4 4 0 0 1 8 0v3"/></svg>
-              <span data-i18n="um.lock">로그아웃 · 잠그기</span>
-            </button>
+            <div class="umopen__acts">
+              <button class="btn btn--line umrefresh" type="button" id="umRefresh">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3L21.5 8M22 12.5a10 10 0 0 1-18.8 4.2L2.5 16"/></svg>
+                <span data-i18n="um.refresh">새로고침</span>
+              </button>
+              <button class="btn btn--line umlock" type="button" id="umLock">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="15" height="10" rx="2"/><path d="M7.5 10V7a4 4 0 0 1 8 0v3"/></svg>
+                <span data-i18n="um.lock">로그아웃 · 잠그기</span>
+              </button>
+            </div>
           </div>
+          <p class="umopen__msg" id="umRefreshMsg" role="status" aria-live="polite" hidden></p>
 
           <div class="umopen__top">
             <div class="umopen__col">
@@ -677,6 +690,6 @@
 <script src="assets/js/config.js?v=20261214h"></script>
 <script src="assets/js/seed-data.js?v=20261214a"></script>
 <script src="assets/js/store.js?v=20261214i"></script>
-<script src="assets/js/app.js?v=20261214i" defer></script>
+<script src="assets/js/app.js?v=20261214l" defer></script>
 </body>
 </html>
