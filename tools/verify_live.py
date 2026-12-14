@@ -64,6 +64,7 @@ def feature_state(page):
           gownHeads: (() => { const c = document.querySelector('#umOpen .umg__card');
             return c ? Array.from(c.querySelectorAll('th')).map(t => t.innerText.trim()) : []; })(),
           gownStates: Array.from(document.querySelectorAll('#umOpen .umg__st')).map(e => e.innerText.trim()),
+          gownText: (document.querySelector('#umOpen .umgown') || {}).innerText || '',
           balInDom: !!document.querySelector('#umOpen .umbal'),
           balVisible: vis(document.querySelector('#umOpen .umbal')),
           balanceNums: document.querySelectorAll('#umOpen .umbal__num').length,
@@ -159,7 +160,11 @@ def run(pw):
         report("live_dept", {k: s[k] for k in ["single", "tracks", "gownCards", "gownLots", "gownHeads",
                                                "gownStates", "balanceNums", "balance", "title"]})
         check("live_dept_auth", s["openVisible"] and not s["gateVisible"])
-        check("live_dept_layout", s["single"] is True and s["tracks"] == 1 and centered(s))
+        # 학위복만 쓰는 학과면 1단, 유니머니도 쓰면 유니머니 + 학위복 2단
+        if s["balanceNums"] == 0:
+            check("live_dept_layout", s["single"] is True and s["tracks"] == 1 and centered(s))
+        else:
+            check("live_dept_layout", s["single"] is False and s["tracks"] == 2)
         # 유니머니 권한이 없는 학과(학위복만)라면 유니머니 영역이 없어야 한다
         if s["balanceNums"] == 0:
             check("live_dept_um_hidden", s["balInDom"] is False and s["guideInDom"] is False
@@ -171,7 +176,7 @@ def run(pw):
               and all(re.fullmatch(r"보유 \d+벌", x.strip()) for x in s["gownLots"]))
         check("live_dept_gown_states", bool(s["gownStates"])
               and set(s["gownStates"]) <= {"대여 가능", "대여불가"})
-        check("live_dept_no_rent_words", not any(w in s["text"] for w in ["대여 중", "잔여", "대여 마감"]))
+        check("live_dept_no_rent_words", not any(w in s["gownText"] for w in ["대여 중", "잔여", "대여 마감"]))
         page.evaluate("() => document.getElementById('umOpen').scrollIntoView({block: 'start', behavior: 'instant'})")
         page.wait_for_timeout(300)
         page.locator("#umOpen").screenshot(path=ROOT + "/verify-live-um-dept.png")
