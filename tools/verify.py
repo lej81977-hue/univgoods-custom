@@ -285,6 +285,64 @@ def run(pw):
     check("hero_summary_removed", page.evaluate("""() => document.querySelector('.hero__aside') === null
         && document.querySelector('.facts') === null
         && document.getElementById('sumCap') === null"""))
+
+    # 2026-12-14 사용자 요청: PC 첫 화면 오른쪽 '상품 안내 바로가기' 3종 + 화살표 대신 키캡 클릭
+    sc = page.evaluate("""() => {
+        const box = document.querySelector('.hero__shortcuts');
+        if (!box) return null;
+        const rows = Array.from(box.querySelectorAll('a.shortcut'));
+        const rb = box.getBoundingClientRect();
+        const heroIn = document.querySelector('.hero__in');
+        const heroInB = heroIn.getBoundingClientRect();
+        const textB = document.querySelector('.hero__text').getBoundingClientRect();
+        return {
+          title: (box.querySelector('.shortcuts__title') || {}).innerText || '',
+          names: rows.map(a => a.querySelector('.shortcut__name').innerText.trim()),
+          hrefs: rows.map(a => a.getAttribute('href')),
+          targets: rows.map(a => a.getAttribute('target')),
+          rels: rows.map(a => a.getAttribute('rel')),
+          keycaps: rows.map(a => { const k = a.querySelector('.keycap');
+            return k ? k.innerText.trim() : null; }),
+          keycapBoxes: Array.from(box.querySelectorAll('.keycap')).map(k => {
+            const k2 = k.getBoundingClientRect();
+            return [Math.round(k2.width), Math.round(k2.height)]; }),
+          rowBoxes: rows.map(a => { const r = a.getBoundingClientRect();
+            return [Math.round(r.left), Math.round(r.width), Math.round(r.height)]; }),
+          arrows: box.innerText.match(/[\u2192\u2197\u25b6\u203a]/g) || [],
+          cols: getComputedStyle(heroIn).gridTemplateColumns.split(' ').filter(Boolean).length,
+          left: Math.round(rb.left), right: Math.round(rb.right), width: Math.round(rb.width),
+          top: Math.round(rb.top),
+          sideBySide: rb.left >= textB.right - 8 && rb.top < textB.bottom && rb.bottom > textB.top,
+          inHero: document.querySelector('.hero').contains(box),
+          insideWrap: rb.right <= heroInB.right + 1 && rb.left >= heroInB.left - 1,
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+        };
+    }""")
+    report("hero_shortcuts", sc)
+    check("hero_shortcuts_present",
+          sc is not None and sc["title"] == "상품 안내 바로가기" and sc["inHero"] is True)
+    check("hero_shortcuts_three",
+          sc is not None and sc["names"] == ["오피스용품", "홍보물품", "학교몰 네이버스마트스토어"])
+    check("hero_shortcuts_links",
+          sc is not None and sc["hrefs"] == [
+              "https://univgoods.kr/shop/list.php?cate=902",
+              "https://univgoods.kr",
+              "https://smartstore.naver.com/univgoods"]
+          and all(t == "_blank" for t in sc["targets"])
+          and all("noopener" in (r or "") for r in sc["rels"]))
+    check("hero_shortcuts_keycaps",
+          sc is not None and sc["keycaps"] == ["1", "2", "3"]
+          and all(w >= 34 and h >= 34 for w, h in sc["keycapBoxes"])
+          and all(b[2] >= 44 for b in sc["rowBoxes"]))
+    check("hero_shortcuts_no_arrows", sc is not None and sc["arrows"] == [])
+    check("hero_shortcuts_two_columns",
+          sc is not None and sc["cols"] == 2 and sc["sideBySide"] is True
+          and sc["width"] >= 260 and sc["insideWrap"] is True)
+    # 1440 화면 캡처 (첫 화면 오른쪽 카드 확인용)
+    page.evaluate("() => window.scrollTo(0,0)")
+    page.wait_for_timeout(200)
+    page.screenshot(path=OUT + "/verify-hero-1440.png",
+                    clip={"x": 0, "y": 0, "width": 1440, "height": 760})
     check("process_docs_six", page.evaluate("""() => {
         const li = Array.from(document.querySelectorAll('#process .pay__doclist li')).map(el => el.innerText.trim());
         return li.length === 6 && li.some(t => t.indexOf('견적서') >= 0) && li.some(t => t.indexOf('승낙사항') >= 0); }"""))
@@ -722,6 +780,24 @@ def run(pw):
     page.wait_for_timeout(300)
     report("ko_back", page.evaluate("() => document.querySelector('#umOpen .um__title').innerText.replace(/\\n/g, ' / ')"))
 
+    # 영문에서도 바로가기 카드 문구가 모두 영문으로 (한글 남김 없이)
+    page.click('.lang__btn[data-lang="en"]')
+    page.wait_for_timeout(400)
+    sc_en = page.evaluate("""() => {
+        const box = document.querySelector('.hero__shortcuts');
+        return { title: box.querySelector('.shortcuts__title').innerText.trim(),
+                 names: Array.from(box.querySelectorAll('.shortcut__name')).map(e => e.innerText.trim()),
+                 keycaps: Array.from(box.querySelectorAll('.keycap')).map(e => e.innerText.trim()),
+                 hangul: (box.innerText.match(/[\uAC00-\uD7A3]/g) || []).length };
+    }""")
+    report("hero_shortcuts_en", sc_en)
+    check("hero_shortcuts_en_ok",
+          sc_en["title"] == "Product guide shortcuts"
+          and sc_en["names"] == ["Office supplies", "Promotional goods", "School Mall (Naver Smart Store)"]
+          and sc_en["keycaps"] == ["1", "2", "3"] and sc_en["hangul"] == 0)
+    page.click('.lang__btn[data-lang="ko"]')
+    page.wait_for_timeout(300)
+
     # EN view
     page.click('.lang__btn[data-lang="en"]')
     page.wait_for_timeout(300)
@@ -968,9 +1044,37 @@ def run(pw):
     check("mobile_no_hscroll", mp.evaluate(
         "() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"))
 
+    # 모바일: 바로가기 카드는 인사글 아래로 자연스럽게 쌓이고, 키캡도 그대로 누를 수 있게 남는다
+    msc = mp.evaluate("""() => {
+        const box = document.querySelector('.hero__shortcuts');
+        const text = document.querySelector('.hero__text');
+        const rows = Array.from(box.querySelectorAll('a.shortcut'));
+        const rb = box.getBoundingClientRect(), tb = text.getBoundingClientRect();
+        const w = document.documentElement.clientWidth;
+        return {
+          stacked: rb.top >= tb.bottom - 2,
+          cols: getComputedStyle(document.querySelector('.hero__in')).gridTemplateColumns.split(' ').filter(Boolean).length,
+          title: box.querySelector('.shortcuts__title').innerText.trim(),
+          names: rows.map(a => a.querySelector('.shortcut__name').innerText.trim()),
+          keycaps: Array.from(box.querySelectorAll('.keycap')).map(k => {
+            const r = k.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }),
+          rowsFit: rows.every(a => a.getBoundingClientRect().right <= w + 1),
+          width: Math.round(rb.width),
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+        };
+    }""")
+    report("mobile_hero_shortcuts", msc)
+    check("mobile_hero_shortcuts_ok",
+          msc["stacked"] is True and msc["cols"] == 1 and msc["title"] == "상품 안내 바로가기"
+          and len(msc["names"]) == 3 and msc["rowsFit"] is True
+          and all(w >= 34 and h >= 34 for w, h in msc["keycaps"])
+          and msc["overflow"] <= 0)
+
     mp.evaluate("() => window.scrollTo(0,0)")
     mp.wait_for_timeout(200)
     mp.screenshot(path=OUT + "/verify-mobile.png")
+    mp.screenshot(path=OUT + "/verify-hero-390.png",
+                  clip={"x": 0, "y": 0, "width": 390, "height": 844})
     mp.screenshot(path=OUT + "/verify-header-390.png",
                   clip={"x": 0, "y": 0, "width": 390, "height": 130})
     mp.screenshot(path=OUT + "/verify-mobile-full.png", full_page=True)

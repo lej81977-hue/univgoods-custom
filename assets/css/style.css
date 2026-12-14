@@ -228,6 +228,21 @@ table { border-collapse: collapse; }
 }
 .hero__in { display: block; }
 .hero__text { max-width: 50em; }
+
+/* PC에서는 오른쪽에 '상품 안내 바로가기' 카드를 세워 첫 화면 빈 공간을 채운다 */
+@media (min-width: 901px) {
+  .hero__in {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(296px, 26vw, 348px);
+    gap: clamp(32px, 4vw, 64px);
+    align-items: stretch;
+  }
+  .hero__shortcuts {
+    align-self: stretch; margin-top: 0;
+    display: flex; flex-direction: column;
+  }
+  .shortcuts { flex: 1 1 auto; grid-auto-rows: 1fr; }
+}
 .hero__title {
   font-size: clamp(29px, 3.6vw, 47px);
   line-height: 1.26;
@@ -252,6 +267,54 @@ html[lang="en"] .hero__title { font-size: clamp(24px, 2.3vw, 30px); line-height:
   width: 16px; height: 16px; border-radius: 999px;
   background: var(--mint-100); color: var(--mint-ink);
   font-size: 10px; font-weight: 700; line-height: 16px; text-align: center;
+}
+
+/* 상품 안내 바로가기 — 화살표 대신 눌리는 키캡으로 클릭 */
+.hero__shortcuts {
+  margin-top: 30px; padding: 18px 16px 12px;
+  background: var(--white); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.shortcuts__title {
+  padding: 0 8px 4px;
+  font-size: 12.5px; font-weight: 700; letter-spacing: .04em;
+  color: var(--mint-ink);
+}
+.shortcuts { display: grid; gap: 2px; }
+.shortcuts li { display: flex; }
+.shortcuts li + li { border-top: 1px solid var(--line); }
+.shortcut {
+  flex: 1 1 auto;
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 8px; border-radius: var(--radius-sm);
+  transition: background .16s;
+}
+.shortcut:hover, .shortcut:focus-visible { background: var(--mint-50); }
+.shortcut:focus-visible { outline: 3px solid var(--ring); outline-offset: 1px; }
+.shortcut__name {
+  font-size: 15px; font-weight: 600; color: var(--ink); line-height: 1.45;
+}
+
+/* 키캡: 윗면 + 아래 베젤이 있는 입체 키. 누르면 살짝 내려앉는다 */
+.keycap {
+  flex: 0 0 auto; display: grid; place-items: center;
+  width: 44px; height: 44px; border-radius: 9px;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfffe 58%, var(--mint-100) 100%);
+  border: 1px solid var(--mint-200); border-top-color: #ffffff;
+  box-shadow: 0 4px 0 var(--mint-200), 0 5px 7px -4px rgba(11, 143, 132, .22), inset 0 1px 0 #ffffff;
+  font-size: 14px; font-weight: 700; letter-spacing: 0;
+  color: var(--mint-ink);
+  transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+}
+.shortcut:hover .keycap, .shortcut:focus-visible .keycap {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--mint-200), 0 2px 3px -3px rgba(11, 143, 132, .18), inset 0 1px 0 #ffffff;
+  border-color: var(--mint); border-top-color: #ffffff;
+}
+@media (max-width: 620px) {
+  .hero__shortcuts { margin-top: 24px; }
+  .shortcut { padding: 8px 6px; gap: 10px; }
+  .shortcut__name { font-size: 14.5px; }
+  .keycap { width: 38px; height: 38px; }
 }
 
 /* ---------------------------------------------------------------- section */

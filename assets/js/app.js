@@ -22,6 +22,10 @@
       "hero.chip1": "로고 파일만 주시면 시안까지",
       "hero.chip2": "시안 확인 후 제작",
       "hero.chip3": "납품 현장 카드 결제",
+      "hero.scTitle": "상품 안내 바로가기",
+      "hero.sc1": "오피스용품",
+      "hero.sc2": "홍보물품",
+      "hero.sc3": "학교몰 네이버스마트스토어",
 
 
       "show.title": "상품 안내",
@@ -215,6 +219,10 @@
       "hero.chip1": "Send a logo file, get a design",
       "hero.chip2": "Production after proof approval",
       "hero.chip3": "Card terminal payment on delivery",
+      "hero.scTitle": "Product guide shortcuts",
+      "hero.sc1": "Office supplies",
+      "hero.sc2": "Promotional goods",
+      "hero.sc3": "School Mall (Naver Smart Store)",
 
 
       "show.title": "Product guide",
