@@ -29,6 +29,11 @@ OUT = ROOT
 
 FAILURES = []
 
+# config.js 는 실서버(Supabase)를 가리킨다. 아래 시연 모드 구간은 로컬 동작을 보는
+# 것이므로 브라우저에만 로컬 모드를 덮어쓴다(서버 모드 구간은 모의 API 로 따로 검증).
+LOCAL_MODE_JS = """window.SJ_CONFIG_OVERRIDE = {
+    API_URL: '', API_MODE: 'auto', API_KEY: '', ADMIN_PASSWORD: 'sanjini2026' };"""
+
 
 def report(name, value):
     print(f"[{name}] {value}")
@@ -176,6 +181,7 @@ def run(pw):
     # ============================================================ 데스크톱 · 시연 모드
     ctx = browser.new_context(viewport={"width": 1440, "height": 960},
                               device_scale_factor=1, locale="ko-KR")
+    ctx.add_init_script(LOCAL_MODE_JS)
     ctx.grant_permissions(["clipboard-read", "clipboard-write"])
     page = ctx.new_page()
     page.on("console", lambda m: errors.append(f"{m.type}: {m.text}") if m.type == "error" else None)
@@ -364,6 +370,7 @@ def run(pw):
     # ⑨ 모바일
     mctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2,
                                is_mobile=True, has_touch=True, locale="ko-KR")
+    mctx.add_init_script(LOCAL_MODE_JS)
     mp = mctx.new_page()
     mp.on("pageerror", lambda e: errors.append("mobile pageerror: " + str(e)))
     mp.goto(BASE + "/admin.html", wait_until="load")

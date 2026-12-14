@@ -44,6 +44,11 @@ RETIRED_CLASSES = ["core__no", "core__ico", "reel__badge", "reel__film", "reel__
 
 FAILURES = []
 
+# config.js 는 이제 실서버(Supabase)를 가리킨다. 이 검증은 시연(로컬) 모드의
+# 화면·문구·게이트 동작을 보는 것이므로, 브라우저에만 로컬 모드를 덮어쓴다.
+LOCAL_MODE_JS = """window.SJ_CONFIG_OVERRIDE = {
+    API_URL: '', API_MODE: 'auto', API_KEY: '', ADMIN_PASSWORD: 'sanjini2026' };"""
+
 
 def report(name, value):
     print(f"[{name}] {value}")
@@ -206,6 +211,7 @@ def run(pw):
     # ---------------------------------------------------------------- desktop
     ctx = browser.new_context(viewport={"width": 1440, "height": 960},
                               device_scale_factor=1, locale="ko-KR")
+    ctx.add_init_script(LOCAL_MODE_JS)
     page = ctx.new_page()
     page.on("console", lambda m: errors.append(f"{m.type}: {m.text}") if m.type == "error" else None)
     page.on("requestfailed", lambda r: issues.append(f"FAILED {r.url} :: {r.failure}"))
@@ -1094,6 +1100,7 @@ def run(pw):
     # ---------------------------------------------------------------- mobile
     m = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2,
                             is_mobile=True, has_touch=True, locale="ko-KR")
+    m.add_init_script(LOCAL_MODE_JS)
     mp = m.new_page()
     merr, missues = [], []
     mp.on("console", lambda x: merr.append(f"{x.type}: {x.text}") if x.type == "error" else None)
@@ -1279,6 +1286,7 @@ def run(pw):
     # 360px (갤럭시/중저가 안드로이드): 로고 옆 '유니브굿즈'가 KO/EN·햄버거와 겹치지 않는지
     s360 = browser.new_context(viewport={"width": 360, "height": 800}, device_scale_factor=2,
                                is_mobile=True, has_touch=True, locale="ko-KR")
+    s360.add_init_script(LOCAL_MODE_JS)
     sp = s360.new_page()
     sp.goto(URL, wait_until="load")
     sp.wait_for_timeout(700)
