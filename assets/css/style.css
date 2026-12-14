@@ -105,11 +105,6 @@ table { border-collapse: collapse; }
   gap: 8px;
 }
 .h2 a:hover { color: var(--mint-ink); }
-.h2__ext {
-  font-size: 0.7em;
-  color: var(--mint-ink);
-  font-weight: 600;
-}
 .h3 {
   font-size: clamp(19px, 1.8vw, 23px);
   line-height: 1.4;
@@ -331,11 +326,7 @@ html[lang="en"] .hero__title { font-size: clamp(24px, 2.3vw, 30px); line-height:
 }
 .sec__head .kicker { margin-bottom: 8px; }
 .sec__note { font-size: 13.5px; line-height: 1.7; color: var(--muted); text-align: right; }
-.sec__links { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .btn--sm { padding: 8px 13px; font-size: 14px; }
-@media (max-width: 820px) {
-  .sec__links { justify-content: flex-start; }
-}
 
 /* ---------------------------------------------------------------- showcase */
 .showcase {
@@ -627,7 +618,7 @@ html[lang="en"] .hero__title { font-size: clamp(24px, 2.3vw, 30px); line-height:
 .umg__st.is-out { color: #9a3412; }
 .umgown__note { margin-top: 11px; font-size: 12px; line-height: 1.7; color: var(--muted-2); }
 
-/* --- 제도 안내 (한도 부여 → 자동 차감 → 코드·비번 확인 + 보안 원칙) --- */
+/* --- 제도 안내 (한도 부여 · 자동 차감 · 코드·비번 확인 + 보안 원칙) --- */
 .umopen__col { min-width: 0; }
 .umopen__guide {
   margin-top: clamp(22px, 2.6vw, 30px); padding-top: clamp(18px, 2.4vw, 26px);

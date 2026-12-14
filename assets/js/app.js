@@ -29,8 +29,6 @@
 
 
       "show.title": "상품 안내",
-      "show.promo": "판촉물 사이트 바로가기 ↗",
-      "show.store": "기존 상품 찾기 · 스마트스토어 ↗",
 
       "reel.pending": "촬영본 준비 중",
       "reel.open2": "구성 보기",
@@ -63,7 +61,7 @@
       "show.jacket.flag": "사이즈 실측 · 이름표 포장",
       "show.jacket.c1": "학과 · 단과대 · 동아리 단체 제작",
       "show.jacket.c2": "로고 자수 · 패치, 등판·소매 배치 설계",
-      "show.jacket.c3": "사이즈 실측 → 인원별 배분 → 이름표 개별 포장",
+      "show.jacket.c3": "사이즈 실측 · 인원별 배분 · 이름표 개별 포장",
 
       "show.goods.t": "굿즈 각인 · 소량 굿즈", "show.goods.tag": "각인 · 소량",
       "show.goods.spec": "텀블러 · 볼펜 · 키링 / 레이저 각인",
@@ -83,7 +81,7 @@
       "items.kicker": "세부 품목",
       "items.title": "취급 품목 한눈에",
       "items.note": "품목 이름을 누르면 아래 상담 문의에 그대로 담깁니다.",
-      "items.store": "기존 상품 찾기 · 스마트스토어 ↗",
+      "items.store": "기존 상품 찾기 · 스마트스토어",
       "cat.gown": "학위복", "cat.gown.d": "학위모 · 후드 · 숄 포함, 학교 규정에 맞춘 제작·대여·케어",
       "cat.team": "과잠", "cat.team.d": "학과 · 단과대 단체, 로고 자수 · 패치",
       "cat.goods": "굿즈 각인", "cat.goods.d": "레이저 각인 · 소량 제작, 유학생 KO · EN 안내",
@@ -226,8 +224,6 @@
 
 
       "show.title": "Product guide",
-      "show.promo": "Promo goods site ↗",
-      "show.store": "Existing items · Smart Store ↗",
 
       "reel.pending": "Footage in production",
       "reel.open2": "See what's in it",
@@ -260,7 +256,7 @@
       "show.jacket.flag": "Measured sizes · named packing",
       "show.jacket.c1": "Departments, colleges and clubs",
       "show.jacket.c2": "Logo embroidery and patches, placed on the back and sleeve",
-      "show.jacket.c3": "Measured sizes → split per person → named individual packing",
+      "show.jacket.c3": "Measured sizes · split per person · named individual packing",
 
       "show.goods.t": "Engraved goods · small runs", "show.goods.tag": "Engraving · small run",
       "show.goods.spec": "Tumblers · pens · keyrings / laser engraving",
@@ -280,7 +276,7 @@
       "items.kicker": "Item list",
       "items.title": "Everything we make, at a glance",
       "items.note": "Tap an item name and it is added to the enquiry below.",
-      "items.store": "Browse existing products · Smart Store ↗",
+      "items.store": "Browse existing products · Smart Store",
       "cat.gown": "Gowns", "cat.gown.d": "Cap · hood · stole included, made, rented & cared for to school rules",
       "cat.team": "Class jackets", "cat.team.d": "Departments & colleges, logo embroidery · patches",
       "cat.goods": "Engraved goods", "cat.goods.d": "Laser engraving · small runs, KO & EN guidance",

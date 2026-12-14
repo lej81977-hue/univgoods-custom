@@ -364,6 +364,30 @@ def run(pw):
     check("section_order_expected", order == ["top", "process", "items", "contact", "unimoney"])
     check("process_second", order[1:2] == ["process"])
     check("items_third", order[2:3] == ["items"])
+    # 2026-12-14 사용자 요청: #items 상단 중복 바로가기 버튼 2개(판촉물 사이트 / 기존 상품·스마트스토어) 삭제
+    report("items_top_links", page.evaluate("""() => {
+        const head = document.querySelector('#items .sec__head');
+        return { secLinks: document.querySelectorAll('.sec__links').length,
+                 headLinks: Array.from(head.querySelectorAll('a')).map(a => a.innerText.trim() + ' ' + a.getAttribute('href')),
+                 storeLinks: document.querySelectorAll('#items a[href*=\"smartstore.naver.com\"]').length }; }"""))
+    check("items_top_links_removed", page.evaluate("""() => {
+        const head = document.querySelector('#items .sec__head');
+        const links = Array.from(head.querySelectorAll('a'));
+        return document.querySelectorAll('.sec__links').length === 0
+            && links.length === 1 && links[0].getAttribute('href') === 'https://univgoods.kr'
+            && head.innerText.indexOf('판촉물 사이트') < 0
+            && head.innerText.indexOf('기존 상품 찾기') < 0; }"""))
+    check("items_store_link_kept_once", page.evaluate("""() => {
+        const links = Array.from(document.querySelectorAll('#items a[href*=\"smartstore.naver.com\"]'));
+        return links.length === 1 && links[0].closest('.subhead') !== null; }"""))
+    # 2026-12-14 사용자 요청: 사이트 전체 텍스트에서 화살표 문자(→ ↗ ▶ › 등) 제거
+    arrow_hits = page.evaluate("""() => {
+        const re = /[\u2190-\u21FF\u25B6\u25B8\u203A\u00BB\u27A1\u27F6]/;
+        const t = document.body.innerText;
+        return { count: (t.match(new RegExp(re.source, 'g')) || []).length,
+                 sample: t.split('\\n').filter(l => re.test(l)).slice(0, 6) }; }""")
+    report("arrows_in_page", arrow_hits)
+    check("no_text_arrows_sitewide", arrow_hits["count"] == 0)
     check("contact_fourth", order[3:4] == ["contact"])
     check("unimoney_above_footer", page.evaluate("""() => {
         const sec = document.getElementById('unimoney');
@@ -408,6 +432,11 @@ def run(pw):
     check("showcase_cta_case_label", page.evaluate("""() => Array.from(document.querySelectorAll('.reel__cta')).length === 4
         && Array.from(document.querySelectorAll('.reel__cta'))
              .every(b => b.innerText.indexOf('실제 납품 사례 보기') >= 0)"""))
+    # 2026-12-14 사용자 요청: '실제 납품 사례 보기' 옆 화살표 제거 (KO/EN 모두)
+    report("showcase_cta_texts", page.evaluate("""() => Array.from(document.querySelectorAll('.reel__cta'))
+        .map(b => b.innerText.replace(/\\s+/g, ' ').trim())"""))
+    check("showcase_cta_no_arrow", page.evaluate("""() => Array.from(document.querySelectorAll('.reel__cta'))
+        .every(b => !/[\\u2190-\\u21FF\\u25B6\\u25B8\\u203A\\u00BB\\u27A1\\u27F6]/.test(b.innerText))"""))
     report("showcase_frame_ratio", page.evaluate("""() => { const r = document.querySelector('.reel__media').getBoundingClientRect();
         return Math.round(r.width / r.height * 100) / 100; }"""))
     report("showcase_flags", page.evaluate("() => Array.from(document.querySelectorAll('.reel__flag')).map(e => e.innerText)"))
@@ -795,6 +824,18 @@ def run(pw):
           sc_en["title"] == "Product guide shortcuts"
           and sc_en["names"] == ["Office supplies", "Promotional goods", "School Mall (Naver Smart Store)"]
           and sc_en["keycaps"] == ["1", "2", "3"] and sc_en["hangul"] == 0)
+    cta_en = page.evaluate("""() => Array.from(document.querySelectorAll('.reel__cta'))
+        .map(b => b.innerText.replace(/\\s+/g, ' ').trim())""")
+    report("showcase_cta_texts_en", cta_en)
+    check("showcase_cta_no_arrow_en", len(cta_en) == 4
+          and all(v == "See delivery cases" for v in cta_en))
+    arrow_en = page.evaluate("""() => {
+        const re = /[\u2190-\u21FF\u25B6\u25B8\u203A\u00BB\u27A1\u27F6]/;
+        const t = document.body.innerText;
+        return { count: (t.match(new RegExp(re.source, 'g')) || []).length,
+                 sample: t.split('\\n').filter(l => re.test(l)).slice(0, 6) }; }""")
+    report("arrows_in_page_en", arrow_en)
+    check("no_text_arrows_sitewide_en", arrow_en["count"] == 0)
     page.click('.lang__btn[data-lang="ko"]')
     page.wait_for_timeout(300)
 
