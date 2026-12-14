@@ -762,7 +762,90 @@ API_KEY: "",
 
 ---
 
-## 9. 자동 검증
+## 9. 상담 문의 (2026-12-14 추가)
+
+사이트의 **상담 · 문의** 폼은 이제 이메일(formsubmit)뿐 아니라 **Supabase 표에 먼저 저장**됩니다.
+관리자 화면 위쪽의 **`📩 문의 내역`** 탭에서 접수된 문의를 보고, 확인 완료 표시나 삭제를 할 수 있습니다.
+
+| 동작 | 화면 | Supabase RPC | 응답 |
+| --- | --- | --- | --- |
+| 문의 접수 (누구나) | `index.html` 상담 · 문의 폼 | `submit_inquiry` `{p_data}` | `{ok, id}` |
+| 문의 목록 (관리자) | `admin.html` → `📩 문의 내역` | `admin_inquiries` `{p_token}` | `{ok, inquiries[…]}` |
+| 확인 완료/대기/삭제 | 각 문의 카드의 버튼 | `admin_inquiry_status` `{p_token, p_id, p_status}` | `{ok}` |
+
+- `p_status` 값은 `'new'`(확인 대기) · `'done'`(확인 완료) · `'delete'`(삭제) 세 가지입니다.
+- 접수 성공은 **표에 저장됐을 때**만 성공으로 안내합니다(`문의가 정상 접수되었습니다. 확인 후 빠르게 연락드리겠습니다.`).
+- 이메일 사본(formsubmit → univgoods@naver.com)은 저장 성공 뒤 **뒤에서 조용히** 나가며, 그 요청이 실패해도 접수 결과에는 영향을 주지 않습니다.
+- 잠금 전에는 문의 내역이 화면에도 DOM에도 없습니다. **잠그기**를 누르면 문의 목록도 함께 지워집니다.
+- 새 문의가 있으면 상단 `📩 문의 내역` 옆에 **미확인 건수**가 표시됩니다.
+- 표를 직접 열 수는 없고(RLS), 위 세 함수만 표에 접근합니다.
+
+실서버에 이미 적용된 SQL (새로 구축할 때만 실행):
+
+```sql
+create table if not exists public.sj_inquiries (
+  id         uuid primary key default gen_random_uuid(),
+  kind       text not null default '',
+  org        text not null default '',
+  name       text not null default '',
+  phone      text not null default '',
+  email      text not null default '',
+  items      text not null default '',
+  due        text not null default '',
+  size       text not null default '',
+  memo       text not null default '',
+  status     text not null default 'new',
+  created_at timestamptz not null default now()
+);
+alter table public.sj_inquiries enable row level security;
+
+create or replace function public.submit_inquiry(p_data jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  if trim(coalesce(p_data->>'name','')) = '' or trim(coalesce(p_data->phone','')) = '' then
+    return jsonb_build_object('ok', false, 'code', 'REQUIRED');
+  end if;
+  insert into public.sj_inquiries(kind, org, name, phone, email, items, due, size, memo)
+  values (coalesce(p_data->>'kind',''), coalesce(p_data->>'org',''), coalesce(p_data->>'name',''),
+          coalesce(p_data->>'phone',''), coalesce(p_data->>'email',''), coalesce(p_data->>'items',''),
+          coalesce(p_data->>'due',''), coalesce(p_data->>'size',''), coalesce(p_data->>'memo',''))
+  returning id into v_id;
+  return jsonb_build_object('ok', true, 'id', v_id);
+end; $$;
+
+create or replace function public.admin_inquiries(p_token text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v jsonb;
+begin
+  if not public.sj_token_ok(p_token) then return jsonb_build_object('ok', false, 'code', 'AUTH'); end if;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id', i.id, 'kind', i.kind, 'org', i.org, 'name', i.name, 'phone', i.phone, 'email', i.email,
+    'items', i.items, 'due', i.due, 'size', i.size, 'memo', i.memo,
+    'status', i.status, 'created_at', i.created_at) order by i.created_at desc), '[]'::jsonb)
+  into v from public.sj_inquiries i;
+  return jsonb_build_object('ok', true, 'inquiries', v);
+end; $$;
+
+create or replace function public.admin_inquiry_status(p_token text, p_id uuid, p_status text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if not public.sj_token_ok(p_token) then return jsonb_build_object('ok', false, 'code', 'AUTH'); end if;
+  if p_status = 'delete' then
+    delete from public.sj_inquiries where id = p_id;
+  else
+    update public.sj_inquiries set status = coalesce(nullif(trim(p_status),''), 'done') where id = p_id;
+  end if;
+  return jsonb_build_object('ok', true);
+end; $$;
+
+grant execute on function public.submit_inquiry(jsonb), public.admin_inquiries(text),
+  public.admin_inquiry_status(text, uuid, text) to anon;
+```
+
+---
+
+## 10. 자동 검증
 
 ```bash
 # 정적 서버 + 모의 API를 스스로 띄우고 관리자 화면 전체를 확인합니다

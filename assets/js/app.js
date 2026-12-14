@@ -193,8 +193,8 @@
       "f.submit": "상담 문의 보내기", "f.mail": "이메일로 보내기", "f.call": "1688-0147 전화",
 
       "st.sending": "보내는 중입니다…",
-      "st.ok": "문의가 접수되었습니다. 확인 후 담당자가 연락드리겠습니다.",
-      "st.err": "전송이 완료되지 않았습니다. 아래 ‘이메일로 보내기’를 누르면 작성하신 내용이 그대로 담깁니다. 또는 1688-0147로 전화 주세요.",
+      "st.ok": "문의가 정상 접수되었습니다. 확인 후 빠르게 연락드리겠습니다.",
+      "st.err": "접수하지 못했습니다. 잠시 뒤 다시 보내 주시거나, 아래 ‘이메일로 보내기’를 누르면 작성하신 내용이 그대로 담깁니다. 또는 1688-0147로 전화 주세요.",
 
       "foot.tag": "대학 학과·행사 담당자를 위한 제작 파트너.<br>학사 · 석사 · 박사 학위복 · 과잠 · 굿즈 각인 · 행사 선물세트 · 박사가운 공식대리점.",
       "foot.store": "스마트스토어",
@@ -391,8 +391,8 @@
       "f.submit": "Send enquiry", "f.mail": "Send by email", "f.call": "Call 1688-0147",
 
       "st.sending": "Sending…",
-      "st.ok": "Your enquiry has been received. Our staff will contact you shortly.",
-      "st.err": "It did not go through. Use “Send by email” below and your message will be filled in, or call 1688-0147.",
+      "st.ok": "Your enquiry has been received. We will contact you shortly.",
+      "st.err": "It did not go through. Please try again in a moment, or use “Send by email” below and your message will be filled in, or call 1688-0147.",
 
       "foot.tag": "Production partner for university departments and event staff.<br>Bachelor's, master's & doctoral gowns · class jackets · engraved goods · event gift sets · Baksa Gown official reseller.",
       "foot.store": "Smart Store",
@@ -1101,6 +1101,8 @@
   }
 
   /* ---------------------------------------------------------- form */
+  /* 이메일 사본에 담을 칸 — 화면의 문의 항목과 같은 이름 */
+  var INQUIRY_MAIL_FIELDS = ["kind", "org", "name", "phone", "email", "items", "due", "size", "memo"];
   var form = document.getElementById("quoteForm");
   var status = document.getElementById("formStatus");
   var mailBtn = document.getElementById("mailtoBtn");
@@ -1146,6 +1148,39 @@
   }
 
   if (form) {
+    var Store = window.SJStore;
+
+    /* 이메일 사본 — 접수 성공 뒤에 조용히 한 통 더 보냅니다.
+       이 요청이 실패해도 접수 결과에는 영향을 주지 않습니다(formsubmit 인증 전·외부 오류 대비). */
+    function mailCopy(payload) {
+      var data = {};
+      INQUIRY_MAIL_FIELDS.forEach(function (k) { if (payload[k]) data[k] = payload[k]; });
+      data._subject = payload._subject || "[sanjinimall.com] 새 제작 문의";
+      data._template = "table";
+      data._captcha = "false";
+      data.agree = payload.agree || "동의";
+      try {
+        fetch("https://formsubmit.co/ajax/univgoods@naver.com", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify(data)
+        }).catch(function () {});
+      } catch (e) {}
+    }
+
+    /* 예전 방식(이메일만) — 데이터 연결 모듈이 없는 비상시에만 씁니다. */
+    function submitByMail(payload, done) {
+      fetch("https://formsubmit.co/ajax/univgoods@naver.com", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(payload)
+      }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (json) {
+          done(res.ok && (json.success === "true" || json.success === true));
+        });
+      }).catch(function () { done(false); });
+    }
+
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       if (!form.checkValidity()) {
@@ -1159,30 +1194,30 @@
       data.forEach(function (v, k) { payload[k] = v; });
       payload._subject = payload._subject + " · " + (payload.kind || "") + " · " + (payload.org || "");
 
+      /* 스팸 방지용 숨김칸(_honey)에 값이 있으면 접수하지 않고 성공한 척만 합니다. */
+      if (payload._honey) { form.reset(); syncMailto(); return; }
+
       var btn = document.getElementById("submitBtn");
       if (btn) btn.disabled = true;
       setStatus("", "st.sending");
 
-      fetch("https://formsubmit.co/ajax/univgoods@naver.com", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        body: JSON.stringify(payload)
-      }).then(function (res) {
-        return res.json().catch(function () { return {}; }).then(function (json) {
-          var ok = res.ok && (json.success === "true" || json.success === true);
-          if (ok) {
-            setStatus("ok", "st.ok");
-            form.reset();
-            syncMailto();
-          } else {
-            setStatus("err", "st.err");
-          }
-        });
-      }).catch(function () {
-        setStatus("err", "st.err");
-      }).then(function () {
+      function finish(ok) {
         if (btn) btn.disabled = false;
-      });
+        if (ok) {
+          setStatus("ok", "st.ok");
+          form.reset();
+          syncMailto();
+          mailCopy(payload);   /* 이메일 사본은 뒤에서 조용히 */
+        } else {
+          setStatus("err", "st.err");
+        }
+      }
+
+      if (!Store || !Store.submitInquiry) { submitByMail(payload, finish); return; }
+
+      Store.submitInquiry(payload).then(function (res) {
+        finish(!!(res && res.ok));
+      }).catch(function () { finish(false); });
     });
   }
 })();

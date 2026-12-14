@@ -57,10 +57,14 @@ verify-*.png                   검증 스크린샷
 - 헤더 메뉴는 `학과 안내 · 상담 · 문의` 두 가지입니다(진행 절차·상품 안내 링크는 헤더에서 빼고 푸터 메뉴에만 남김). 유니머니 토글 문구도 KO/EN 모두 번역됩니다.
 - 문구는 모두 `assets/js/app.js`의 `I18N` 사전에 있습니다. HTML의 `data-i18n*` 속성 키와 사전 키가 일치해야 합니다.
 
-## 문의 폼 (FormSubmit)
+## 문의 폼 (Supabase 저장 + FormSubmit 메일)
 
-- 수신 `univgoods@naver.com` (`https://formsubmit.co/univgoods@naver.com`), AJAX 전송 후 실패 시 `mailto:` + 전화(1688-0147) 대체 경로를 안내합니다.
-- **최초 1회** FormSubmit이 보내는 활성화 메일에서 링크를 눌러야 실제 전달이 시작됩니다.
+- 접수는 **Supabase `public.sj_inquiries`** 에 먼저 저장됩니다(`submit_inquiry`). 저장이 성공해야 `문의가 정상 접수되었습니다. 확인 후 빠르게 연락드리겠습니다.` 가 뜨고 폼이 비워집니다.
+- 수신 `univgoods@naver.com` (`https://formsubmit.co/univgoods@naver.com`) 메일 사본은 **저장 성공 뒤 뒤에서 조용히** 나갑니다. 그 요청이 실패해도 접수 결과에는 영향이 없습니다.
+- 저장이 실패하면 `mailto:` + 전화(1688-0147) 대체 경로를 안내합니다.
+- 접수된 문의는 `admin.html` → **`📩 문의 내역`** 탭에서 보고, `확인 완료` 표시나 `삭제`를 할 수 있습니다(미확인 건수는 탭 옆 배지).
+- 서버 없이(로컬 모드) 열면 문의는 그 브라우저의 `localStorage('sanjinimall.inquiries.v1')` 에만 쌓입니다.
+- **메일 사본**은 FormSubmit이 보내는 활성화 메일에서 **최초 1회** 링크를 눌러야 실제 전달됩니다(저장은 그와 무관).
 
 ## 유니머니 (UniMoney)
 

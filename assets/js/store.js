@@ -17,6 +17,11 @@
      · admin_list    {token}               → {ok, departments[]} 관리자: 전체 학과
      · admin_save    {token, dept}         → {ok, dept}          관리자: 추가·수정
      · admin_delete  {token, code}         → {ok}                관리자: 삭제
+
+   [상담 문의]  — 서버 모드(Supabase)에서는 아래 세 함수로 표(public.sj_inquiries)에 넣고 읽습니다.
+     · submit_inquiry        {data}                 → {ok, id}          누구나(익명) 접수
+     · admin_inquiries       {token}                → {ok, inquiries[]} 관리자: 문의 목록
+     · admin_inquiry_status  {token, id, status}    → {ok}              관리자: 확인 완료/대기/삭제
    ========================================================================== */
 (function () {
   "use strict";
@@ -34,6 +39,10 @@
   }
   function str(v) { return v == null ? "" : String(v); }
   function upperCode(v) { return str(v).trim().toUpperCase().replace(/\s+/g, ""); }
+
+  /* 상담 문의 — 로컬(시연) 모드에서 쓰는 저장 키와 문의 칸 이름 */
+  var INQUIRY_FIELDS = ["kind", "org", "name", "phone", "email", "items", "due", "size", "memo"];
+  function inquiryKey() { return str(CFG.INQUIRY_KEY) || "sanjinimall.inquiries.v1"; }
 
   function mode() { return str(CFG.API_URL).trim() ? "server" : "local"; }
   function isLocal() { return mode() === "local"; }
@@ -138,6 +147,16 @@
     };
   }
 
+  /* 상담 문의 한 건 — 화면(관리자 문의 내역)이 기대하는 모양으로 맞춥니다. */
+  function normalizeInquiry(q, i) {
+    if (!q) return null;
+    var out = { id: str(q.id) || ("q" + (i + 1)) };
+    INQUIRY_FIELDS.forEach(function (k) { out[k] = str(q[k]).trim(); });
+    out.status = str(q.status) === "done" ? "done" : "new";
+    out.created_at = str(q.created_at || q.createdAt);
+    return out;
+  }
+
   /* 계산 도우미 — 화면과 관리자 화면이 같은 규칙을 씁니다. */
   function usedAmount(dept) {
     return (dept.rows || []).reduce(function (sum, r) { return sum + num(r.amt, 0); }, 0);
@@ -151,6 +170,22 @@
   }
 
   /* ------------------------------------------------------- local (시연) 모드 */
+  /* ------------------------------------------------ local (시연) · 상담 문의 */
+  function readLocalInquiries() {
+    try {
+      var raw = window.localStorage.getItem(inquiryKey());
+      if (!raw) return [];
+      var arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return [];
+      return arr.map(normalizeInquiry).filter(Boolean);
+    } catch (e) { return []; }
+  }
+
+  function writeLocalInquiries(list) {
+    try { window.localStorage.setItem(inquiryKey(), JSON.stringify(list.map(normalizeInquiry))); }
+    catch (e) {}
+  }
+
   function readLocal() {
     try {
       var raw = window.localStorage.getItem(CFG.STORAGE_KEY);
@@ -381,6 +416,80 @@
     };
   }
 
+  /* ------------------------------------------------------- 상담 문의 (접수·조회) */
+  /* 접수: 서버 모드면 Supabase submit_inquiry, 로컬 모드면 localStorage.
+     이름·연락처가 없으면 서버도 거절하므로 여기서 먼저 막습니다. */
+  function submitInquiry(data) {
+    var p = {};
+    INQUIRY_FIELDS.forEach(function (k) { p[k] = str(data && data[k]).trim(); });
+    if (!p.name || !p.phone) return Promise.resolve({ ok: false, code: "REQUIRED" });
+
+    if (isLocal()) {
+      var list = readLocalInquiries();
+      var rec = normalizeInquiry({
+        id: "q" + Date.now(), kind: p.kind, org: p.org, name: p.name, phone: p.phone,
+        email: p.email, items: p.items, due: p.due, size: p.size, memo: p.memo,
+        status: "new", created_at: new Date().toISOString()
+      });
+      list.unshift(rec);
+      writeLocalInquiries(list);
+      return Promise.resolve({ ok: true, id: rec.id, inquiry: clone(rec) });
+    }
+
+    return call("submit_inquiry", { data: p }).then(function (res) {
+      var out = unwrap(res) || {};
+      if (out.ok !== true) {
+        var e = new Error("문의를 접수하지 못했습니다.");
+        e.code = out.code === "REQUIRED" ? "REQUIRED" : "SUBMIT";
+        throw e;
+      }
+      return { ok: true, id: str(out.id) };
+    }).catch(function (e) {
+      return { ok: false, code: (e && e.code) || "NETWORK", error: e };
+    });
+  }
+
+  /* 관리자: 접수된 문의 목록 (최신순). 서버 모드는 관리자 토큰이 필요합니다. */
+  function listInquiries() {
+    if (isLocal()) return Promise.resolve(clone(readLocalInquiries()));
+    return call("admin_inquiries", { token: adminToken() }).then(function (res) {
+      var out = unwrap(res) || {};
+      if (out.ok !== true || !Array.isArray(out.inquiries)) {
+        var e = new Error("문의 내역을 불러오지 못했습니다.");
+        e.code = out.code === "AUTH" ? "AUTH" : "LOAD";
+        throw e;
+      }
+      return out.inquiries.map(normalizeInquiry).filter(Boolean);
+    });
+  }
+
+  /* 관리자: 확인 완료(done) / 확인 대기(new) / 삭제(delete) */
+  function setInquiryStatus(id, status) {
+    var s = status === "delete" ? "delete" : (status === "done" ? "done" : "new");
+    if (!str(id)) return Promise.reject(new Error("문의 번호가 없습니다."));
+
+    if (isLocal()) {
+      var list = readLocalInquiries();
+      var next = [];
+      list.forEach(function (q) {
+        if (str(q.id) !== str(id)) { next.push(q); return; }
+        if (s !== "delete") { q.status = s; next.push(q); }
+      });
+      writeLocalInquiries(next);
+      return Promise.resolve(true);
+    }
+
+    return call("admin_inquiry_status", { token: adminToken(), id: id, status: s }).then(function (res) {
+      var out = unwrap(res) || {};
+      if (out.ok !== true) {
+        var e = new Error("문의 상태를 바꾸지 못했습니다.");
+        e.code = out.code === "AUTH" ? "AUTH" : "SAVE";
+        throw e;
+      }
+      return true;
+    });
+  }
+
   /* --------------------------------------------------------------- public */
   function deptAuth(code, pw) {
     if (isLocal()) {
@@ -408,6 +517,14 @@
     replaceAll: replaceAll,
     resetLocal: resetLocal,
     exportData: exportData,
+
+    /* 상담 문의 */
+    submitInquiry: submitInquiry,
+    listInquiries: listInquiries,
+    setInquiryStatus: setInquiryStatus,
+    localInquiries: readLocalInquiries,
+    normalizeInquiry: normalizeInquiry,
+    INQUIRY_FIELDS: INQUIRY_FIELDS,
 
     /* 화면 공용 계산 */
     emptyDept: emptyDept,

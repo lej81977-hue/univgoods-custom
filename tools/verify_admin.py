@@ -90,6 +90,21 @@ MOCK_DEPT = {
 CALLS = []
 SAVED = {}
 
+# 접수된 상담 문의(모의 서버) — 서버 모드 관리자 문의 내역·공개 폼 접수 시험용
+MOCK_INQ_SEED = [
+    {"id": "11111111-1111-1111-1111-111111111111",
+     "kind": "학사 · 석사 · 박사 학위복 제작·대여", "org": "간호학과", "name": "김간호",
+     "phone": "010-2222-3333", "email": "nurse@pusan.ac.kr", "items": "학사 학위복 30벌",
+     "due": "2월 셋째 주", "size": "M 20 · L 10", "memo": "가슴 로고 자수 희망",
+     "status": "new", "created_at": "2026-12-14T08:30:00+00:00"},
+    {"id": "22222222-2222-2222-2222-222222222222",
+     "kind": "행사 선물세트 제작", "org": "기계공학과", "name": "박기계",
+     "phone": "051-510-0000", "email": "mech@pusan.ac.kr", "items": "선물세트 40세트",
+     "due": "12월 24일", "size": "", "memo": "",
+     "status": "done", "created_at": "2026-12-13T02:10:00+00:00"},
+]
+MOCK_INQ = []
+
 
 class MockAPI(BaseHTTPRequestHandler):
     def log_message(self, *a):
@@ -130,6 +145,19 @@ class MockAPI(BaseHTTPRequestHandler):
                 return self._send(200, {"ok": True, "token": "srv-token"})
             return self._send(200, {"ok": False, "code": "AUTH"})
 
+        # 상담 문의 접수 — 누구나(토큰 없이) 부를 수 있다
+        if action == "submit_inquiry":
+            d = body.get("p_data") or {}
+            if not str(d.get("name") or "").strip() or not str(d.get("phone") or "").strip():
+                return self._send(200, {"ok": False, "code": "REQUIRED"})
+            new_id = "33333333-3333-3333-3333-333333333333"
+            MOCK_INQ.insert(0, {
+                "id": new_id, "kind": d.get("kind", ""), "org": d.get("org", ""),
+                "name": d.get("name", ""), "phone": d.get("phone", ""), "email": d.get("email", ""),
+                "items": d.get("items", ""), "due": d.get("due", ""), "size": d.get("size", ""),
+                "memo": d.get("memo", ""), "status": "new", "created_at": "2026-12-14T09:05:00+00:00"})
+            return self._send(200, {"ok": True, "id": new_id})
+
         token = body.get("p_token")
         if token != "srv-token":
             return self._send(401, {"ok": False, "code": "AUTH"})
@@ -144,6 +172,19 @@ class MockAPI(BaseHTTPRequestHandler):
 
         if action == "admin_delete":
             SAVED.pop(body.get("p_code"), None)
+            return self._send(200, {"ok": True})
+
+        if action == "admin_inquiries":
+            return self._send(200, {"ok": True, "inquiries": list(MOCK_INQ)})
+
+        if action == "admin_inquiry_status":
+            iid, st = body.get("p_id"), body.get("p_status")
+            if st == "delete":
+                MOCK_INQ[:] = [q for q in MOCK_INQ if q["id"] != iid]
+            else:
+                for q in MOCK_INQ:
+                    if q["id"] == iid:
+                        q["status"] = st or "done"
             return self._send(200, {"ok": True})
 
         return self._send(200, {"ok": False, "code": "UNKNOWN"})
@@ -202,6 +243,7 @@ def signed(page):
 def run(pw):
     static_srv = start_static_if_needed()
     mock_srv = start_mock()
+    MOCK_INQ[:] = [dict(q) for q in MOCK_INQ_SEED]
 
     browser = pw.chromium.launch()
     errors = []
@@ -1053,6 +1095,94 @@ def run(pw):
     check("delete_survives_reload", "DEMO-K102" not in list_codes(dp)
           and len(list_codes(dp)) == 3)
 
+    # ⑭ 문의 내역 탭 — 시연(로컬) 모드: 비어 있음 → 접수분 카드 → 확인 완료 → 삭제
+    tabs = dp.evaluate("""() => ({
+        shown: !!document.getElementById('admTabs') && document.getElementById('admTabs').offsetParent !== null,
+        labels: Array.from(document.querySelectorAll('#admTabs .adm-tabs__btn')).map(b => b.innerText.trim()),
+        badge: document.getElementById('admInqBadge').hidden ? '' : document.getElementById('admInqBadge').innerText.trim()
+    })""")
+    report("inq_tabs", tabs)
+    check("inq_tabs_visible", tabs["shown"] is True
+          and tabs["labels"][0] == "학과 관리" and "문의 내역" in tabs["labels"][1])
+
+    dp.click("#admTabInq")
+    dp.wait_for_timeout(500)
+    local_empty = dp.evaluate("""() => ({
+        inqShown: !document.getElementById('admInq').hidden,
+        appHidden: document.getElementById('admApp').hidden,
+        text: document.getElementById('admInqList').innerText,
+        on: document.getElementById('admTabInq').classList.contains('is-on')
+    })""")
+    report("inq_local_empty", local_empty["text"].split("\n")[0])
+    check("inq_switch_hides_depts", local_empty["inqShown"] and local_empty["appHidden"] and local_empty["on"])
+    check("inq_local_empty_state", "아직 접수된 문의가 없습니다" in local_empty["text"])
+
+    dp.evaluate("""() => localStorage.setItem('sanjinimall.inquiries.v1', JSON.stringify([{
+        id: 'q1', kind: '학사 · 석사 · 박사 학위복 제작·대여', org: '간호학과', name: '김간호',
+        phone: '010-2222-3333', email: 'nurse@pusan.ac.kr', items: '학사 학위복 30벌',
+        due: '2월 셋째 주', size: 'M 20 · L 10', memo: '가슴 로고 자수 희망',
+        status: 'new', created_at: '2026-12-14T08:30:00Z' }]))""")
+    dp.click("#admInqReload")
+    dp.wait_for_timeout(500)
+    local_card = dp.evaluate("""() => {
+        const c = document.querySelector('#admInqList .admi-card');
+        if (!c) return null;
+        const t = (sel) => { const e = c.querySelector(sel); return e ? e.innerText.trim() : ''; };
+        return {
+            id: c.getAttribute('data-id'),
+            kind: t('.admi-card__kind'), st: t('.admi-card__st'), date: t('.admi-card__date'),
+            org: t('.admi-card__org'), who: t('.admi-card__who'),
+            meta: Array.from(c.querySelectorAll('.admi-meta__row')).map(r => r.innerText.replace(/\\n/g, ' ')),
+            memo: t('.admi-card__memo'),
+            tel: (c.querySelector('a[href^="tel:"]') || {}).getAttribute ? c.querySelector('a[href^="tel:"]').getAttribute('href') : '',
+            mail: (c.querySelector('a[href^="mailto:"]') || {}).getAttribute ? c.querySelector('a[href^="mailto:"]').getAttribute('href') : '',
+            acts: Array.from(c.querySelectorAll('.admi-card__acts button')).map(b => b.innerText.trim()),
+            badge: document.getElementById('admInqBadge').hidden ? '' : document.getElementById('admInqBadge').innerText.trim(),
+            count: document.getElementById('admInqCount').innerText.trim()
+        };
+    }""")
+    report("inq_local_card", local_card)
+    check("inq_card_fields", local_card is not None
+          and local_card["org"] == "간호학과" and local_card["who"] == "김간호"
+          and local_card["kind"].startswith("학사 · 석사 · 박사") and local_card["st"] == "확인 대기"
+          and local_card["date"].startswith("2026.12.14")
+          and any("010-2222-3333" in m for m in local_card["meta"])
+          and any("nurse@pusan.ac.kr" in m for m in local_card["meta"])
+          and any("학사 학위복 30벌" in m for m in local_card["meta"])
+          and any("2월 셋째 주" in m for m in local_card["meta"])
+          and any("M 20 · L 10" in m for m in local_card["meta"])
+          and local_card["memo"] == "가슴 로고 자수 희망")
+    check("inq_card_links", local_card["tel"] == "tel:01022223333" and local_card["mail"] == "mailto:nurse@pusan.ac.kr")
+    check("inq_card_actions", local_card["acts"] == ["확인 완료로 표시", "삭제"])
+    check("inq_badge_counts_new", local_card["badge"] == "1" and "문의 1건" in local_card["count"])
+    dp.screenshot(path=OUT + "/verify-admin-inquiry-local-1440.png")
+
+    dp.click('#admInqList [data-act="inq-toggle"]')
+    dp.wait_for_timeout(600)
+    local_done = dp.evaluate("""() => ({
+        st: (document.querySelector('#admInqList .admi-card__st') || {}).innerText || '',
+        stored: JSON.parse(localStorage.getItem('sanjinimall.inquiries.v1') || '[]')[0].status,
+        badge: document.getElementById('admInqBadge').hidden ? '' : document.getElementById('admInqBadge').innerText.trim(),
+        act: (document.querySelector('#admInqList [data-act="inq-toggle"]') || {}).innerText || ''
+    })""")
+    report("inq_local_done", local_done)
+    check("inq_toggle_done", local_done["st"] == "확인 완료" and local_done["stored"] == "done"
+          and local_done["badge"] == "" and "확인 완료" in local_done["act"])
+
+    DIALOG_PLAN.clear()
+    DIALOG_PLAN.append("accept")
+    dp.click('#admInqList [data-act="inq-del"]')
+    dp.wait_for_timeout(700)
+    local_del = dp.evaluate("""() => ({
+        cards: document.querySelectorAll('#admInqList .admi-card').length,
+        text: document.getElementById('admInqList').innerText,
+        stored: JSON.parse(localStorage.getItem('sanjinimall.inquiries.v1') || '[]').length,
+        toast: document.getElementById('admToast').innerText.trim()
+    })""")
+    report("inq_local_deleted", local_del)
+    check("inq_delete_local", local_del["cards"] == 0 and local_del["stored"] == 0
+          and "아직 접수된 문의가 없습니다" in local_del["text"] and "삭제했습니다" in local_del["toast"])
+
     dctx.close()
 
     # ============================================================ 서버 모드 (모의 API)
@@ -1145,6 +1275,63 @@ def run(pw):
     check("server_save_memo", "연락완료 (12/14)" in (sv_ppl.get("memo") or ""))
     sp.screenshot(path=OUT + "/verify-admin-server-1440.png")
 
+    # ⑮ 문의 내역 — 서버 모드(모의 API): 잠금 해제 시 배지, 목록, 확인 완료, 삭제
+    srv_badge = sp.evaluate("""() => ({
+        shown: !!document.getElementById('admTabs') && document.getElementById('admTabs').offsetParent !== null,
+        badge: document.getElementById('admInqBadge').hidden ? '' : document.getElementById('admInqBadge').innerText.trim()
+    })""")
+    report("server_inq_badge", srv_badge)
+    check("server_inq_badge", srv_badge["shown"] is True and srv_badge["badge"] == "1")
+
+    sp.click("#admTabInq")
+    sp.wait_for_timeout(600)
+    srv_list = sp.evaluate("""() => ({
+        cards: Array.from(document.querySelectorAll('#admInqList .admi-card')).map(c => ({
+            id: c.getAttribute('data-id'),
+            org: (c.querySelector('.admi-card__org') || {}).innerText || '',
+            who: (c.querySelector('.admi-card__who') || {}).innerText || '',
+            st: (c.querySelector('.admi-card__st') || {}).innerText || '',
+            date: (c.querySelector('.admi-card__date') || {}).innerText || '',
+            memo: (c.querySelector('.admi-card__memo') || {}).innerText || ''
+        })),
+        count: document.getElementById('admInqCount').innerText.trim()
+    })""")
+    report("server_inq_list", srv_list)
+    check("server_inq_list", len(srv_list["cards"]) == 2
+          and srv_list["cards"][0]["org"] == "간호학과" and srv_list["cards"][0]["who"] == "김간호"
+          and srv_list["cards"][0]["st"] == "확인 대기"
+          and srv_list["cards"][1]["st"] == "확인 완료"
+          and "문의 2건" in srv_list["count"] and "확인 대기 1건" in srv_list["count"])
+    check("server_inq_uses_api", "admin_inquiries" in CALLS)
+
+    sp.click('#admInqList .admi-card[data-id="11111111-1111-1111-1111-111111111111"] [data-act="inq-toggle"]')
+    sp.wait_for_timeout(700)
+    srv_toggled = sp.evaluate("""() => ({
+        st: (document.querySelector('#admInqList .admi-card[data-id=\"11111111-1111-1111-1111-111111111111\"] .admi-card__st') || {}).innerText || '',
+        badge: document.getElementById('admInqBadge').hidden ? '' : document.getElementById('admInqBadge').innerText.trim()
+    })""")
+    changed = [q for q in MOCK_INQ if q["id"] == "11111111-1111-1111-1111-111111111111"]
+    report("server_inq_toggled", {"ui": srv_toggled, "mock": changed[0]["status"] if changed else None})
+    check("server_inq_status_api", "admin_inquiry_status" in CALLS
+          and changed and changed[0]["status"] == "done"
+          and srv_toggled["st"] == "확인 완료" and srv_toggled["badge"] == "")
+
+    DIALOG_PLAN.clear()
+    DIALOG_PLAN.append("accept")
+    sp.click('#admInqList .admi-card[data-id="22222222-2222-2222-2222-222222222222"] [data-act="inq-del"]')
+    sp.wait_for_timeout(700)
+    srv_del = sp.evaluate("""() => ({
+        cards: document.querySelectorAll('#admInqList .admi-card').length,
+        toast: document.getElementById('admToast').innerText.trim()
+    })""")
+    report("server_inq_deleted", {"ui": srv_del, "mock_ids": [q["id"] for q in MOCK_INQ]})
+    check("server_inq_delete_api", len(MOCK_INQ) == 1
+          and all(q["id"] != "22222222-2222-2222-2222-222222222222" for q in MOCK_INQ)
+          and srv_del["cards"] == 1 and "삭제했습니다" in srv_del["toast"])
+    sp.screenshot(path=OUT + "/verify-admin-inquiry-server-1440.png")
+    sp.click("#admTabDept")
+    sp.wait_for_timeout(300)
+
     # 서버 모드 index — 모의 API 학과로 인증, 체험 칩은 숨김
     st = sctx.new_page()
     st.goto(BASE + "/index.html#unimoney", wait_until="load")
@@ -1169,6 +1356,54 @@ def run(pw):
     report("server_index_acc", sv_acc_tags)
     check("server_index_acc_tags", sv_acc_tags == ["후드(주황) 7개", "후드(노랑) 3개", "모자 9개"])
     st.screenshot(path=OUT + "/verify-admin-server-team-1440.png")
+
+    # 공개 상담 문의 — 서버 모드에서는 Supabase submit_inquiry 로 접수(이메일 사본은 뒤에서 조용히)
+    st.route("https://formsubmit.co/**", lambda r: r.abort())
+    st.fill("#f-name", "정교직")
+    st.fill("#f-org", "사범대학 교육학과")
+    st.fill("#f-phone", "010-7777-8888")
+    st.fill("#f-email", "edu@pusan.ac.kr")
+    st.fill("#f-items", "학위복 12벌")
+    st.fill("#f-due", "1월 둘째 주")
+    st.fill("#f-size", "M 8 · L 4")
+    st.fill("#f-memo", "학과 로고 인쇄")
+    st.check('input[name="agree"]')
+    st.evaluate("() => document.querySelector('#contact').scrollIntoView({block: 'start'})")
+    st.wait_for_timeout(200)
+    st.click("#submitBtn")
+    st.wait_for_timeout(1400)
+    st_res = st.evaluate("""() => ({
+        status: document.getElementById('formStatus').innerText.trim(),
+        org: document.getElementById('f-org').value,
+        local: localStorage.getItem('sanjinimall.inquiries.v1'),
+        sending: document.getElementById('submitBtn').disabled
+    })""")
+    report("server_form_result", {"status": st_res["status"], "org": st_res["org"],
+                                   "local": st_res["local"], "disabled": st_res["sending"]})
+    check("server_form_ok", "정상 접수" in st_res["status"] and st_res["sending"] is False)
+    check("server_form_reset", st_res["org"] == "")
+    check("server_form_no_localstorage", st_res["local"] is None)
+    posted = [q for q in MOCK_INQ if q["name"] == "정교직"]
+    report("server_form_posted", posted)
+    check("server_form_submit_inquiry", "submit_inquiry" in CALLS and len(posted) == 1
+          and posted[0]["org"] == "사범대학 교육학과" and posted[0]["status"] == "new"
+          and posted[0]["items"] == "학위복 12벌")
+    st.screenshot(path=OUT + "/verify-admin-form-saved-390.png")
+
+    # 관리자 문의 내역에 방금 접수한 문의가 새 건수와 함께 뜬다
+    sp.click("#admTabInq")
+    sp.wait_for_timeout(700)
+    srv_new = sp.evaluate("""() => ({
+        first: (document.querySelector('#admInqList .admi-card .admi-card__who') || {}).innerText || '',
+        cards: document.querySelectorAll('#admInqList .admi-card').length,
+        badge: document.getElementById('admInqBadge').hidden ? '' : document.getElementById('admInqBadge').innerText.trim(),
+        count: document.getElementById('admInqCount').innerText.trim()
+    })""")
+    report("server_inq_after_form", srv_new)
+    check("server_inq_after_form", srv_new["first"] == "정교직" and srv_new["cards"] == 2
+          and srv_new["badge"] == "1" and "확인 대기 1건" in srv_new["count"])
+    sp.click("#admTabDept")
+    sp.wait_for_timeout(300)
     st.close()
 
     # ⑬ 서버 모드 코드 변경 — admin_save 뒤에 admin_delete 로 옛 코드까지 지운다
@@ -1211,6 +1446,24 @@ def run(pw):
     check("server_delete_db", "GTEST-02" not in SAVED)
     check("server_delete_ui_empty", server_deleted["codes"] == [] and server_deleted["empty"] is True
           and "삭제했습니다" in server_deleted["toast"])
+
+    # ⑯ 잠그면 문의 내역(이름·연락처)도 화면·DOM에서 사라지고 전환 탭이 숨는다
+    DIALOG_PLAN.clear()
+    DIALOG_PLAN.append("accept")
+    sp.click("#admLock")
+    sp.wait_for_timeout(700)
+    after_lock = sp.evaluate("""() => ({
+        gate: !document.getElementById('admGate').hidden,
+        tabs: !!document.getElementById('admTabs') && document.getElementById('admTabs').offsetParent !== null,
+        inqShown: !document.getElementById('admInq').hidden,
+        cards: document.getElementById('admInqList').children.length,
+        hasName: document.body.innerHTML.indexOf('정교직') >= 0,
+        badge: document.getElementById('admInqBadge').hidden ? '' : document.getElementById('admInqBadge').innerText.trim()
+    })""")
+    report("inq_lock_clears", after_lock)
+    check("inq_lock_clears", after_lock["gate"] is True and after_lock["tabs"] is False
+          and after_lock["inqShown"] is False and after_lock["cards"] == 0
+          and after_lock["hasName"] is False and after_lock["badge"] == "")
 
     report("server_console_errors", serr)
     check("server_no_console_errors", not serr)

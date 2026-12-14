@@ -1433,22 +1433,46 @@ def run(pw):
 
     err_before = len(errors)
     net_before = len(issues)
-    page.route("https://formsubmit.co/**", lambda route: route.abort())
+    # ① 접수 실패 — 서버(저장소)가 실패를 돌려주면 오류 안내가 뜨고 입력 내용은 그대로 남는다
+    page.evaluate("""() => {
+        window.__origSubmitInquiry = window.SJStore.submitInquiry;
+        window.SJStore.submitInquiry = function () { return Promise.resolve({ ok: false, code: 'NETWORK' }); };
+    }""")
     page.click("#submitBtn")
-    page.wait_for_timeout(1200)
+    page.wait_for_timeout(800)
     report("status_on_failure", page.inner_text("#formStatus").strip()[:60])
     report("fields_kept_on_failure", page.input_value("#f-org"))
+    check("form_error_on_store_failure", "접수하지 못했습니다" in page.inner_text("#formStatus"))
+    check("form_keeps_fields_on_failure", page.input_value("#f-org") == "○○대학교 ○○학과")
+    page.evaluate("() => { window.SJStore.submitInquiry = window.__origSubmitInquiry; }")
     del errors[err_before:]
-    del issues[net_before:]  # 의도적으로 끊은 요청
+    del issues[net_before:]
     page.screenshot(path=OUT + "/verify-form-fallback.png")
 
+    # ② 접수 성공 — DB 저장(localStorage)이 기준. 이메일 사본(formsubmit)은 뒤에서 조용히 나가고 결과에 영향 없음
+    mails = []
     page.unroute("https://formsubmit.co/**")
-    page.route("https://formsubmit.co/**", lambda route: route.fulfill(
-        status=200, content_type="application/json", body='{"success":"true","message":"ok"}'))
+    page.route("https://formsubmit.co/**", lambda route: (mails.append(route.request.post_data), route.abort()))
+    page.evaluate("() => localStorage.removeItem('sanjinimall.inquiries.v1')")
+    err_before = len(errors)
+    net_before = len(issues)
     page.click("#submitBtn")
     page.wait_for_timeout(1200)
     report("status_on_success", page.inner_text("#formStatus").strip()[:60])
     report("form_reset_after_success", page.input_value("#f-org") == "")
+    saved = page.evaluate("() => JSON.parse(localStorage.getItem('sanjinimall.inquiries.v1') || '[]')")
+    report("inquiry_saved_local", saved)
+    check("form_ok_after_db_save", "정상 접수" in page.inner_text("#formStatus"))
+    check("form_reset_after_success", page.input_value("#f-org") == "")
+    check("inquiry_saved_local", len(saved) == 1
+          and saved[0]["name"] == "김교직" and saved[0]["org"] == "○○대학교 ○○학과"
+          and saved[0]["phone"] == "010-1234-5678" and saved[0]["items"] == "과잠 40벌"
+          and saved[0]["status"] == "new" and bool(saved[0]["created_at"]))
+    check("inquiry_mail_copy_background", len(mails) == 1 and "김교직" in (mails[0] or ""))
+    del errors[err_before:]
+    del issues[net_before:]
+    page.unroute("https://formsubmit.co/**")
+    page.screenshot(path=OUT + "/verify-form-saved.png")
 
     # 상품 카드 · 구성 모달 · 문의 폼
     page.evaluate("() => document.getElementById('showcase').scrollIntoView()")

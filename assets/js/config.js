@@ -31,6 +31,8 @@
 
     /* 저장 키 — 바꾸면 기존 로컬 데이터가 보이지 않습니다. */
     STORAGE_KEY: "sanjinimall.departments.v1",
+    /* 상담 문의 — 로컬(시연) 모드에서만 쓰는 저장 키. 서버 모드는 Supabase 표를 씁니다. */
+    INQUIRY_KEY: "sanjinimall.inquiries.v1",
     SESSION_KEY: "sanjinimall.admin.token",
 
     /* 요청 제한 시간(ms) */

@@ -2,6 +2,8 @@
 """Live check of https://sanjinimall.com — 배포본이 실서버(Supabase)에 붙어 있는지 확인.
 
     LD_LIBRARY_PATH=/workspace/.libs2 python3 tools/verify_live.py
+    # 관리자 문의 내역까지 확인:  SJ_ADMIN_PW=... python3 tools/verify_live.py
+    # 실제 폼 접수→관리자 확인→삭제 1회:  SJ_ADMIN_PW=... SJ_LIVE_INQUIRY=1 python3 tools/verify_live.py
 
 config.js 가 실서버를 가리키므로 라이브는 '서버 모드'입니다.
   · 체험용(DEMO-*) 코드 칩은 보이지 않아야 합니다.
@@ -23,9 +25,13 @@ BASE = "https://sanjinimall.com/"
 CACHE_VERSION = "?v=20261214h"
 # 이번 배포(석사 학위복 후드 색상 · 모자 수량)에서 올린 캐시 버전
 CSS_VERSION = "20261214n"
-JS_VERSION = "20261214o"
+JS_VERSION = "20261214p"
 DEPT_CODE = os.environ.get("SJ_DEPT_CODE", "")
 DEPT_PW = os.environ.get("SJ_DEPT_PW", "")
+# 관리자 비밀번호는 저장소에 두지 않는다. 문의 내역 화면까지 라이브에서 확인할 때만 환경변수로 넘긴다.
+ADMIN_PW = os.environ.get("SJ_ADMIN_PW", "")
+# SJ_LIVE_INQUIRY=1 이면 실제 사이트 폼으로 시험 문의를 한 건 넣고, 관리자에서 확인한 뒤 지운다(기본값은 꺼짐).
+LIVE_INQUIRY = os.environ.get("SJ_LIVE_INQUIRY", "") == "1"
 
 FAILURES = []
 
@@ -302,6 +308,129 @@ def run(pw):
     report("live_admin_hint", adm.inner_text("#admHint").strip())
     check("live_admin_server_chip", "서버" in adm.inner_text("#admMode"))
     check("live_admin_no_demo_hint", "sanjini2026" not in adm.inner_text("#admHint"))
+
+    # 화면 전환 탭은 잠금 전에는 숨고, 문의 내역은 DOM에도 비어 있어야 한다
+    adm_locked = adm.evaluate("""() => ({
+        tabs: !!document.getElementById('admTabs'),
+        tabsShown: !!document.getElementById('admTabs') && document.getElementById('admTabs').offsetParent !== null,
+        inq: !!document.getElementById('admInq'),
+        inqShown: !!document.getElementById('admInq') && !document.getElementById('admInq').hidden,
+        cards: document.getElementById('admInqList') ? document.getElementById('admInqList').children.length : -1
+    })""")
+    report("live_admin_tabs_locked", adm_locked)
+    check("live_admin_tabs_locked", adm_locked["tabs"] is True and adm_locked["tabsShown"] is False
+          and adm_locked["inq"] is True and adm_locked["inqShown"] is False and adm_locked["cards"] == 0)
+
+    test_name = ""
+    if ADMIN_PW:
+        adm.fill("#admPw", ADMIN_PW)
+        adm.click("#admGateBtn")
+        adm.wait_for_timeout(2600)
+        unlocked = adm.evaluate("""() => ({
+            app: !document.getElementById('admApp').hidden,
+            gate: !document.getElementById('admGate').hidden,
+            tabsShown: !!document.getElementById('admTabs') && document.getElementById('admTabs').offsetParent !== null,
+            labels: Array.from(document.querySelectorAll('#admTabs .adm-tabs__btn')).map(b => b.innerText.trim())
+        })""")
+        report("live_admin_unlock", unlocked)
+        check("live_admin_unlock_tabs", unlocked["app"] is True and unlocked["gate"] is False
+              and unlocked["tabsShown"] is True
+              and unlocked["labels"][0] == "학과 관리" and "문의 내역" in unlocked["labels"][1])
+
+        adm.click("#admTabInq")
+        adm.wait_for_timeout(2200)
+        iq = adm.evaluate("""() => ({
+            inq: !document.getElementById('admInq').hidden,
+            appHidden: document.getElementById('admApp').hidden,
+            count: document.getElementById('admInqCount').innerText.trim(),
+            cards: document.querySelectorAll('#admInqList .admi-card').length,
+            badge: document.getElementById('admInqBadge').hidden ? '' : document.getElementById('admInqBadge').innerText.trim()
+        })""")
+        report("live_admin_inquiry_tab", iq)
+        check("live_admin_inquiry_tab", iq["inq"] is True and iq["appHidden"] is True
+              and ("문의" in iq["count"] or "접수된 문의가 없습니다" in iq["count"]))
+        adm.screenshot(path=ROOT + "/verify-live-inquiry-admin-1440.png")
+
+        if LIVE_INQUIRY:
+            test_name = "현장검증" + time.strftime("%m%d%H%M%S")
+            try:
+                # ① 실제 사이트 폼으로 접수
+                page.goto(BASE + "?live=" + str(int(time.time())) + "#contact", wait_until="load")
+                page.wait_for_timeout(900)
+                page.fill("#f-name", test_name)
+                page.fill("#f-org", "검증용 학과")
+                page.fill("#f-phone", "010-0000-0000")
+                page.fill("#f-email", "verify@example.com")
+                page.fill("#f-items", "검증용 1건")
+                page.fill("#f-due", "검증")
+                page.fill("#f-size", "-")
+                page.fill("#f-memo", "자동 검증용 문의입니다. 확인 후 삭제됩니다.")
+                page.check('input[name="agree"]')
+                page.click("#submitBtn")
+                page.wait_for_timeout(4500)
+                saved = page.evaluate("""() => ({
+                    status: document.getElementById('formStatus').innerText.trim(),
+                    org: document.getElementById('f-org').value
+                })""")
+                report("live_form_submit", saved)
+                check("live_form_submit_ok", "정상 접수" in saved["status"] and saved["org"] == "")
+
+                # ② 관리자 문의 내역에 그대로 뜨는지
+                adm.click("#admInqReload")
+                adm.wait_for_timeout(2600)
+                card = adm.evaluate("""(name) => {
+                    const c = Array.from(document.querySelectorAll('#admInqList .admi-card'))
+                        .find(x => x.innerText.indexOf(name) >= 0);
+                    if (!c) return null;
+                    return { id: c.getAttribute('data-id'), st: (c.querySelector('.admi-card__st') || {}).innerText || '',
+                             text: c.innerText.replace(/\\n/g, ' | ') };
+                }""", test_name)
+                report("live_inquiry_in_admin", card)
+                check("live_inquiry_in_admin", card is not None and "확인 대기" in card["st"]
+                      and "검증용 학과" in card["text"] and "010-0000-0000" in card["text"])
+                adm.screenshot(path=ROOT + "/verify-live-inquiry-admin-new-1440.png")
+
+                # ③ 확인 완료 표시
+                if card:
+                    adm.click('#admInqList .admi-card[data-id="%s"] [data-act="inq-toggle"]' % card["id"])
+                    adm.wait_for_timeout(2200)
+                    done = adm.evaluate("""(id) => {
+                        const c = document.querySelector('#admInqList .admi-card[data-id="' + id + '"]');
+                        return c ? (c.querySelector('.admi-card__st') || {}).innerText || '' : '';
+                    }""", card["id"])
+                    report("live_inquiry_done", done)
+                    check("live_inquiry_toggle_done", done == "확인 완료")
+
+                    # ④ 시험 문의 삭제 (시험 데이터는 남기지 않는다)
+                    adm.on("dialog", lambda d: d.accept())
+                    adm.click('#admInqList .admi-card[data-id="%s"] [data-act="inq-del"]' % card["id"])
+                    adm.wait_for_timeout(2600)
+                    left = adm.evaluate("""(name) => document.querySelectorAll('#admInqList .admi-card').length === 0
+                        ? 0 : Array.from(document.querySelectorAll('#admInqList .admi-card'))
+                            .filter(x => x.innerText.indexOf(name) >= 0).length""", test_name)
+                    report("live_inquiry_deleted", left)
+                    check("live_inquiry_deleted", left == 0)
+            finally:
+                # 어떤 이유로든 남았다면 서버에서 직접 지운다
+                if test_name:
+                    removed = adm.evaluate("""async (name) => {
+                        const t = sessionStorage.getItem('sanjinimall.admin.token');
+                        const u = window.SJ_CONFIG.API_URL + '/rpc/';
+                        const h = { 'Content-Type': 'application/json',
+                                    apikey: window.SJ_CONFIG.API_KEY,
+                                    Authorization: 'Bearer ' + window.SJ_CONFIG.API_KEY };
+                        const res = await fetch(u + 'admin_inquiries', { method: 'POST', headers: h,
+                            body: JSON.stringify({ p_token: t }) });
+                        const list = await res.json();
+                        const hits = (list.inquiries || []).filter(q => q.name === name);
+                        for (const q of hits) {
+                            await fetch(u + 'admin_inquiry_status', { method: 'POST', headers: h,
+                                body: JSON.stringify({ p_token: t, p_id: q.id, p_status: 'delete' }) });
+                        }
+                        return hits.length;
+                    }""", test_name)
+                    report("live_inquiry_cleanup_remaining", removed)
+                    check("live_inquiry_clean", removed == 0)
 
     report("live_console_errors", errors)
     check("live_no_console_errors", not errors)

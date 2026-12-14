@@ -24,7 +24,9 @@
     orig: null,      // 지금 편집 중인 학과의 저장된 값 (새 학과면 null)
     draft: null,     // 편집 중인 사본
     isNew: false,
-    filter: ""
+    filter: "",
+    view: "dept",      // "dept" | "inquiry"
+    inquiries: []      // 접수된 상담 문의 (관리자만)
   };
 
   /* ------------------------------------------------------------- helpers */
@@ -137,12 +139,20 @@
     if (el.app) el.app.hidden = true;
     if (el.gate) el.gate.hidden = false;
     if (el.lock) el.lock.hidden = true;
+    if (el.tabs) el.tabs.hidden = true;
+    if (el.inq) el.inq.hidden = true;
     document.body.classList.remove("is-unlocked");
     /* 잠그면 화면에 만들어진 자료를 모두 지웁니다. */
     if (el.list) el.list.innerHTML = "";
     if (el.edit) el.edit.innerHTML = "";
     if (el.count) el.count.textContent = "";
+    /* 문의 내역도 이름·연락처가 들어 있으므로 흔적을 남기지 않습니다. */
+    if (el.inqList) el.inqList.innerHTML = "";
+    if (el.inqCount) el.inqCount.textContent = "";
+    if (el.inqBadge) { el.inqBadge.hidden = true; el.inqBadge.textContent = "0"; }
     S.list = []; S.orig = null; S.draft = null; S.isNew = false;
+    S.inquiries = []; S.view = "dept";
+    markTabs("dept");
     if (el.pw) { el.pw.value = ""; if (focus) el.pw.focus(); }
   }
 
@@ -150,6 +160,7 @@
     if (el.gate) el.gate.hidden = true;
     if (el.app) el.app.hidden = false;
     if (el.lock) el.lock.hidden = false;
+    if (el.tabs) el.tabs.hidden = false;
     document.body.classList.add("is-unlocked");
   }
 
@@ -173,7 +184,12 @@
       }
       if (el.gateErr) el.gateErr.hidden = true;
       showApp();
-      return load();
+      setView("dept");
+      return load().then(function (ok) {
+        /* 문의 내역은 잠금을 풀었을 때만 불러옵니다(옆의 건수 배지). */
+        loadInquiries();
+        return ok;
+      });
     }).catch(function () {
       gateError("서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
     }).then(function () {
@@ -256,6 +272,152 @@
     el.edit.innerHTML = '<div class="adm-empty"><b>학과를 선택해 주세요</b>' +
       "왼쪽 목록에서 학과를 고르면 선결제 한도와 학위복 수량을 고칠 수 있습니다.<br>" +
       "새 학과는 위의 <strong>+ 학과 추가</strong>로 만듭니다.</div>";
+  }
+
+  /* --------------------------------------------------- 화면 전환 · 문의 내역 */
+  /* 학과 관리 ↔ 문의 내역. 두 화면은 같은 잠금 안에서만 오갑니다. */
+  function markTabs(view) {
+    S.view = view === "inquiry" ? "inquiry" : "dept";
+    [[el.tabDept, "dept"], [el.tabInq, "inquiry"]].forEach(function (pair) {
+      var b = pair[0];
+      if (!b) return;
+      var on = pair[1] === S.view;
+      b.classList.toggle("is-on", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+  }
+
+  function setView(view) {
+    var v = view === "inquiry" ? "inquiry" : "dept";
+    markTabs(v);
+    if (el.app) el.app.hidden = v !== "dept";
+    if (el.inq) el.inq.hidden = v !== "inquiry";
+    if (v === "inquiry") loadInquiries();
+  }
+
+  /* 접수일시 — 서버는 ISO(UTC), 로컬은 ISO 문자열입니다. 이 브라우저 시간대로 보여 줍니다. */
+  function stamp(v) {
+    var s = String(v == null ? "" : v).trim();
+    if (!s) return "";
+    var d = new Date(s);
+    if (isNaN(d.getTime())) return s;
+    function p(n) { return n < 10 ? "0" + n : "" + n; }
+    return d.getFullYear() + "." + p(d.getMonth() + 1) + "." + p(d.getDate()) +
+      " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+
+  function newCount(list) {
+    return (list || []).filter(function (q) { return q.status !== "done"; }).length;
+  }
+
+  function refreshBadge() {
+    if (!el.inqBadge) return;
+    var n = newCount(S.inquiries);
+    el.inqBadge.textContent = String(n);
+    el.inqBadge.hidden = n === 0;
+  }
+
+  function loadInquiries() {
+    if (!Store) return Promise.resolve(false);
+    if (el.inqCount) el.inqCount.textContent = "불러오는 중…";
+    return Store.listInquiries().then(function (list) {
+      S.inquiries = list || [];
+      renderInquiries();
+      refreshBadge();
+      return true;
+    }).catch(function (e) {
+      S.inquiries = [];
+      refreshBadge();
+      if (el.inqCount) el.inqCount.textContent = "문의 내역을 불러오지 못했습니다.";
+      if (el.inqList) {
+        el.inqList.innerHTML = '<div class="adm-empty"><b>문의 내역을 불러오지 못했습니다</b>' +
+          (e && e.code === "AUTH"
+            ? "관리자 인증이 만료되었습니다. 오른쪽 위 <strong>잠그기</strong>를 누르고 다시 열어 주세요."
+            : "서버 또는 브라우저 저장소에 연결하지 못했습니다. <strong>새로고침</strong>을 눌러 주세요.") +
+          "</div>";
+      }
+      return false;
+    });
+  }
+
+  function inquiryCard(q) {
+    var done = q.status === "done";
+    var who = q.org ? esc(q.org) : "<span class=\"admi-card__norg\">소속 미기재</span>";
+    var name = q.name ? esc(q.name) : "(성함 없음)";
+    function row(label, value) {
+      if (!value) return "";
+      return '<div class="admi-meta__row"><dt>' + label + "</dt><dd>" + value + "</dd></div>";
+    }
+    var phone = q.phone ? '<a href="tel:' + esc(q.phone.replace(/[^0-9+]/g, "")) + '">' + esc(q.phone) + "</a>" : "";
+    var email = q.email ? '<a href="mailto:' + esc(q.email) + '">' + esc(q.email) + "</a>" : "";
+    return '<article class="admi-card' + (done ? " is-done" : " is-new") + '" data-id="' + esc(q.id) + '">' +
+      '<div class="admi-card__top">' +
+        '<span class="admi-card__kind">' + esc(q.kind || "문의") + "</span>" +
+        '<span class="admi-card__st">' + (done ? "확인 완료" : "확인 대기") + "</span>" +
+        '<time class="admi-card__date">' + esc(stamp(q.created_at)) + "</time>" +
+      "</div>" +
+      '<h3 class="admi-card__h"><span class="admi-card__org">' + who + "</span>" +
+        '<span class="admi-card__who">' + name + "</span></h3>" +
+      '<dl class="admi-meta">' +
+        row("연락처", phone) + row("이메일", email) +
+        row("품목 · 수량", esc(q.items)) + row("필요 날짜", esc(q.due)) + row("사이즈", esc(q.size)) +
+      "</dl>" +
+      (q.memo ? '<p class="admi-card__memo">' + esc(q.memo) + "</p>" : "") +
+      '<div class="admi-card__acts">' +
+        '<button type="button" class="btn btn--line admi-act" data-act="inq-toggle" data-id="' + esc(q.id) +
+          '" data-status="' + (done ? "new" : "done") + '" aria-pressed="' + (done ? "true" : "false") + '">' +
+          (done ? "✓ 확인 완료" : "확인 완료로 표시") + "</button>" +
+        '<button type="button" class="btn btn--line admi-act admi-act--del" data-act="inq-del" data-id="' +
+          esc(q.id) + '">삭제</button>' +
+      "</div></article>";
+  }
+
+  function renderInquiries() {
+    if (!el.inqList) return;
+    var list = S.inquiries || [];
+    if (!list.length) {
+      el.inqList.innerHTML = '<div class="adm-empty"><b>아직 접수된 문의가 없습니다</b>' +
+        "사이트의 <strong>상담 · 문의</strong> 폼으로 들어온 내용이 이곳에 쌓입니다.<br>" +
+        "새 문의가 오면 위 <strong>📩 문의 내역</strong> 옆에 건수가 표시됩니다.</div>";
+    } else {
+      el.inqList.innerHTML = list.map(inquiryCard).join("");
+    }
+    if (el.inqCount) {
+      var n = newCount(list);
+      el.inqCount.textContent = list.length
+        ? "문의 " + list.length + "건 · 확인 대기 " + n + "건" + (Store.isLocal() ? " · 이 브라우저에만 저장됩니다" : "")
+        : "접수된 문의가 없습니다";
+    }
+  }
+
+  /* 확인 완료 ↔ 확인 대기 */
+  function setInqStatus(id, status) {
+    if (!Store) return;
+    Store.setInquiryStatus(id, status).then(function () {
+      var hit = null;
+      S.inquiries.forEach(function (q) { if (String(q.id) === String(id)) hit = q; });
+      if (hit) hit.status = status === "done" ? "done" : "new";
+      renderInquiries();
+      refreshBadge();
+      toast(status === "done" ? "확인 완료로 표시했습니다." : "확인 대기로 되돌렸습니다.", 1800);
+    }).catch(function (e) {
+      toast(e && e.code === "AUTH" ? "관리자 인증이 만료되었습니다. 다시 열어 주세요." : "상태를 바꾸지 못했습니다.", 2600);
+    });
+  }
+
+  function deleteInquiry(id) {
+    var hit = null;
+    S.inquiries.forEach(function (q) { if (String(q.id) === String(id)) hit = q; });
+    var label = hit ? ((hit.org || "") + " " + (hit.name || "")).trim() : "이 문의";
+    if (!window.confirm("‘" + label + "’ 문의를 지울까요? 지운 문의는 되살릴 수 없습니다.")) return;
+    Store.setInquiryStatus(id, "delete").then(function () {
+      S.inquiries = S.inquiries.filter(function (q) { return String(q.id) !== String(id); });
+      renderInquiries();
+      refreshBadge();
+      toast("문의를 삭제했습니다.", 2000);
+    }).catch(function (e) {
+      toast(e && e.code === "AUTH" ? "관리자 인증이 만료되었습니다. 다시 열어 주세요." : "삭제하지 못했습니다.", 2600);
+    });
   }
 
   /* ------------------------------------------------------------- 편집기 */
@@ -932,6 +1094,25 @@
   }
 
   function bind() {
+    if (el.tabs) {
+      el.tabs.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-view]");
+        if (b) setView(b.getAttribute("data-view"));
+      });
+    }
+    if (el.inqReload) {
+      el.inqReload.addEventListener("click", function () { loadInquiries(); });
+    }
+    if (el.inqList) {
+      el.inqList.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-act]");
+        if (!b) return;
+        var act = b.getAttribute("data-act");
+        var id = b.getAttribute("data-id");
+        if (act === "inq-toggle") return setInqStatus(id, b.getAttribute("data-status"));
+        if (act === "inq-del") return deleteInquiry(id);
+      });
+    }
     if (el.gateForm) {
       el.gateForm.addEventListener("submit", function (e) {
         e.preventDefault();
@@ -1027,6 +1208,8 @@
       app: $("admApp"), lock: $("admLock"), mode: $("admMode"), toast: $("admToast"),
       list: $("admList"), listFoot: $("admListFoot"), search: $("admSearch"),
       edit: $("admEdit"), count: $("admCount"),
+      tabs: $("admTabs"), tabDept: $("admTabDept"), tabInq: $("admTabInq"), inqBadge: $("admInqBadge"),
+      inq: $("admInq"), inqList: $("admInqList"), inqCount: $("admInqCount"), inqReload: $("admInqReload"),
       add: $("admAdd"), backup: $("admBackup"), restore: $("admRestore"), restoreFile: $("admRestoreFile")
     };
     fillMode();
@@ -1035,8 +1218,10 @@
     /* 같은 탭에서 새로 고친 경우: 유효한 관리자 토큰이 있으면 다시 열어 둔다. */
     if (Store && Store.adminToken()) {
       showApp();
+      setView("dept");
       load().then(function (ok) {
-        if (!ok) { Store.adminLogout(); showGate(); }
+        if (!ok) { Store.adminLogout(); showGate(); return; }
+        loadInquiries();
       });
     } else {
       showGate();
