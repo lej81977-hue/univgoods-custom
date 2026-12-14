@@ -13,6 +13,8 @@
       · 상단 고정 액션 바의 ‘학과 삭제’ 버튼으로 스크롤 없이 지우고 목록·DB에서 완전히 사라진다
       · 권한(학위복만) 학과는 유니머니 영역이 생기지 않는다
       · 서버 모드(API_URL 설정)에서는 fetch 로만 오가고 localStorage 를 쓰지 않는다
+      · 관리자 화면 학과별 담당자 정보(기본 정보 안) · 회계담당자 정보 + 메모(제일 끝 섹션) 입력·표시·저장·되돌리기
+      · 담당자·회계담당자 이름·연락처로도 목록 검색
     스크린샷: verify-admin-*.png (저장소 루트)
 """
 import json
@@ -79,6 +81,9 @@ MOCK_DEPT = {
     "code": "GTEST-01", "pw": "4321",
     "name": {"ko": "기술창업대학원", "en": "Graduate School of Tech Entrepreneurship"},
     "features": {"unimoney": True, "gown": True},
+    "contact": {"name": "이경선", "phone": "051-510-1421", "email": "ksylee@pusan.ac.kr"},
+    "acct": {"name": "박미숙", "phone": "051-510-1461", "email": "jst@pusan.ac.kr"},
+    "memo": "부재중 / 학위복 케어서비스 관련 내용 전달 요청 / 연락완료 (8/7)",
     "granted": 200, "rows": MOCK_ROWS, "gowns": MOCK_GOWNS,
 }
 CALLS = []
@@ -370,7 +375,7 @@ def run(pw):
     check("feat_descs", "선결제 한도와 차감 내역" in feats["boxes"][0]["desc"]
           and "학위복 보유 수량" in feats["boxes"][1]["desc"])
     check("feat_tags_both", feats["tags"] == ["유니머니", "학위복"])
-    page.locator(".adm-grid").screenshot(path=OUT + "/verify-admin-checkbox-1440.png")
+    page.locator("#admGridBasic").screenshot(path=OUT + "/verify-admin-checkbox-1440.png")
 
     # 학위복을 끄면 학위복 패널·배지가 바로 사라지고 유니머니만 남는다
     page.uncheck('[data-feat="gown"]')
@@ -441,6 +446,151 @@ def run(pw):
     report("list_badges", badges)
     check("list_badges_features", badges["DEMO-A101"] == "DEMO-A101 · 유니머니 · 학위복"
           and badges["DEMO-B202"] == "DEMO-B202 · 유니머니" and badges["DEMO-C303"] == "DEMO-C303 · 학위복")
+
+    # ⑤-2 담당자 · 회계담당자 정보 — 기본 정보(비밀번호 아래) 3칸, 사용 항목 뒤 제일 끝 회계담당자 + 메모
+    page.click('#admList .adm-item[data-code="DEMO-A101"]')
+    page.wait_for_timeout(250)
+    ppl = page.evaluate("""() => {
+        const secs = Array.from(document.querySelectorAll('#admEdit .adm-sec'));
+        const all = Array.from(document.querySelectorAll('#admEdit [data-bind]'));
+        const binds = all.map(n => n.getAttribute('data-bind'));
+        const box = n => { const r = n.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; };
+        const pw = document.getElementById('fPw'), cn = document.getElementById('fContactName');
+        const first = secs[0], last = secs[secs.length - 1];
+        const one = b => {
+            const n = document.querySelector('#admEdit [data-bind="' + b + '"]');
+            const field = n && n.closest('.adm-field');
+            const lab = field && field.querySelector('.adm-field__label');
+            return { bind: b, present: !!n, count: all.filter(x => x.getAttribute('data-bind') === b).length,
+                     tag: n ? n.tagName.toLowerCase() : '', type: n ? n.type : '',
+                     label: lab ? lab.innerText.trim() : '', value: n ? n.value : null };
+        };
+        return {
+            binds,
+            contactInFirst: !!(first && first.querySelector('[data-bind="contact.name"]')),
+            subHead: (first && first.querySelector('.adm-sub') ? first.querySelector('.adm-sub').innerText.trim() : ''),
+            contactBelowPw: !!(pw && cn) && box(cn).top > box(pw).bottom,
+            acctSectionLast: secs.length > 0 && last.getAttribute('data-panel') === 'acct',
+            acctHeading: last ? (last.querySelector('.adm-sec__t') || {}).innerText : '',
+            acctAfterFeatures: (() => {
+                const gown = document.querySelector('[data-panel="gown"]');
+                return !!(gown && last) && box(last).top >= box(gown).top;
+            })(),
+            memoIsLastBind: all.length > 0 && all[all.length - 1] === document.getElementById('fMemo'),
+            fields: ['contact.name', 'contact.phone', 'contact.email',
+                     'acct.name', 'acct.phone', 'acct.email', 'memo'].map(one)
+        };
+    }""")
+    report("people_fields", {"binds": ppl["binds"][-7:], "headings": ppl["acctHeading"],
+                             "fields": [(f["bind"], f["label"], f["tag"], f["value"]) for f in ppl["fields"]]})
+    binds_now = ppl["binds"]
+    check("people_contact_binds",
+          [b for b in binds_now if b.startswith("contact.")] == ["contact.name", "contact.phone", "contact.email"])
+    check("people_acct_binds",
+          [b for b in binds_now if b.startswith("acct.")] == ["acct.name", "acct.phone", "acct.email"]
+          and binds_now.count("memo") == 1)
+    check("people_unique_binds", all(f["count"] == 1 and f["present"] for f in ppl["fields"]))
+    check("people_labels", [f["label"] for f in ppl["fields"]] ==
+          ["담당자명", "연락처", "이메일 주소", "회계담당자명", "연락처", "이메일 주소", "메모 / 비고"])
+    check("people_contact_in_basic_info", ppl["contactInFirst"] is True and ppl["contactBelowPw"] is True
+          and ppl["subHead"] == "담당자 정보")
+    check("people_memo_textarea", ppl["fields"][6]["tag"] == "textarea")
+    # 회계담당자는 사용 항목(유니머니·학위복) 패널을 모두 지난 ‘제일 끝’ 섹션
+    check("people_acct_section_last", ppl["acctSectionLast"] is True
+          and ppl["acctHeading"] == "회계담당자 정보" and ppl["acctAfterFeatures"] is True
+          and ppl["memoIsLastBind"] is True)
+    check("people_empty_default", [f["value"] for f in ppl["fields"]] == [""] * 7)
+
+    page.fill("#fContactName", "이경선")
+    page.fill("#fContactPhone", "051-510-1421")
+    page.fill("#fContactEmail", "ksylee@pusan.ac.kr")
+    page.fill("#fAcctName", "박미숙")
+    page.fill("#fAcctPhone", "051-510-1461")
+    page.fill("#fAcctEmail", "jst@pusan.ac.kr")
+    page.fill("#fMemo", "부재중 / 학위복 케어서비스 관련 내용 전달 요청 / 연락완료 (8/7)")
+    page.wait_for_timeout(200)
+    ppl_typing = page.evaluate("""() => ({
+        dirty: !document.getElementById('admDirty').hidden,
+        memo: document.getElementById('fMemo').value,
+        contact: document.getElementById('fContactEmail').value
+    })""")
+    report("people_typing", ppl_typing)
+    check("people_typing_marks_dirty", ppl_typing["dirty"] is True)
+
+    page.click('[data-act="save"]')
+    page.wait_for_timeout(600)
+    stored_ppl = page.evaluate("""() => {
+        const d = JSON.parse(localStorage.getItem('sanjinimall.departments.v1') || '[]')
+            .filter(x => x.code === 'DEMO-A101')[0] || {};
+        return { contact: d.contact, acct: d.acct, memo: d.memo };
+    }""")
+    report("people_saved", stored_ppl)
+    check("people_saved_contact", stored_ppl["contact"] ==
+          {"name": "이경선", "phone": "051-510-1421", "email": "ksylee@pusan.ac.kr"})
+    check("people_saved_acct", stored_ppl["acct"] ==
+          {"name": "박미숙", "phone": "051-510-1461", "email": "jst@pusan.ac.kr"})
+    check("people_saved_memo", "연락완료 (8/7)" in (stored_ppl["memo"] or ""))
+
+    # 다시 쓴 값이 새로고침 뒤에도 그대로
+    page.reload(wait_until="load")
+    page.wait_for_timeout(700)
+    if page.is_visible("#admGate"):
+        unlock(page)
+    page.click('#admList .adm-item[data-code="DEMO-A101"]')
+    page.wait_for_timeout(300)
+    kept = page.evaluate("""() => ({
+        contact: document.getElementById('fContactName').value + ' / ' + document.getElementById('fContactPhone').value,
+        acct: document.getElementById('fAcctName').value + ' / ' + document.getElementById('fAcctEmail').value,
+        memo: document.getElementById('fMemo').value,
+        dirty: !document.getElementById('admDirty').hidden
+    })""")
+    report("people_after_reload", kept)
+    check("people_persist", kept["contact"] == "이경선 / 051-510-1421"
+          and kept["acct"] == "박미숙 / jst@pusan.ac.kr"
+          and "연락완료 (8/7)" in kept["memo"] and kept["dirty"] is False)
+
+    # 담당자 칸도 ‘되돌리기’ 대상 — 저장된 값으로 돌아오고 저장 상태 표시가 사라진다
+    page.fill("#fAcctName", "김철수")
+    page.fill("#fMemo", "임시 메모")
+    page.wait_for_timeout(180)
+    check("people_revert_dirty", page.evaluate(
+        "() => !document.getElementById('admDirty').hidden") is True)
+    page.click('[data-act="revert"]')
+    page.wait_for_timeout(300)
+    reverted = page.evaluate("""() => ({
+        acct: document.getElementById('fAcctName').value,
+        memo: document.getElementById('fMemo').value,
+        dirty: !document.getElementById('admDirty').hidden,
+        stored: (JSON.parse(localStorage.getItem('sanjinimall.departments.v1') || '[]')
+                 .filter(x => x.code === 'DEMO-A101')[0] || {}).acct
+    })""")
+    report("people_revert", reverted)
+    check("people_revert_restores", reverted["acct"] == "박미숙" and "연락완료 (8/7)" in reverted["memo"]
+          and reverted["dirty"] is False and reverted["stored"] ==
+          {"name": "박미숙", "phone": "051-510-1461", "email": "jst@pusan.ac.kr"})
+
+    # 왼쪽 검색 — 학과명·코드뿐 아니라 담당자·회계담당자 이름으로도 찾힌다
+    page.fill("#admSearch", "박미숙")
+    page.wait_for_timeout(220)
+    by_acct = list_codes(page)
+    page.fill("#admSearch", "이경선")
+    page.wait_for_timeout(220)
+    by_contact = list_codes(page)
+    page.fill("#admSearch", "051-510-1461")
+    page.wait_for_timeout(220)
+    by_phone = list_codes(page)
+    page.fill("#admSearch", "")
+    page.wait_for_timeout(200)
+    report("people_search", {"acct": by_acct, "contact": by_contact, "phone": by_phone})
+    check("people_search_by_person", by_acct == ["DEMO-A101"] and by_contact == ["DEMO-A101"]
+          and by_phone == ["DEMO-A101"] and len(list_codes(page)) == 3)
+
+    page.evaluate("() => document.querySelector('#admEdit').scrollIntoView({block: 'start'})")
+    page.wait_for_timeout(200)
+    page.locator('#admEdit .adm-sec').first.screenshot(path=OUT + "/verify-admin-contact-local-1440.png")
+    page.locator('#admEdit .adm-sec[data-panel="acct"]').screenshot(path=OUT + "/verify-admin-acct-local-1440.png")
+    page.evaluate("() => window.scrollTo(0,0)")
+    page.wait_for_timeout(150)
 
     # ⑥ 권한 ‘학위복만’ — 유니머니 영역이 아예 없다
     page.click('#admList .adm-item[data-code="DEMO-C303"]')
@@ -575,6 +725,9 @@ def run(pw):
     mp.screenshot(path=OUT + "/verify-admin-mobile-390.png")
     mp.click('#admList .adm-item[data-code="DEMO-A101"]')
     mp.wait_for_timeout(300)
+    mp.evaluate("() => document.querySelector('[data-panel=\"acct\"]').scrollIntoView({block:'start'})")
+    mp.wait_for_timeout(250)
+    mp.screenshot(path=OUT + "/verify-admin-acct-mobile-390.png")
     mp.evaluate("() => document.querySelector('[data-panel=\"gown\"]').scrollIntoView({block:'start'})")
     mp.wait_for_timeout(250)
     mp.screenshot(path=OUT + "/verify-admin-mobile-gown-390.png")
@@ -645,7 +798,7 @@ def run(pw):
     }""")
     report("dup_warn_pos", order)
     check("dup_warn_below_inputs", order["code"] and order["name"] and order["pw"])
-    dp.locator(".adm-grid").screenshot(path=OUT + "/verify-admin-dup-warn-1440.png")
+    dp.locator("#admGridBasic").screenshot(path=OUT + "/verify-admin-dup-warn-1440.png")
     dp.screenshot(path=OUT + "/verify-admin-dup-warn.png")
 
     # 코드가 겹치면 저장은 막힌다 — 목록·저장소 모두 그대로
@@ -674,7 +827,7 @@ def run(pw):
     report("dup_name_space", space_warn)
     check("dup_name_warn_ignores_spaces", space_warn["name"] is True and space_warn["code"] is False
           and space_warn["pw"] is False)
-    dp.locator(".adm-grid").screenshot(path=OUT + "/verify-admin-dup-name-warn-1440.png")
+    dp.locator("#admGridBasic").screenshot(path=OUT + "/verify-admin-dup-name-warn-1440.png")
 
     DIALOG_PLAN.clear()
     DIALOG_PLAN.append("dismiss")     # 확인창에서 ‘취소’
@@ -850,6 +1003,20 @@ def run(pw):
     check("server_login_ok", list_codes(sp) == ["GTEST-01"])
     check("server_data_only_from_api", sp.inner_text("#admDocTitle") == "기술창업대학원"
           and remain(sp) == "140")
+    # 서버가 준 담당자·회계담당자·메모가 그대로 입력칸에 들어온다
+    srv_ppl = sp.evaluate("""() => ({
+        contact: [document.getElementById('fContactName').value, document.getElementById('fContactPhone').value,
+                  document.getElementById('fContactEmail').value],
+        acct: [document.getElementById('fAcctName').value, document.getElementById('fAcctPhone').value,
+               document.getElementById('fAcctEmail').value],
+        memo: document.getElementById('fMemo').value,
+        acctLast: (() => { const s = document.querySelectorAll('#admEdit .adm-sec');
+          return s.length > 0 && s[s.length - 1].getAttribute('data-panel') === 'acct'; })()
+    })""")
+    report("server_people", srv_ppl)
+    check("server_people_from_api", srv_ppl["contact"] == ["이경선", "051-510-1421", "ksylee@pusan.ac.kr"]
+          and srv_ppl["acct"] == ["박미숙", "051-510-1461", "jst@pusan.ac.kr"]
+          and "연락완료 (8/7)" in srv_ppl["memo"] and srv_ppl["acctLast"] is True)
     check("server_used_fetch", "admin_login" in CALLS and "admin_list" in CALLS)
     check("server_no_localstorage", sp.evaluate(
         "() => localStorage.getItem('sanjinimall.departments.v1') === null"))
@@ -865,6 +1032,22 @@ def run(pw):
     sv_rents = [s.get("rent") for g in sv_gowns for s in (g.get("sizes") or [])]
     report("server_save_rents", sv_rents)
     check("server_save_rent_zero", len(sv_rents) == 12 and all(r == 0 for r in sv_rents))
+
+    # 담당자 · 회계담당자 · 메모도 서버(admin_save) payload 에 빠짐없이 실린다
+    sp.fill("#fAcctName", "박미숙")
+    sp.fill("#fAcctEmail", "jst2@pusan.ac.kr")
+    sp.fill("#fMemo", "연락완료 (12/14) · 세금계산서 담당")
+    sp.wait_for_timeout(200)
+    sp.click('[data-act="save"]')
+    sp.wait_for_timeout(700)
+    sv_ppl = SAVED.get("GTEST-01") or {}
+    report("server_save_people", {"contact": sv_ppl.get("contact"), "acct": sv_ppl.get("acct"),
+                                  "memo": sv_ppl.get("memo")})
+    check("server_save_contact", sv_ppl.get("contact") ==
+          {"name": "이경선", "phone": "051-510-1421", "email": "ksylee@pusan.ac.kr"})
+    check("server_save_acct", sv_ppl.get("acct") ==
+          {"name": "박미숙", "phone": "051-510-1461", "email": "jst2@pusan.ac.kr"})
+    check("server_save_memo", "연락완료 (12/14)" in (sv_ppl.get("memo") or ""))
     sp.screenshot(path=OUT + "/verify-admin-server-1440.png")
 
     # 서버 모드 index — 모의 API 학과로 인증, 체험 칩은 숨김

@@ -82,8 +82,9 @@
   }
   function clean(d) {
     return {
-      code: d.code, pw: d.pw, name: d.name, features: d.features,
-      granted: d.granted, rows: d.rows, gowns: d.gowns
+      code: d.code, pw: d.pw, name: d.name,
+      contact: d.contact, acct: d.acct, memo: d.memo,
+      features: d.features, granted: d.granted, rows: d.rows, gowns: d.gowns
     };
   }
 
@@ -206,9 +207,15 @@
   function renderList() {
     if (!el.list) return;
     var q = S.filter.trim().toLowerCase();
+    /* 학과명·코드뿐 아니라 담당자·회계담당자 이름과 연락처로도 찾습니다. */
+    function haystack(d) {
+      var c = d.contact || {}, a = d.acct || {};
+      return [d.name.ko, d.name.en, d.code,
+        c.name, c.phone, c.email, a.name, a.phone, a.email].join(" ").toLowerCase();
+    }
     var rows = S.list.filter(function (d) {
       if (!q) return true;
-      return (d.name.ko + " " + d.name.en + " " + d.code).toLowerCase().indexOf(q) >= 0;
+      return haystack(d).indexOf(q) >= 0;
     });
 
     if (!rows.length) {
@@ -277,8 +284,8 @@
     body +=
       '<section class="adm-sec">' +
         '<div class="adm-sec__head"><h3 class="adm-sec__t">기본 정보</h3>' +
-          '<p class="adm-sec__d">학과 코드와 비밀번호가 담당자의 인증 정보입니다.</p></div>' +
-        '<div class="adm-grid">' +
+          '<p class="adm-sec__d">학과 코드와 비밀번호가 담당자의 인증 정보입니다. 담당자 연락처도 여기서 관리합니다.</p></div>' +
+        '<div class="adm-grid" id="admGridBasic">' +
 
           '<div class="adm-field"><label class="adm-field__label" for="fNameKo">학과명 (한글)</label>' +
             '<input id="fNameKo" class="adm-in" data-bind="name.ko" value="' + esc(d.name.ko) + '" placeholder="예) 기술창업대학원" autocomplete="off" aria-describedby="warnName">' +
@@ -298,6 +305,18 @@
             '<button class="btn btn--line" type="button" data-act="genpw">새로 발급</button></div>' +
             '<p class="adm-field__warn" id="warnPw" hidden></p>' +
             '<span class="adm-field__hint">담당자에게 그대로 알려 주는 비밀번호입니다.</span></div>' +
+
+          '<p class="adm-sub">담당자 정보</p>' +
+
+          '<div class="adm-field"><label class="adm-field__label" for="fContactName">담당자명</label>' +
+            '<input id="fContactName" class="adm-in" data-bind="contact.name" value="' + esc(d.contact.name) + '" placeholder="예) 이경선" autocomplete="off"></div>' +
+
+          '<div class="adm-field"><label class="adm-field__label" for="fContactPhone">연락처</label>' +
+            '<input id="fContactPhone" class="adm-in" type="tel" data-bind="contact.phone" value="' + esc(d.contact.phone) + '" placeholder="예) 051-510-1421" autocomplete="off"></div>' +
+
+          '<div class="adm-field adm-field--wide"><label class="adm-field__label" for="fContactEmail">이메일 주소</label>' +
+            '<input id="fContactEmail" class="adm-in" type="email" data-bind="contact.email" value="' + esc(d.contact.email) + '" placeholder="예) name@pusan.ac.kr" autocomplete="off" spellcheck="false">' +
+            '<span class="adm-field__hint">학과 담당자에게 연락할 때 쓰는 정보입니다. 담당자 화면에는 나오지 않습니다.</span></div>' +
 
           '<div class="adm-field adm-field--wide"><span class="adm-field__label">사용 항목</span>' +
             '<div class="adm-feats">' +
@@ -380,6 +399,30 @@
           '<p class="adm-note">담당자 화면에는 사이즈별 <b>보유 수량</b>과 <b>대여 가능 · 대여불가</b>만 나옵니다. 보유가 0이면 <b>대여불가</b>로 표시됩니다.</p>' +
         "</section>";
     }
+
+    /* 회계담당자 · 메모 — 사용 항목 패널을 모두 지난 제일 끝 --------------- */
+    body +=
+      '<section class="adm-sec" data-panel="acct">' +
+        '<div class="adm-sec__head"><h3 class="adm-sec__t">회계담당자 정보</h3>' +
+          '<p class="adm-sec__d">정산·세금계산서를 맞출 담당자입니다. 메모는 관리자만 봅니다.</p></div>' +
+        '<div class="adm-grid">' +
+
+          '<div class="adm-field"><label class="adm-field__label" for="fAcctName">회계담당자명</label>' +
+            '<input id="fAcctName" class="adm-in" data-bind="acct.name" value="' + esc(d.acct.name) + '" placeholder="예) 박미숙" autocomplete="off"></div>' +
+
+          '<div class="adm-field"><label class="adm-field__label" for="fAcctPhone">연락처</label>' +
+            '<input id="fAcctPhone" class="adm-in" type="tel" data-bind="acct.phone" value="' + esc(d.acct.phone) + '" placeholder="예) 051-510-1461" autocomplete="off"></div>' +
+
+          '<div class="adm-field adm-field--wide"><label class="adm-field__label" for="fAcctEmail">이메일 주소</label>' +
+            '<input id="fAcctEmail" class="adm-in" type="email" data-bind="acct.email" value="' + esc(d.acct.email) + '" placeholder="예) name@pusan.ac.kr" autocomplete="off" spellcheck="false">' +
+            '<span class="adm-field__hint">세금계산서·정산 서류를 주고받는 곳입니다.</span></div>' +
+
+          '<div class="adm-field adm-field--wide"><label class="adm-field__label" for="fMemo">메모 / 비고</label>' +
+            '<textarea id="fMemo" class="adm-in adm-in--area" data-bind="memo" rows="3" placeholder="예) 부재중 / 학위복 케어서비스 안내 / 연락완료 (8/7)">' + esc(d.memo) + "</textarea>" +
+            '<span class="adm-field__hint">통화 기록·요청 사항처럼 다음에 참고할 내용을 적어 둡니다. 담당자 화면에는 나오지 않습니다.</span></div>' +
+
+        "</div>" +
+      "</section>";
 
     return '<article class="adm-doc" data-code="' + esc(d.code) + '">' +
       '<header class="adm-doc__head">' +

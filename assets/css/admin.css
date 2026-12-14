@@ -201,6 +201,16 @@ button.adm-link:hover { color: var(--mint-ink); background: none; }
 .adm-in--pw { font-family: var(--mono); letter-spacing: .12em; }
 .adm-in--num { font-variant-numeric: tabular-nums; text-align: right; }
 .adm-in[readonly] { background: var(--bg-mint); }
+/* 여러 줄 메모 */
+.adm-in--area { min-height: 78px; line-height: 1.7; resize: vertical; }
+/* 기본 정보 안에서 담당자 정보 묶음을 나누는 작은 제목 */
+.adm-sub {
+  grid-column: 1 / -1;
+  margin: 8px 0 0;
+  padding-top: 11px;
+  border-top: 1px solid var(--line);
+  font-size: 11.5px; font-weight: 700; letter-spacing: .06em; color: var(--mint-ink);
+}
 
 /* 입력칸 바로 아래 중복 경고 — 겹치는 동안만 보입니다. */
 .adm-field__warn {

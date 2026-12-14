@@ -79,6 +79,13 @@
     };
   }
 
+  /* 담당자 · 회계담당자 정보는 세 칸(이름·연락처·이메일)짜리 묶음입니다.
+     서버에서 일부만 오거나 예전 자료처럼 아예 없어도 빈 칸으로 채워 둡니다. */
+  function normalizePerson(p) {
+    var s = p && typeof p === "object" ? p : {};
+    return { name: str(s.name), phone: str(s.phone), email: str(s.email) };
+  }
+
   function normalizeDept(d) {
     if (!d) return null;
     var code = upperCode(d.code);
@@ -95,6 +102,9 @@
         gown: f.gown === undefined ? true : !!f.gown
       },
       name: name,
+      contact: normalizePerson(d.contact),
+      acct: normalizePerson(d.acct),
+      memo: str(d.memo),
       granted: num(d.granted, 0),
       rows: (Array.isArray(d.rows) ? d.rows : []).map(normalizeRow).filter(Boolean),
       gowns: normalizeGowns(d.gowns)
@@ -105,6 +115,9 @@
     return {
       code: "", pw: "",
       name: { ko: "", en: "" },
+      contact: { name: "", phone: "", email: "" },
+      acct: { name: "", phone: "", email: "" },
+      memo: "",
       features: { unimoney: false, gown: true },
       granted: 0,
       rows: [],
@@ -386,6 +399,7 @@
     /* 화면 공용 계산 */
     emptyDept: emptyDept,
     normalizeDept: normalizeDept,
+    normalizePerson: normalizePerson,
     usedAmount: usedAmount,
     remaining: remaining,
     gownAvailable: gownAvailable,

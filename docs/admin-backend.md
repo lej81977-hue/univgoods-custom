@@ -136,6 +136,24 @@ API_KEY: "<Supabase anon public 키>",               // Apps Script면 ""
 
 ### 4-2. 표·함수 만들기 (SQL 전체)
 
+> **알아두실 점 (2026-12-14 추가)** — 아래 SQL은 학과 담당자·회계담당자·메모 컬럼이 들어가기 **전** 판본입니다.
+> 현재 실서버(Supabase `sanjinimall`)에는 이미 반영되어 있고, 화면(`admin.html`)도 그 값을 읽고 저장합니다.
+> 새로 구축할 때는 아래 SQL에 이어서 다음을 실행하고, `sj_dept_json`·`admin_save` 의 JSON 부분에도
+> `'contact', jsonb_build_object('name', d.contact_name, 'phone', d.contact_phone, 'email', d.contact_email)`,
+> `'acct', jsonb_build_object('name', d.acct_name, 'phone', d.acct_phone, 'email', d.acct_email)`,
+> `'memo', d.memo` 를 넣고, 저장 시 `p_dept->'contact'->>'name'` 같은 값으로 되돌려 넣습니다.
+>
+> ```sql
+> alter table public.sj_departments
+>   add column if not exists contact_name  text not null default '',
+>   add column if not exists contact_phone text not null default '',
+>   add column if not exists contact_email text not null default '',
+>   add column if not exists acct_name     text not null default '',
+>   add column if not exists acct_phone    text not null default '',
+>   add column if not exists acct_email    text not null default '',
+>   add column if not exists memo          text not null default '';
+> ```
+
 ```sql
 -- ============================================================
 -- 산지니몰 스키마 (Supabase SQL Editor 에 그대로 붙여 넣기)
