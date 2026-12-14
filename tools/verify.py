@@ -357,7 +357,7 @@ def run(pw):
                                         "척척": "척척" in meta_desc, "예산·정산": "예산·정산" in meta_desc,
                                         "한 곳에 통합": "한 곳에 통합" in meta_desc})
 
-    # 섹션 순서: Hero → 진행 절차 → 상품 안내 → 상담·문의 → 유니머니
+    # 섹션 순서: Hero · 진행 절차 · 상품 안내 · 상담·문의 · 유니머니
     report("services_removed", page.evaluate("() => document.getElementById('services') === null"))
     order = page.evaluate("() => Array.from(document.querySelectorAll('main > section')).map(s => s.id)")
     report("section_order", order)
@@ -380,7 +380,7 @@ def run(pw):
     check("items_store_link_kept_once", page.evaluate("""() => {
         const links = Array.from(document.querySelectorAll('#items a[href*=\"smartstore.naver.com\"]'));
         return links.length === 1 && links[0].closest('.subhead') !== null; }"""))
-    # 2026-12-14 사용자 요청: 사이트 전체 텍스트에서 화살표 문자(→ ↗ ▶ › 등) 제거
+    # 2026-12-14 사용자 요청: 사이트 전체 텍스트에서 화살표 문자(U+2190-U+21FF 등) 제거
     arrow_hits = page.evaluate("""() => {
         const re = /[\u2190-\u21FF\u25B6\u25B8\u203A\u00BB\u27A1\u27F6]/;
         const t = document.body.innerText;
@@ -481,7 +481,7 @@ def run(pw):
     check("pay_docs_in_process", page.evaluate("() => document.querySelectorAll('#process .pay__doclist li').length") == 6)
     check("pay_out_of_unimoney", page.evaluate("() => !document.querySelector('#unimoney .pay')"))
 
-    # 유니머니: 기본은 접힌 한 줄 → 토글로 펼침 → 1단계 게이트 → 인증 후 2단계 공개
+    # 유니머니: 기본은 접힌 한 줄 · 토글로 펼침 · 1단계 게이트 · 인증 후 2단계 공개
     folded = um_fold_state(page)
     report("um_folded_default", folded)
     check("um_folded_by_default",
@@ -547,7 +547,7 @@ def run(pw):
           and chips["maxRight"] <= chips["demoRight"] + 1 and chips["chips"][0]["h"] >= 28)
 
 
-    # 틀린 비밀번호 → 거부, 제도 안내는 열리지 않음
+    # 틀린 비밀번호 · 거부, 제도 안내는 열리지 않음
     page.fill("#umCode", "DEMO-A101")
     page.fill("#umPw", "9999")
     page.click("#umSubmit")
@@ -560,7 +560,7 @@ def run(pw):
           and not any(w in wrong_pw["panelText"] for w in ["한도 부여", "보안 · 관리 원칙", "학위복 보유현황"]))
     check("um_wrong_pw_clears_pw", page.input_value("#umPw") == "" and page.input_value("#umCode") == "DEMO-A101")
 
-    # 틀린 코드 → 같은 오류
+    # 틀린 코드 · 같은 오류
     page.fill("#umCode", "DEMO-B202")
     page.fill("#umPw", "1234")
     page.click("#umSubmit")
@@ -568,7 +568,7 @@ def run(pw):
     wrong_code = um_gate_state(page)
     check("um_wrong_code_rejected", wrong_code["errVisible"] is True and wrong_code["openVisible"] is False)
 
-    # 올바른 코드 + 비밀번호 → 잔여 한도 · 제도 안내 · 학위복 보유현황이 함께 열림
+    # 올바른 코드 + 비밀번호 · 잔여 한도 · 제도 안내 · 학위복 보유현황이 함께 열림
     page.fill("#umCode", "DEMO-A101")
     page.fill("#umPw", "1234")
     page.click("#umSubmit")
@@ -630,7 +630,7 @@ def run(pw):
     check("um_a101_title", a_feat["titleKey"] == "um.titleBoth"
           and "유니머니" in a_feat["title"] and "학위복" in a_feat["title"])
 
-    # 잠그기 → 다시 게이트만, 내용은 모두 지워짐
+    # 잠그기 · 다시 게이트만, 내용은 모두 지워짐
     page.click("#umLock")
     page.wait_for_timeout(400)
     locked = um_gate_state(page)
@@ -918,7 +918,7 @@ def run(pw):
     report("status_on_success", page.inner_text("#formStatus").strip()[:60])
     report("form_reset_after_success", page.input_value("#f-org") == "")
 
-    # 상품 카드 → 구성 모달 → 문의 폼
+    # 상품 카드 · 구성 모달 · 문의 폼
     page.evaluate("() => document.getElementById('showcase').scrollIntoView()")
     page.wait_for_timeout(700)
     page.locator("#showcase").screenshot(path=OUT + "/verify-showcase.png")
@@ -956,7 +956,7 @@ def run(pw):
     report("modal_placeholder_plate", page.inner_text("#reelMedia").replace("\n", " / "))
     page.keyboard.press("Escape")
     page.wait_for_timeout(300)
-    # 카드 하단 '실제 납품 사례 보기' → 해당 카드의 사례 모달이 열린다
+    # 카드 하단 '실제 납품 사례 보기' · 해당 카드의 사례 모달이 열린다
     page.click(".reel:nth-child(3) .reel__cta")
     page.wait_for_timeout(500)
     report("cta_opens_modal", {"open": page.evaluate("() => !document.getElementById('reelModal').hidden"),
@@ -982,7 +982,7 @@ def run(pw):
         page.wait_for_timeout(300)
         page.screenshot(path=OUT + f"/verify-sec-{name}.png")
 
-    # 유니머니: 접힌 모습 → 펼친 모습
+    # 유니머니: 접힌 모습 · 펼친 모습
     page.evaluate("() => document.getElementById('unimoney').scrollIntoView({block: 'center', behavior: 'instant'})")
     page.wait_for_timeout(400)
     report("um_folded_after_reload", um_fold_state(page))
@@ -1145,7 +1145,7 @@ def run(pw):
     report("mobile_modal_closed", mp.evaluate("() => document.getElementById('reelModal').hidden"))
     mp.evaluate("() => window.scrollTo(0,0)")
     mp.wait_for_timeout(200)
-    # 모바일 유니머니: 접힌 상태 → 탭으로 펼침
+    # 모바일 유니머니: 접힌 상태 · 탭으로 펼침
     mfold = um_fold_state(mp)
     report("mobile_um_folded", mfold)
     check("mobile_um_folded_by_default", mfold["open"] is False and mfold["bodyH"] <= 1)
