@@ -21,9 +21,9 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://sanjinimall.com/"
 CACHE_VERSION = "?v=20261214h"
-# 이번 배포(담당자 화면 '새로고침' 버튼 · Hero '대표 상품 안내')에서 올린 캐시 버전
-CSS_VERSION = "20261214k"
-JS_VERSION = "20261214l"
+# 이번 배포(상단 메뉴 '학과 안내 · 상담 · 문의' 정리 · 바로가기 키캡의 리본 박스 로고)에서 올린 캐시 버전
+CSS_VERSION = "20261214m"
+JS_VERSION = "20261214n"
 DEPT_CODE = os.environ.get("SJ_DEPT_CODE", "")
 DEPT_PW = os.environ.get("SJ_DEPT_PW", "")
 
@@ -144,6 +144,34 @@ def run(pw):
     check("live_hero_cta2_items", hcta is not None and hcta["text"] == "대표 상품 안내"
           and hcta["href"] == "#items" and hcta["target"] is None and hcta["rel"] is None
           and hcta["items"] is True)
+
+    # 상단 메뉴 — '학과 안내 · 상담 · 문의' 두 개만 (진행 절차·상품 안내 삭제)
+    lnv = page.evaluate("""() => {
+        const links = Array.from(document.querySelectorAll('.nav a'));
+        return { labels: links.map(a => a.innerText.trim()),
+                 hrefs: links.map(a => a.getAttribute('href')) };
+    }""")
+    report("live_nav", lnv)
+    check("live_nav_two_items", lnv["labels"] == ["학과 안내", "상담 · 문의"]
+          and lnv["hrefs"] == ["#unimoney", "#contact"])
+
+    # 상품 안내 바로가기 키캡 — 유니브굿즈 포장상자 로고(파랑·주황·노랑 리본)
+    lkc = page.evaluate("""() => {
+        const box = document.querySelector('.hero__shortcuts');
+        if (!box) return null;
+        const imgs = Array.from(box.querySelectorAll('.keycap__box'));
+        return { srcs: imgs.map(im => (im.getAttribute('src') || '').split('/').pop()),
+                 loaded: imgs.map(im => im.complete && im.naturalWidth > 0),
+                 sized: imgs.map(im => { const r = im.getBoundingClientRect();
+                   return Math.round(r.width) >= 20 && Math.round(r.height) >= 18; }),
+                 numbers: Array.from(box.querySelectorAll('.keycap')).map(k => k.innerText.trim()) };
+    }""")
+    report("live_keycap_boxes", lkc)
+    check("live_keycap_boxes",
+          lkc is not None
+          and lkc["srcs"] == ["box-blue.png", "box-orange.png", "box-yellow.png"]
+          and all(lkc["loaded"]) and all(lkc["sized"])
+          and lkc["numbers"] == ["", "", ""])
 
     # 문의 표 '온라인 주문' — 상품 안내 바로가기와 같은 세 쇼핑몰 링크가 모두 걸려 있는지
     cstore = page.evaluate("""() => {

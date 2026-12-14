@@ -14,6 +14,7 @@
       "nav.process": "진행 절차",
       "nav.money": "정산 · 유니머니",
         "nav.contact": "상담 · 문의",
+      "nav.dept": "학과 안내",
 
       "hero.title": "학위복 · 단체복 · 굿즈 각인<br>행사 선물세트까지",
       "hero.lead": "대학·학과·기관에 필요한 학위복 대여부터 단체복, 기념품, 행사 선물세트까지 예산에 맞게 유니브굿즈에서 준비해 드립니다. 일정과 수량만 알려 주시면 시안부터 납품·행정 서류까지 맞춰 드립니다.",
@@ -209,6 +210,7 @@
       "nav.process": "Process",
       "nav.money": "Settlement · UniMoney",
         "nav.contact": "Contact",
+      "nav.dept": "Departments",
 
       "hero.title": "Gowns · groupwear · engraved goods<br>and event gift sets",
       "hero.lead": "From academic gown rentals to groupwear, custom souvenirs and event gift sets for universities, departments and institutions — Univgoods prepares everything to fit your budget. Send us your schedule and quantities, and we will handle design, delivery and paperwork.",
@@ -869,12 +871,34 @@
     });
   }
 
-  /* #unimoney 로 들어오면 1단계(코드·비번 게이트)까지만 자동으로 펼쳐진다 */
+  /* #unimoney 로 들어오면 1단계(코드·비번 게이트)까지만 자동으로 펼쳐진다.
+     이 영역은 페이지 맨 아래쪽이라, 접힌 높이 그대로 두고 스크롤하면
+     문서 끝에서 멈춰 위치가 어중간해진다. 그래서 펼친 높이를 먼저 확보한 뒤
+     부드럽게 내려간다 (펼침 전환은 잠깐 꺼서 중간 높이에 걸리지 않게). */
+  function umJumpToSection() {
+    if (!umSec) return;
+    var body = umBody;
+    if (body) body.style.transition = "none";
+    setUm(true);
+    if (body) void body.offsetHeight;          /* 전환 없이 높이를 먼저 반영 */
+    umSec.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (body) requestAnimationFrame(function () { body.style.transition = ""; });
+  }
+
   function umFromHash() {
-    if (location.hash === "#unimoney") setUm(true);
+    if (location.hash === "#unimoney") umJumpToSection();
   }
   umFromHash();
   window.addEventListener("hashchange", umFromHash);
+
+  /* 상단 메뉴 '학과 안내' → 하부 등록 학과 영역으로 바로 내려간다 */
+  document.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href="#unimoney"]') : null;
+    if (!a || !umSec) return;
+    e.preventDefault();
+    if (history.replaceState) history.replaceState(null, "", "#unimoney");
+    umJumpToSection();
+  });
 
   /* 카드 하단 CTA는 '실제 납품 사례 보기' — 해당 카드의 사례 모달을 엽니다 */
   document.querySelectorAll(".reel__cta").forEach(function (btn) {

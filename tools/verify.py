@@ -312,6 +312,21 @@ def run(pw):
           rels: rows.map(a => a.getAttribute('rel')),
           keycaps: rows.map(a => { const k = a.querySelector('.keycap');
             return k ? k.innerText.trim() : null; }),
+          keycapImgs: rows.map(a => {
+            const im = a.querySelector('.keycap__box');
+            const kb = a.querySelector('.keycap');
+            if (!im || !kb) return null;
+            const r = im.getBoundingClientRect(), kr = kb.getBoundingClientRect();
+            return {
+              src: (im.getAttribute('src') || '').split('/').pop(),
+              alt: im.getAttribute('alt'),
+              loaded: im.complete && im.naturalWidth > 0,
+              nat: [im.naturalWidth, im.naturalHeight],
+              box: [Math.round(r.width), Math.round(r.height)],
+              inside: r.left >= kr.left - 1 && r.right <= kr.right + 1
+                      && r.top >= kr.top - 1 && r.bottom <= kr.bottom + 1
+            };
+          }),
           keycapBoxes: Array.from(box.querySelectorAll('.keycap')).map(k => {
             const k2 = k.getBoundingClientRect();
             return [Math.round(k2.width), Math.round(k2.height)]; }),
@@ -339,10 +354,65 @@ def run(pw):
               "https://smartstore.naver.com/univgoods"]
           and all(t == "_blank" for t in sc["targets"])
           and all("noopener" in (r or "") for r in sc["rels"]))
-    check("hero_shortcuts_keycaps",
-          sc is not None and sc["keycaps"] == ["1", "2", "3"]
+    # 2026-12-14 사용자 요청: 숫자 키캡 → 유니브굿즈 포장상자 로고(흰 상자 그대로, 리본만 파랑·주황·노랑)
+    #   [#13168] 상품 안내 바로가기에 유니브굿즈 포장상자 로고를 파랑 주황 노랑으로
+    #   [#13183] 박스는 흰색 그대로고 리본만
+    ki = (sc or {}).get("keycapImgs") or []
+    check("hero_shortcuts_keycap_boxes",
+          sc is not None and len(ki) == 3
+          and [i and i["src"] for i in ki] == ["box-blue.png", "box-orange.png", "box-yellow.png"]
+          and all(i and i["loaded"] and i["alt"] == "" and i["inside"] for i in ki)
+          and all(i and i["nat"][0] >= 2 * i["box"][0] for i in ki)
           and all(w >= 34 and h >= 34 for w, h in sc["keycapBoxes"])
           and all(b[2] >= 44 for b in sc["rowBoxes"]))
+    check("hero_shortcuts_no_numbers", sc is not None and sc["keycaps"] == ["", "", ""])
+    # 키캡 이미지 세 장이 실제로 파랑 · 주황 · 노랑 리본인지 픽셀로 확인한다.
+    ribbons = page.evaluate("""async () => {
+        const load = src => new Promise(res => { const im = new Image();
+          im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+        const names = ['box-blue.png', 'box-orange.png', 'box-yellow.png'];
+        const out = [];
+        for (const n of names) {
+          const im = await load('assets/img/' + n);
+          if (!im) { out.push(null); continue; }
+          const c = document.createElement('canvas');
+          c.width = im.naturalWidth; c.height = im.naturalHeight;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(im, 0, 0);
+          const d = ctx.getImageData(0, 0, c.width, c.height).data;
+          let hueSum = 0, hueW = 0, white = 0, opaque = 0;
+          for (let i = 0; i < d.length; i += 4) {
+            const a = d[i + 3];
+            if (a < 200) continue;
+            opaque++;
+            const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
+            const mx = Math.max(r, g, b), mn = Math.min(r, g, b), df = mx - mn;
+            const s = mx === 0 ? 0 : df / mx;
+            if (mx > 0.80 && s < 0.12) { white++; continue; }
+            if (s < 0.25 || mx < 0.20) continue;
+            let h = 0;
+            if (mx === r) h = 60 * (((g - b) / df) % 6);
+            else if (mx === g) h = 60 * ((b - r) / df + 2);
+            else h = 60 * ((r - g) / df + 4);
+            if (h < 0) h += 360;
+            /* 채도·명도로 가중해 평균을 낸다 — 가장자리 번짐 픽셀에 흔들리지 않도록 */
+            const wt = s * mx;
+            hueSum += h * wt; hueW += wt;
+          }
+          out.push({ name: n, hue: hueW ? Math.round(hueSum / hueW) : null,
+                     whitePct: opaque ? Math.round(100 * white / opaque) : 0 });
+        }
+        return out;
+    }""")
+    report("keycap_ribbon_hues", ribbons)
+    check("keycap_ribbon_colors",
+          len(ribbons) == 3 and all(r for r in ribbons)
+          # 흰색 상자 면이 이미지의 상당 부분을 차지한다 (박스는 흰색 그대로)
+          and all(r["whitePct"] >= 25 for r in ribbons)
+          # 리본 색: 파랑 200~230° · 주황 15~45° · 노랑 45~62°
+          and ribbons[0]["hue"] is not None and 200 <= ribbons[0]["hue"] <= 230
+          and ribbons[1]["hue"] is not None and 12 <= ribbons[1]["hue"] <= 38
+          and ribbons[2]["hue"] is not None and 40 <= ribbons[2]["hue"] <= 60)
     check("hero_shortcuts_no_arrows", sc is not None and sc["arrows"] == [])
     # 2026-12-14 사용자 요청: Hero 오른쪽 버튼을 '대표 상품 안내'로 바꾸고 이 페이지의 #items 로 바로 연결
     hcta = page.evaluate("""() => {
@@ -449,14 +519,57 @@ def run(pw):
         const sec = document.getElementById('unimoney');
         const foot = document.querySelector('.footer');
         return !!sec && !!foot && sec.compareDocumentPosition(foot) & Node.DOCUMENT_POSITION_FOLLOWING ? true : false; }"""))
+    # 2026-12-14 사용자 요청: 상단 메뉴는 '학과 안내 · 상담 · 문의' 두 개만
+    #   [#13242] 상단에 진행절차·상품안내는 삭제, 상담문의·학과안내로 해서 하부 등록학과 바로가기 연결
     nav_labels = page.evaluate("() => Array.from(document.querySelectorAll('.nav a')).map(a => a.innerText.trim())")
     report("nav_labels", nav_labels)
-    check("nav_simple", nav_labels == ["진행 절차", "상품 안내", "상담 · 문의"])
+    check("nav_two_items", nav_labels == ["학과 안내", "상담 · 문의"])
     nav_targets = page.evaluate("() => Array.from(document.querySelectorAll('.nav a')).map(a => a.getAttribute('href'))")
     report("nav_targets", nav_targets)
-    check("nav_without_unimoney", "#unimoney" not in nav_targets)
+    check("nav_targets_ok", nav_targets == ["#unimoney", "#contact"])
+    check("nav_no_process_or_items", page.evaluate("""() => Array.from(document.querySelectorAll('.nav a'))
+        .every(a => !/process|univgoods\\.kr/.test(a.getAttribute('href') || ''))"""))
     check("footer_menu_without_unimoney", page.evaluate("""() => Array.from(document.querySelectorAll('.footer__menu a'))
         .every(a => a.getAttribute('href') !== '#unimoney')"""))
+    # '학과 안내'를 누르면 하부 등록 학과(담당자 인증) 영역으로 내려가며 자동으로 펼쳐진다
+    page.evaluate("() => window.scrollTo(0, 0)")
+    page.wait_for_timeout(300)
+    page.click('.nav a[data-i18n="nav.dept"]')
+    # smooth scroll 이 끝날 때까지 기다린다 (세 프레임 연속 같은 위치면 끝난 것)
+    page.wait_for_function("""() => new Promise(res => {
+        let last = -1, same = 0, n = 0;
+        const tick = () => {
+          const y = Math.round(window.scrollY);
+          same = y === last ? same + 1 : 0; last = y; n++;
+          if (same >= 3 || n > 90) res(true); else requestAnimationFrame(tick);
+        };
+        tick();
+    })""", timeout=10000)
+    page.wait_for_timeout(250)
+    dept_jump = page.evaluate("""() => {
+        const sec = document.getElementById('unimoney');
+        const gate = document.getElementById('umGate');
+        const head = document.querySelector('.header').getBoundingClientRect();
+        const r = sec.getBoundingClientRect();
+        return { hash: location.hash, y: Math.round(window.scrollY),
+                 open: sec.classList.contains('is-open'),
+                 expanded: document.getElementById('umToggle').getAttribute('aria-expanded'),
+                 gateVisible: !!gate && !!gate.offsetParent,
+                 topGap: Math.round(r.top - head.bottom),
+                 inView: r.top < window.innerHeight && r.bottom > 0 }; }""")
+    report("nav_dept_jump", dept_jump)
+    check("nav_dept_jumps_to_unimoney",
+          dept_jump["hash"] == "#unimoney" and dept_jump["y"] > 400
+          and dept_jump["open"] is True and dept_jump["expanded"] == "true"
+          and dept_jump["gateVisible"] is True and dept_jump["inView"] is True
+          and -2 <= dept_jump["topGap"] <= 40)
+    # 다음 검사를 위해 처음 상태(해시 없음 · 접힌 유니머니 · 맨 위)로 돌려 놓는다
+    page.evaluate("() => history.replaceState(null, '', location.pathname)")
+    if page.get_attribute("#umToggle", "aria-expanded") == "true":
+        page.click("#umToggle")
+        page.wait_for_timeout(700)
+    page.evaluate("() => window.scrollTo(0, 0)")
+    page.wait_for_timeout(400)
     report("btn_radius", page.evaluate("() => getComputedStyle(document.querySelector('.btn')).borderRadius"))
     report("card_radius", page.evaluate("""() => ['.step','.reel__media','.umgate__card','.umgown','.form','.contact__aside']
         .map(s => s + ':' + getComputedStyle(document.querySelector(s)).borderRadius)"""))
@@ -1163,13 +1276,16 @@ def run(pw):
         return { title: box.querySelector('.shortcuts__title').innerText.trim(),
                  names: Array.from(box.querySelectorAll('.shortcut__name')).map(e => e.innerText.trim()),
                  keycaps: Array.from(box.querySelectorAll('.keycap')).map(e => e.innerText.trim()),
+                 imgs: Array.from(box.querySelectorAll('.keycap__box')).map(e => e.getAttribute('src').split('/').pop()),
                  hangul: (box.innerText.match(/[\uAC00-\uD7A3]/g) || []).length };
     }""")
     report("hero_shortcuts_en", sc_en)
     check("hero_shortcuts_en_ok",
           sc_en["title"] == "Product guide shortcuts"
           and sc_en["names"] == ["Office supplies", "Promotional goods", "School Mall (Naver Smart Store)"]
-          and sc_en["keycaps"] == ["1", "2", "3"] and sc_en["hangul"] == 0)
+          and sc_en["keycaps"] == ["", "", ""]
+          and sc_en["imgs"] == ["box-blue.png", "box-orange.png", "box-yellow.png"]
+          and sc_en["hangul"] == 0)
     cta_en = page.evaluate("""() => Array.from(document.querySelectorAll('.reel__cta'))
         .map(b => b.innerText.replace(/\\s+/g, ' ').trim())""")
     report("showcase_cta_texts_en", cta_en)
@@ -1474,6 +1590,12 @@ def run(pw):
           names: rows.map(a => a.querySelector('.shortcut__name').innerText.trim()),
           keycaps: Array.from(box.querySelectorAll('.keycap')).map(k => {
             const r = k.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }),
+          imgs: Array.from(box.querySelectorAll('.keycap__box')).map(im => {
+            const r = im.getBoundingClientRect(); const k = im.closest('.keycap').getBoundingClientRect();
+            return { src: (im.getAttribute('src') || '').split('/').pop(),
+                     loaded: im.complete && im.naturalWidth > 0,
+                     w: Math.round(r.width), h: Math.round(r.height),
+                     inside: r.left >= k.left - 1 && r.right <= k.right + 1 }; }),
           rowsFit: rows.every(a => a.getBoundingClientRect().right <= w + 1),
           width: Math.round(rb.width),
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
@@ -1484,6 +1606,8 @@ def run(pw):
           msc["stacked"] is True and msc["cols"] == 1 and msc["title"] == "상품 안내 바로가기"
           and len(msc["names"]) == 3 and msc["rowsFit"] is True
           and all(w >= 34 and h >= 34 for w, h in msc["keycaps"])
+          and [i["src"] for i in msc["imgs"]] == ["box-blue.png", "box-orange.png", "box-yellow.png"]
+          and all(i["loaded"] and i["w"] >= 20 and i["h"] >= 18 and i["inside"] for i in msc["imgs"])
           and msc["overflow"] <= 0)
 
     mp.evaluate("() => window.scrollTo(0,0)")

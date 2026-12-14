@@ -292,13 +292,18 @@ html[lang="en"] .hero__title { font-size: clamp(24px, 2.3vw, 30px); line-height:
 /* 키캡: 윗면 + 아래 베젤이 있는 입체 키. 누르면 살짝 내려앉는다 */
 .keycap {
   flex: 0 0 auto; display: grid; place-items: center;
-  width: 44px; height: 44px; border-radius: 9px;
-  background: linear-gradient(180deg, #ffffff 0%, #fbfffe 58%, var(--mint-100) 100%);
+  width: 46px; height: 46px; border-radius: 10px;
+  background: linear-gradient(180deg, #f9fffe 0%, #eafaf7 62%, #dcf5f0 100%);
   border: 1px solid var(--mint-200); border-top-color: #ffffff;
-  box-shadow: 0 4px 0 var(--mint-200), 0 5px 7px -4px rgba(11, 143, 132, .22), inset 0 1px 0 #ffffff;
+  box-shadow: 0 4px 0 var(--mint-200), 0 5px 8px -4px rgba(11, 143, 132, .20), inset 0 1px 0 #ffffff;
   font-size: 14px; font-weight: 700; letter-spacing: 0;
   color: var(--mint-ink);
   transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+}
+/* 키캡 앞면: 유니브굿즈 선물상자 — 흰 상자는 그대로, 리본 색만 파랑·주황·노랑 */
+.keycap__box {
+  display: block; width: 34px; height: 31px;
+  object-fit: contain; pointer-events: none;
 }
 .shortcut:hover .keycap, .shortcut:focus-visible .keycap {
   transform: translateY(2px);
@@ -310,6 +315,7 @@ html[lang="en"] .hero__title { font-size: clamp(24px, 2.3vw, 30px); line-height:
   .shortcut { padding: 8px 6px; gap: 10px; }
   .shortcut__name { font-size: 14.5px; }
   .keycap { width: 38px; height: 38px; }
+  .keycap__box { width: 24px; height: 21px; }
 }
 
 /* ---------------------------------------------------------------- section */
