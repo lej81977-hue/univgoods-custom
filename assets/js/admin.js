@@ -1,0 +1,836 @@
+/* ==========================================================================
+   산지니몰 관리자 화면 (admin.html)
+   --------------------------------------------------------------------------
+   · 관리자 비밀번호로 잠금 해제 → 학과 만들기 · 유니머니 · 학위복 수량 관리
+   · 데이터는 SJStore(assets/js/store.js)만 통해 읽고 씁니다.
+       - 시연 모드: 이 브라우저(localStorage)에만 저장
+       - 서버 모드: 서버(Supabase/Apps Script)에 저장
+   · 잠금 해제 전에는 학과 이름·수량 같은 자료를 화면에 만들지 않습니다.
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  var Store = window.SJStore;
+  var CFG = window.SJ_CONFIG || {};
+  var KIND_LABEL = { phd: "박사 학위복", ms: "석사 학위복", bs: "학사 학위복" };
+  var SIZE_LABEL = { S: "S", M: "M", L: "L", XL: "XL" };
+  var PERM_LABEL = { gown: "학위복만 관리", um: "유니머니만 관리", both: "유니머니 · 학위복 모두" };
+
+  var el = {};
+  var S = {
+    list: [],
+    orig: null,      // 지금 편집 중인 학과의 저장된 값 (새 학과면 null)
+    draft: null,     // 편집 중인 사본
+    isNew: false,
+    filter: ""
+  };
+
+  /* ------------------------------------------------------------- helpers */
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function $(id) { return document.getElementById(id); }
+  function today() {
+    var d = new Date();
+    function p(n) { return n < 10 ? "0" + n : "" + n; }
+    return d.getFullYear() + "." + p(d.getMonth() + 1) + "." + p(d.getDate());
+  }
+  function intVal(v) { var n = parseInt(v, 10); return isFinite(n) && n >= 0 ? n : 0; }
+
+  function toast(msg, ms) {
+    if (!el.toast) return;
+    el.toast.textContent = msg;
+    el.toast.classList.add("is-on");
+    window.clearTimeout(toast._t);
+    toast._t = window.setTimeout(function () { el.toast.classList.remove("is-on"); }, ms || 2400);
+  }
+
+  function permOf(d) {
+    if (d.features.unimoney && d.features.gown) return "both";
+    return d.features.unimoney ? "um" : "gown";
+  }
+
+  function isDirty() {
+    if (!S.draft) return false;
+    var a = clean(S.draft), b = S.isNew ? null : clean(S.orig);
+    return JSON.stringify(a) !== JSON.stringify(b);
+  }
+  function clean(d) {
+    return {
+      code: d.code, pw: d.pw, name: d.name, features: d.features,
+      granted: d.granted, rows: d.rows, gowns: d.gowns
+    };
+  }
+
+  function confirmLeave() {
+    if (!isDirty()) return true;
+    return window.confirm("저장하지 않은 변경이 있습니다.\n저장하지 않고 이동할까요?");
+  }
+
+  /* --------------------------------------------------------------- 잠금 */
+  function showGate(focus) {
+    if (el.app) el.app.hidden = true;
+    if (el.gate) el.gate.hidden = false;
+    if (el.lock) el.lock.hidden = true;
+    document.body.classList.remove("is-unlocked");
+    /* 잠그면 화면에 만들어진 자료를 모두 지웁니다. */
+    if (el.list) el.list.innerHTML = "";
+    if (el.edit) el.edit.innerHTML = "";
+    if (el.count) el.count.textContent = "";
+    S.list = []; S.orig = null; S.draft = null; S.isNew = false;
+    if (el.pw) { el.pw.value = ""; if (focus) el.pw.focus(); }
+  }
+
+  function showApp() {
+    if (el.gate) el.gate.hidden = true;
+    if (el.app) el.app.hidden = false;
+    if (el.lock) el.lock.hidden = false;
+    document.body.classList.add("is-unlocked");
+  }
+
+  function lock() {
+    if (!confirmLeave()) return;
+    Store.adminLogout();
+    showGate(true);
+    toast("잠갔습니다.");
+  }
+
+  function unlock(pw) {
+    if (!Store) { gateError("데이터 연결 모듈을 찾지 못했습니다. 새로고침해 주세요."); return; }
+    if (el.gateBtn) { el.gateBtn.disabled = true; el.gateBtn.setAttribute("aria-busy", "true"); }
+    Store.adminLogin(pw).then(function (res) {
+      if (!res.ok) {
+        gateError(res.code === "NETWORK"
+          ? "서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+          : "비밀번호가 맞지 않습니다. 다시 확인해 주세요.");
+        if (el.pw) { el.pw.select(); el.pw.focus(); }
+        return;
+      }
+      if (el.gateErr) el.gateErr.hidden = true;
+      showApp();
+      return load();
+    }).catch(function () {
+      gateError("서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+    }).then(function () {
+      if (el.gateBtn) { el.gateBtn.disabled = false; el.gateBtn.removeAttribute("aria-busy"); }
+    });
+  }
+
+  function gateError(msg) {
+    if (el.gateErr) { el.gateErr.textContent = msg; el.gateErr.hidden = false; }
+  }
+
+  /* --------------------------------------------------------------- 목록 */
+  function load() {
+    if (el.count) el.count.textContent = "불러오는 중…";
+    return Store.listDepartments().then(function (list) {
+      S.list = list;
+      renderList();
+      var pick = S.orig ? S.orig.code : (S.list[0] && S.list[0].code);
+      var found = null;
+      S.list.forEach(function (d) { if (d.code === pick) found = d; });
+      if (found) openDept(found, false); else renderEmpty();
+      return true;
+    }).catch(function (e) {
+      S.list = [];
+      renderList();
+      if (el.count) el.count.textContent = "목록을 불러오지 못했습니다.";
+      gateError(e && e.code === "AUTH"
+        ? "관리자 인증이 만료되었습니다. 잠갔다가 다시 열어 주세요."
+        : "목록을 불러오지 못했습니다.");
+      if (el.edit) {
+        el.edit.innerHTML = '<div class="adm-empty"><b>목록을 불러오지 못했습니다</b>' +
+          (e && e.code === "AUTH" ? "관리자 인증이 만료되었습니다. 오른쪽 위 <strong>잠그기</strong>를 누르고 다시 열어 주세요."
+            : "서버 또는 브라우저 저장소에 연결하지 못했습니다. 새로고침해 주세요.") + "</div>";
+      }
+      return false;
+    });
+  }
+
+  function renderList() {
+    if (!el.list) return;
+    var q = S.filter.trim().toLowerCase();
+    var rows = S.list.filter(function (d) {
+      if (!q) return true;
+      return (d.name.ko + " " + d.name.en + " " + d.code).toLowerCase().indexOf(q) >= 0;
+    });
+
+    if (!rows.length) {
+      el.list.innerHTML = '<p class="adm-item__empty">' +
+        (q ? "검색 결과가 없습니다." : "아직 등록된 학과가 없습니다.<br>+ 학과 추가로 첫 학과를 만들어 주세요.") + "</p>";
+    } else {
+      el.list.innerHTML = rows.map(function (d) {
+        var on = S.orig && S.orig.code === d.code;
+        return '<button type="button" class="adm-item' + (on ? " is-on" : "") + '" data-code="' + esc(d.code) + '">' +
+          '<span class="adm-item__name">' + esc(d.name.ko || "(이름 없음)") + "</span>" +
+          '<span class="adm-item__meta"><span class="adm-item__code">' + esc(d.code) + "</span> · " +
+          esc(PERM_LABEL[permOf(d)]) + "</span></button>";
+      }).join("");
+    }
+
+    if (el.count) {
+      el.count.textContent = S.list.length
+        ? "학과 " + S.list.length + "곳 · " + (Store.isLocal() ? "이 브라우저에만 저장됩니다" : "서버에 저장됩니다")
+        : "등록된 학과가 없습니다";
+    }
+    if (el.listFoot) {
+      el.listFoot.innerHTML = Store.isLocal()
+        ? '시연 모드 · 이 브라우저에만 저장됩니다.<br><button type="button" class="adm-link" data-act="reset-local" style="padding:4px 0;color:var(--muted-2)">시연 데이터로 되돌리기</button>'
+        : "서버 모드 · 저장한 내용이 담당자 화면에 바로 반영됩니다.";
+    }
+  }
+
+  function renderEmpty() {
+    if (!el.edit) return;
+    el.edit.innerHTML = '<div class="adm-empty"><b>학과를 선택해 주세요</b>' +
+      "왼쪽 목록에서 학과를 고르면 선결제 한도와 학위복 수량을 고칠 수 있습니다.<br>" +
+      "새 학과는 위의 <strong>+ 학과 추가</strong>로 만듭니다.</div>";
+  }
+
+  /* ------------------------------------------------------------- 편집기 */
+  function openDept(dept, isNew) {
+    S.orig = isNew ? null : clone(dept);
+    S.draft = clone(dept);
+    S.isNew = !!isNew;
+    renderList();
+    renderEditor();
+  }
+
+  function selectCode(code) {
+    if (code === (S.orig && S.orig.code)) return;
+    if (!confirmLeave()) return;
+    var found = null;
+    S.list.forEach(function (d) { if (d.code === code) found = d; });
+    if (found) openDept(found, false);
+  }
+
+  function addDept() {
+    if (!confirmLeave()) return;
+    var d = Store.emptyDept();
+    d.name.ko = "";
+    openDept(d, true);
+    var f = $("fNameKo");
+    if (f) f.focus();
+  }
+
+  function editorHTML(d) {
+    var perm = permOf(d);
+    var title = S.isNew ? "새 학과" : (d.name.ko || "(이름 없음)");
+    var body = "";
+
+    /* 기본 정보 ---------------------------------------------------------- */
+    body +=
+      '<section class="adm-sec">' +
+        '<div class="adm-sec__head"><h3 class="adm-sec__t">기본 정보</h3>' +
+          '<p class="adm-sec__d">학과 코드와 비밀번호가 담당자의 인증 정보입니다.</p></div>' +
+        '<div class="adm-grid">' +
+
+          '<div class="adm-field"><label class="adm-field__label" for="fNameKo">학과명 (한글)</label>' +
+            '<input id="fNameKo" class="adm-in" data-bind="name.ko" value="' + esc(d.name.ko) + '" placeholder="예) 기술창업대학원" autocomplete="off"></div>' +
+
+          '<div class="adm-field"><label class="adm-field__label" for="fNameEn">학과명 (영문)</label>' +
+            '<input id="fNameEn" class="adm-in" data-bind="name.en" value="' + esc(d.name.en) + '" placeholder="예) Graduate School" autocomplete="off">' +
+            '<span class="adm-field__hint">영문 화면(EN)에 쓰입니다. 비우면 한글 이름이 나옵니다.</span></div>' +
+
+          '<div class="adm-field"><label class="adm-field__label" for="fCode">학과 코드</label>' +
+            '<input id="fCode" class="adm-in adm-in--code" data-bind="code" value="' + esc(d.code) + '" placeholder="예) GTECH-01" autocomplete="off" spellcheck="false">' +
+            '<span class="adm-field__hint">영문·숫자·- 로 4자 이상. 담당자가 이 코드로 인증합니다.</span></div>' +
+
+          '<div class="adm-field"><label class="adm-field__label" for="fPw">비밀번호</label>' +
+            '<div class="adm-withbtn"><input id="fPw" class="adm-in adm-in--pw" data-bind="pw" value="' + esc(d.pw) + '" autocomplete="off" spellcheck="false">' +
+            '<button class="btn btn--line" type="button" data-act="genpw">새로 발급</button></div>' +
+            '<span class="adm-field__hint">담당자에게 그대로 알려 주는 비밀번호입니다.</span></div>' +
+
+          '<div class="adm-field adm-field--wide"><span class="adm-field__label">권한</span>' +
+            '<div class="adm-perm">' +
+              permOption("gown", d, "학위복만 관리", "유니머니(선결제) 영역은 담당자 화면에 나오지 않습니다. 예) 기술창업대학원") +
+              permOption("um", d, "유니머니(선결제)만 관리", "학위복 보유현황 영역은 담당자 화면에 나오지 않습니다.") +
+              permOption("both", d, "유니머니 · 학위복 모두 관리", "선결제 한도와 학위복 수량을 함께 관리합니다.") +
+            "</div></div>" +
+
+        "</div>" +
+      "</section>";
+
+    /* 담당자 안내 -------------------------------------------------------- */
+    body +=
+      '<section class="adm-sec">' +
+        '<div class="adm-sec__head"><h3 class="adm-sec__t">담당자에게 보낼 안내</h3>' +
+          '<p class="adm-sec__d">복사해서 문자·카톡으로 그대로 보내시면 됩니다.</p></div>' +
+        '<div class="adm-copy">' +
+          '<div class="adm-copy__row"><span class="adm-copy__k">학과 코드</span>' +
+            '<b class="adm-copy__v" id="cpCode">' + esc(d.code || "—") + "</b>" +
+            '<button class="btn btn--line" type="button" data-act="copy" data-copy="code" style="padding:5px 10px;font-size:11.5px">복사</button></div>' +
+          '<div class="adm-copy__row"><span class="adm-copy__k">비밀번호</span>' +
+            '<b class="adm-copy__v" id="cpPw">' + esc(d.pw || "—") + "</b>" +
+            '<button class="btn btn--line" type="button" data-act="copy" data-copy="pw" style="padding:5px 10px;font-size:11.5px">복사</button></div>' +
+          '<label class="adm-sr" for="cpMsg">담당자에게 보낼 안내 문구</label>' +
+          '<textarea class="adm-copy__msg" id="cpMsg" readonly></textarea>' +
+        "</div>" +
+        '<div class="adm-sec__right" style="margin-top:9px">' +
+          '<button class="btn btn--primary" type="button" data-act="copy" data-copy="msg">안내 문구 전체 복사</button></div>' +
+      "</section>";
+
+    /* 유니머니 ------------------------------------------------------------ */
+    if (d.features.unimoney) {
+      body +=
+        '<section class="adm-sec" data-panel="um">' +
+          '<div class="adm-sec__head"><h3 class="adm-sec__t">유니머니 (선결제)</h3>' +
+            '<p class="adm-sec__d">부여 한도에서 출고·차감을 빼서 잔여가 계산됩니다.</p></div>' +
+          '<div class="adm-money">' +
+            '<div class="adm-money__sum">' +
+              '<span class="adm-money__cap">잔여 유니머니</span>' +
+              '<div><b class="adm-money__num" id="mRemain">0</b><span class="adm-money__unit">유니머니</span></div>' +
+              '<div class="adm-bar"><i id="mBar"></i></div>' +
+              '<div class="adm-money__stats">' +
+                "<div>부여 <b id=\"mGranted\">0</b></div>" +
+                "<div>차감 <b id=\"mUsed\">0</b></div>" +
+                "<div>잔여 <b id=\"mRemain2\">0</b></div>" +
+              "</div>" +
+            "</div>" +
+            "<div>" +
+              '<div class="adm-field" style="max-width:230px"><label class="adm-field__label" for="fGranted">부여 한도 (선결제 금액)</label>' +
+                '<input id="fGranted" class="adm-in adm-in--num" type="number" min="0" step="1" inputmode="numeric" data-bind="granted" value="' + esc(d.granted) + '"></div>' +
+              '<div class="adm-tablewrap" style="margin-top:12px">' +
+                '<table class="adm-table"><thead><tr><th>일자</th><th>출고 품목</th>' +
+                  '<th class="is-num">차감</th><th class="is-mid">확인</th><th></th></tr></thead>' +
+                  '<tbody id="mRows">' + rowsHTML(d) + "</tbody></table>" +
+              "</div>" +
+              '<div class="adm-rowadd">' +
+                '<input id="addDate" class="adm-in" placeholder="' + today() + '" aria-label="일자">' +
+                '<input id="addItem" class="adm-in" placeholder="품목명 (예) 박사 학위복 5벌" aria-label="출고 품목">' +
+                '<input id="addAmt" class="adm-in adm-in--num" type="number" min="0" placeholder="차감" aria-label="차감액">' +
+                '<label><input type="checkbox" id="addOk" checked> 확인</label>' +
+                '<button class="btn btn--line" type="button" data-act="addrow">추가</button>' +
+              "</div>" +
+              '<p class="adm-note">담당자 확인 전이면 ‘확인’을 풀어 두세요. 담당자 화면에는 <b>확인 대기</b>로 표시됩니다.</p>' +
+            "</div>" +
+          "</div>" +
+        "</section>";
+    }
+
+    /* 학위복 -------------------------------------------------------------- */
+    if (d.features.gown) {
+      body +=
+        '<section class="adm-sec" data-panel="gown">' +
+          '<div class="adm-sec__head"><h3 class="adm-sec__t">학위복 수량</h3>' +
+            '<p class="adm-sec__d">보유와 대여 중을 넣으면 잔여·상태가 자동으로 계산됩니다.</p></div>' +
+          '<div class="adm-tablewrap"><table class="adm-table adm-table--gown"><thead><tr>' +
+            "<th>사이즈</th><th class=\"is-num\">보유</th><th class=\"is-num\">대여 중</th>" +
+            "<th class=\"is-num\">잔여</th><th>상태</th></tr></thead><tbody>" +
+            gownsHTML(d) +
+          "</tbody></table></div>" +
+          '<p class="adm-note">대여 중은 보유보다 클 수 없습니다. 잔여가 0이면 담당자 화면에 <b>대여 마감</b>으로 나옵니다.</p>' +
+        "</section>";
+    }
+
+    /* 삭제 ---------------------------------------------------------------- */
+    body +=
+      '<section class="adm-sec">' +
+        '<div class="adm-danger">' +
+          '<div><p class="adm-danger__t">학과 삭제</p>' +
+            '<p class="adm-danger__d">담당자는 더 이상 이 코드로 인증할 수 없습니다. 되돌릴 수 없습니다.</p></div>' +
+          '<button class="btn btn--line" type="button" data-act="deldept" style="margin-left:auto"' +
+            (S.isNew ? " disabled" : "") + ">이 학과 삭제</button>" +
+        "</div>" +
+      "</section>";
+
+    return '<article class="adm-doc" data-code="' + esc(d.code) + '">' +
+      '<header class="adm-doc__head">' +
+        "<div>" +
+          '<h2 class="adm-doc__title" id="admDocTitle">' + esc(title) + "</h2>" +
+          '<div class="adm-doc__tags">' +
+            '<span class="adm-tag adm-tag--code">' + esc(d.code || "코드 없음") + "</span>" +
+            '<span class="adm-tag adm-tag--both">' + esc(PERM_LABEL[perm]) + "</span>" +
+            '<span class="adm-dirty" id="admDirty" hidden>저장 안 됨</span>' +
+          "</div>" +
+        "</div>" +
+        '<div class="adm-doc__acts">' +
+          '<button class="btn btn--line" type="button" data-act="revert">되돌리기</button>' +
+          '<button class="btn btn--primary" type="button" data-act="save">저장</button>' +
+        "</div>" +
+      "</header>" + body + "</article>";
+  }
+
+  function permOption(value, d, title, desc) {
+    var on = permOf(d) === value;
+    return '<label class="' + (on ? "is-on" : "") + '">' +
+      '<input type="radio" name="perm" value="' + value + '"' + (on ? " checked" : "") + ">" +
+      "<span><span class=\"adm-perm__t\">" + esc(title) + "</span>" +
+      '<span class="adm-perm__d">' + esc(desc) + "</span></span></label>";
+  }
+
+  function rowsHTML(d) {
+    if (!d.rows.length) {
+      return '<tr><td colspan="5" style="color:var(--muted-2);padding:10px 6px">아직 차감 내역이 없습니다.</td></tr>';
+    }
+    return d.rows.map(function (r, i) {
+      return "<tr>" +
+        '<td style="width:110px"><input class="adm-in" data-bind="rows.' + i + '.d" value="' + esc(r.d) + '" aria-label="일자"></td>' +
+        '<td><input class="adm-in" data-bind="rows.' + i + '.ko" value="' + esc(r.ko) + '" aria-label="출고 품목"></td>' +
+        '<td class="is-num" style="width:84px"><input class="adm-in adm-in--num" type="number" min="0" data-bind="rows.' + i + '.amt" value="' + esc(r.amt) + '" aria-label="차감액"></td>' +
+        '<td class="is-mid" style="width:56px"><input type="checkbox" data-bind="rows.' + i + '.ok"' + (r.ok ? " checked" : "") + ' aria-label="확인"></td>' +
+        '<td class="is-num" style="width:56px"><button class="adm-table__del" type="button" data-act="delrow" data-i="' + i + '">삭제</button></td>' +
+        "</tr>";
+    }).join("");
+  }
+
+  function gownsHTML(d) {
+    return d.gowns.map(function (g) {
+      var t = Store.gownTotals(g);
+      var rows = g.sizes.map(function (s) {
+        return "<tr>" +
+          '<td class="is-num" style="width:64px"><b>' + esc(SIZE_LABEL[s.size] || s.size) + "</b></td>" +
+          '<td class="is-num" style="width:84px"><input class="adm-in adm-in--num" type="number" min="0" inputmode="numeric" data-bind="gowns.' + g.kind + "." + s.size + '.have" value="' + esc(s.have) + '" aria-label="' + esc((KIND_LABEL[g.kind] || g.kind) + " " + s.size + " 보유") + '"></td>' +
+          '<td class="is-num" style="width:84px"><input class="adm-in adm-in--num" type="number" min="0" inputmode="numeric" data-bind="gowns.' + g.kind + "." + s.size + '.rent" value="' + esc(s.rent) + '" aria-label="' + esc((KIND_LABEL[g.kind] || g.kind) + " " + s.size + " 대여 중") + '"></td>' +
+          '<td class="is-num" data-free="' + g.kind + ":" + s.size + '"><b>' + (s.have - s.rent) + "</b></td>" +
+          '<td data-state="' + g.kind + ":" + s.size + '">' + stateTag(Store.gownRowState(s)) + "</td>" +
+          "</tr>";
+      }).join("");
+
+      return '<tr class="adm-gowngroup"><td colspan="5">' +
+        '<span class="adm-gowngroup__t">' + esc(KIND_LABEL[g.kind] || g.kind) + "</span>" +
+        '<span class="adm-gowngroup__sum" data-sum="' + g.kind + '">보유 ' + t.have + " · 대여 중 " + t.rent + " · 잔여 " + t.free + "</span>" +
+        "</td></tr>" + rows;
+    }).join("");
+  }
+
+  function stateTag(state) {
+    var word = state === "out" ? "대여 마감" : state === "part" ? "일부 대여 중" : "대여 가능";
+    return '<span class="adm-st is-' + state + '">' + word + "</span>";
+  }
+
+  function renderEditor() {
+    if (!el.edit || !S.draft) return;
+    el.edit.innerHTML = editorHTML(S.draft);
+    recalc();
+  }
+
+  /* --------------------------------------------------- 값 넣기 · 다시 계산 */
+  function setPath(draft, path, value) {
+    var parts = path.split(".");
+
+    /* 학위복은 종류(phd/ms/bs)와 사이즈로 찾아 들어간다 — 배열이라 키로 바로 넣을 수 없다. */
+    if (parts[0] === "gowns" && parts.length >= 4) {
+      var g = null;
+      draft.gowns.forEach(function (x) { if (x.kind === parts[1]) g = x; });
+      if (!g) return;
+      var s = null;
+      g.sizes.forEach(function (x) { if (x.size === parts[2]) s = x; });
+      if (s) s[parts[3]] = value;
+      return;
+    }
+
+    var node = draft;
+    for (var i = 0; i < parts.length - 1; i++) {
+      var key = parts[i];
+      if (node[key] === undefined) node[key] = /^\d+$/.test(parts[i + 1]) ? [] : {};
+      node = node[key];
+    }
+    node[parts[parts.length - 1]] = value;
+  }
+
+  function onInput(e) {
+    var t = e.target;
+    if (!t || !t.getAttribute) return;
+    if (!S.draft) return;
+
+    /* 권한 선택 — 패널을 다시 그린다 */
+    if (t.name === "perm" && t.type === "radio") {
+      var p = t.value;
+      S.draft.features = { unimoney: p !== "gown", gown: p !== "um" };
+      renderEditor();
+      return;
+    }
+
+    var path = t.getAttribute("data-bind");
+    if (!path) return;
+
+    var v = t.value;
+    if (t.type === "checkbox") v = t.checked;
+    else if (t.type === "number") v = intVal(v);
+    if (path === "code") v = Store.upperCode(v);
+
+    setPath(S.draft, path, v);
+
+    /* 대여 중은 보유보다 클 수 없다 — 고친 칸만 바로잡고 다시 그리지는 않는다(타이핑 방해 금지) */
+    var m = path.match(/^gowns\.(\w+)\.(\w+)\.(have|rent)$/);
+    if (m) {
+      var row = null;
+      S.draft.gowns.forEach(function (g) {
+        if (g.kind !== m[1]) return;
+        g.sizes.forEach(function (s) { if (s.size === m[2]) row = s; });
+      });
+      if (row && row.rent > row.have) {
+        row.rent = row.have;
+        var rentInput = document.querySelector('[data-bind="gowns.' + m[1] + "." + m[2] + '.rent"]');
+        if (rentInput) rentInput.value = row.have;
+      }
+    }
+
+    recalc();
+    if (path === "code") {
+      t.value = S.draft.code;              /* 소문자로 입력해도 대문자로 보이게 */
+      var tag = document.querySelector(".adm-tag--code");
+      if (tag) tag.textContent = S.draft.code || "코드 없음";
+    }
+    if (path === "name.ko") {
+      var h = $("admDocTitle");
+      if (h) h.textContent = S.draft.name.ko || (S.isNew ? "새 학과" : "(이름 없음)");
+    }
+  }
+
+  function messageText(d) {
+    var perm = d.features.unimoney && d.features.gown
+      ? "유니머니(선결제) 잔여 한도와 학위복 보유현황"
+      : d.features.unimoney
+        ? "유니머니(선결제) 잔여 한도와 사용 내역"
+        : "학위복 보유현황";
+    var host = location.hostname || "";
+    var base = /sanjinimall\.com$/.test(host) ? location.origin : "https://sanjinimall.com";
+    return "[유니브굿즈 산지니몰] 학과 담당자 인증 정보\n\n" +
+      "· 학과: " + (d.name.ko || "") + "\n" +
+      "· 학과 코드: " + (d.code || "") + "\n" +
+      "· 비밀번호: " + (d.pw || "") + "\n\n" +
+      base + "/#unimoney 에서 위 코드와 비밀번호를 넣으시면 " + perm + "을 확인하실 수 있습니다.\n" +
+      "문의: 1688-0147";
+  }
+
+  function recalc() {
+    var d = S.draft;
+    if (!d) return;
+
+    var used = Store.usedAmount(d);
+    var remain = Store.remaining(d);
+    var setText = function (id, v) { var n = $(id); if (n) n.textContent = v; };
+    setText("mGranted", d.granted);
+    setText("mUsed", used);
+    setText("mRemain", remain);
+    setText("mRemain2", remain);
+    var bar = $("mBar");
+    if (bar) bar.style.width = (d.granted > 0 ? Math.min(100, Math.round((remain / d.granted) * 100)) : 0) + "%";
+
+    /* 학위복 잔여·상태·합계 */
+    d.gowns.forEach(function (g) {
+      g.sizes.forEach(function (s) {
+        var cell = document.querySelector('[data-free="' + g.kind + ":" + s.size + '"]');
+        if (cell) cell.innerHTML = "<b>" + Math.max(0, s.have - s.rent) + "</b>";
+        var st = document.querySelector('[data-state="' + g.kind + ":" + s.size + '"]');
+        if (st) st.innerHTML = stateTag(Store.gownRowState(s));
+      });
+      var sum = document.querySelector('[data-sum="' + g.kind + '"]');
+      if (sum) {
+        var t = Store.gownTotals(g);
+        sum.textContent = "보유 " + t.have + " · 대여 중 " + t.rent + " · 잔여 " + t.free;
+      }
+    });
+
+    /* 안내 문구 */
+    setText("cpCode", d.code || "—");
+    setText("cpPw", d.pw || "—");
+    var msg = $("cpMsg");
+    if (msg) msg.value = messageText(d);
+
+    /* 저장 상태 */
+    var dirty = $("admDirty");
+    if (dirty) dirty.hidden = !isDirty();
+  }
+
+  /* ----------------------------------------------------------- 저장·삭제 */
+  function validate(d) {
+    if (!d.name.ko.trim()) return { field: "fNameKo", msg: "학과명을 입력해 주세요." };
+    if (!/^[A-Z0-9][A-Z0-9_-]{3,23}$/.test(d.code)) {
+      return { field: "fCode", msg: "학과 코드는 영문·숫자·- 로 4~24자로 입력해 주세요. 예) GTECH-01" };
+    }
+    var dup = null;
+    S.list.forEach(function (x) {
+      if (x.code === d.code && (!S.orig || x.code !== S.orig.code)) dup = x;
+    });
+    if (dup) return { field: "fCode", msg: "이미 쓰고 있는 코드입니다: " + dup.code };
+    if (String(d.pw).length < 4) return { field: "fPw", msg: "비밀번호를 4자 이상으로 정해 주세요." };
+    return null;
+  }
+
+  function save() {
+    var d = S.draft;
+    if (!d) return;
+    var bad = validate(d);
+    if (bad) {
+      toast(bad.msg, 3200);
+      var f = $(bad.field);
+      if (f) { f.focus(); f.select && f.select(); }
+      return;
+    }
+
+    var origCode = S.orig ? S.orig.code : null;
+    var btn = document.querySelector('[data-act="save"]');
+    if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); }
+
+    Store.saveDepartment(d).then(function (saved) {
+      /* 코드를 바꿨으면 옛 코드는 목록에서 지운다 */
+      if (origCode && origCode !== saved.code) {
+        S.list = S.list.filter(function (x) { return x.code !== origCode; });
+      }
+      var idx = -1;
+      for (var i = 0; i < S.list.length; i++) if (S.list[i].code === saved.code) { idx = i; break; }
+      if (idx >= 0) S.list[idx] = saved; else S.list.push(saved);
+      S.orig = clone(saved);
+      S.draft = clone(saved);
+      S.isNew = false;
+      renderList();
+      renderEditor();
+      toast(Store.isLocal() ? "저장했습니다. 이 브라우저에서 담당자 화면에 바로 보입니다." : "저장했습니다. 담당자 화면에 바로 반영됩니다.", 3000);
+    }).catch(function (e) {
+      toast(e && e.code === "AUTH"
+        ? "관리자 인증이 만료되었습니다. 잠갔다가 다시 열어 주세요."
+        : "저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.", 3600);
+    }).then(function () {
+      if (btn) { btn.disabled = false; btn.removeAttribute("aria-busy"); }
+    });
+  }
+
+  function deleteDept() {
+    if (!S.orig) return;
+    var d = S.orig;
+    if (!window.confirm("‘" + d.name.ko + "’ 학과를 삭제할까요?\n담당자는 더 이상 인증할 수 없고, 되돌릴 수 없습니다.")) return;
+    Store.deleteDepartment(d.code).then(function () {
+      S.list = S.list.filter(function (x) { return x.code !== d.code; });
+      S.orig = null; S.draft = null;
+      renderList();
+      var next = S.list[0];
+      if (next) openDept(next, false); else renderEmpty();
+      toast("삭제했습니다.", 2800);
+    }).catch(function (e) {
+      toast(e && e.code === "AUTH" ? "관리자 인증이 만료되었습니다." : "삭제하지 못했습니다.", 3200);
+    });
+  }
+
+  /* --------------------------------------------------------------- 복사 */
+  function copyText(text, okMsg) {
+    function done() { toast(okMsg || "복사했습니다.", 1800); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+      fallback();
+    }
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); done(); } catch (e) { toast("복사하지 못했습니다. 직접 선택해 주세요.", 2600); }
+      document.body.removeChild(ta);
+    }
+  }
+
+  function doCopy(what) {
+    var d = S.draft;
+    if (!d) return;
+    if (what === "code") return copyText(d.code || "", "학과 코드를 복사했습니다.");
+    if (what === "pw") return copyText(d.pw || "", "비밀번호를 복사했습니다.");
+    copyText(messageText(d), "안내 문구를 복사했습니다. 문자·카톡에 붙여 넣으세요.");
+  }
+
+  function genPw() {
+    var chars = "abcdefghjkmnpqrstuvwxyz23456789";
+    var out = "";
+    var arr = new Uint32Array(6);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(arr);
+    else for (var k = 0; k < 6; k++) arr[k] = Math.floor(Math.random() * 1e6);
+    for (var i = 0; i < 6; i++) out += chars.charAt(arr[i] % chars.length);
+    S.draft.pw = out;
+    var f = $("fPw");
+    if (f) f.value = out;
+    recalc();
+    copyText(out, "새 비밀번호를 만들어 복사했습니다: " + out);
+  }
+
+  /* ----------------------------------------------------------- 백업 · 복원 */
+  function backup() {
+    var data = {
+      kind: "sanjinimall-departments",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      departments: S.list
+    };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    var d = new Date();
+    function p(n) { return n < 10 ? "0" + n : "" + n; }
+    a.href = url;
+    a.download = "sanjinimall-departments-" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    toast("학과 자료를 JSON 파일로 내려받았습니다. 보관해 두세요.", 3000);
+  }
+
+  function restoreFile(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data = null;
+      try { data = JSON.parse(String(reader.result)); } catch (e) { data = null; }
+      var list = data && (data.departments || (Array.isArray(data) ? data : null));
+      if (!list || !list.length) { toast("불러올 학과 자료를 찾지 못했습니다.", 3200); return; }
+      var msg = Store.isLocal()
+        ? "지금 있는 학과 " + S.list.length + "곳을 파일의 " + list.length + "곳으로 바꿉니다.\n계속할까요?"
+        : "파일의 학과 " + list.length + "곳을 서버에 저장합니다. 파일에 없는 기존 학과는 그대로 둡니다.\n계속할까요?";
+      if (!window.confirm(msg)) return;
+      Store.replaceAll(list).then(function () {
+        S.orig = null; S.draft = null;
+        return load();
+      }).then(function () {
+        toast("불러왔습니다.", 2600);
+      }).catch(function () { toast("불러오지 못했습니다.", 3200); });
+    };
+    reader.readAsText(file, "utf-8");
+  }
+
+  function resetLocal() {
+    if (!window.confirm("이 브라우저에 저장한 내용을 지우고 시연 데이터 3곳으로 되돌릴까요?")) return;
+    Store.resetLocal().then(function () {
+      S.orig = null; S.draft = null;
+      return load();
+    }).then(function () { toast("시연 데이터로 되돌렸습니다.", 2400); });
+  }
+
+  /* --------------------------------------------------------------- 시작 */
+  function fillMode() {
+    if (!el.mode) return;
+    var local = Store ? Store.isLocal() : true;
+    el.mode.innerHTML = '<i aria-hidden="true"></i><span>' + (local ? "시연 모드" : "서버 연결됨") + "</span>";
+    el.mode.classList.toggle("is-server", !local);
+    el.mode.title = local
+      ? "이 브라우저에만 저장됩니다. 서버 연결은 docs/admin-backend.md 참고"
+      : "서버에 저장됩니다 (" + (Store.protocol() === "supabase" ? "Supabase" : "Apps Script") + ")";
+
+    if (el.hint && local) {
+      var isLocalHost = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname) || location.protocol === "file:";
+      if (isLocalHost) {
+        el.hint.innerHTML = "시연용 비밀번호는 <code>" + esc(CFG.ADMIN_PASSWORD) + "</code> 입니다. " +
+          "여기서 입력한 내용은 이 브라우저에만 저장되고, 다른 사람 컴퓨터에는 보이지 않습니다.";
+        el.hint.hidden = false;
+      }
+    } else if (el.hint) {
+      el.hint.innerHTML = "서버에 연결되어 있습니다. 모든 변경이 서버에 저장되고 담당자 화면에 바로 반영됩니다.";
+      el.hint.hidden = false;
+    }
+  }
+
+  function bind() {
+    if (el.gateForm) {
+      el.gateForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        unlock((el.pw && el.pw.value) || "");
+      });
+    }
+    if (el.lock) el.lock.addEventListener("click", lock);
+    if (el.add) el.add.addEventListener("click", addDept);
+    if (el.backup) el.backup.addEventListener("click", backup);
+    if (el.restore) el.restore.addEventListener("click", function () { if (el.restoreFile) el.restoreFile.click(); });
+    if (el.restoreFile) el.restoreFile.addEventListener("change", function () {
+      restoreFile(el.restoreFile.files && el.restoreFile.files[0]);
+      el.restoreFile.value = "";
+    });
+    if (el.search) el.search.addEventListener("input", function () {
+      S.filter = el.search.value || "";
+      renderList();
+    });
+
+    if (el.list) {
+      el.list.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-code]");
+        if (b) selectCode(b.getAttribute("data-code"));
+      });
+    }
+    if (el.listFoot) {
+      el.listFoot.addEventListener("click", function (e) {
+        if (e.target.closest('[data-act="reset-local"]')) resetLocal();
+      });
+    }
+
+    if (el.edit) {
+      el.edit.addEventListener("input", onInput);
+      el.edit.addEventListener("change", onInput);
+      el.edit.addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-act]");
+        if (!btn) return;
+        var act = btn.getAttribute("data-act");
+        if (act === "save") return save();
+        if (act === "revert") {
+          if (!S.orig) { S.draft = clone(Store.emptyDept()); renderEditor(); }
+          else { S.draft = clone(S.orig); renderEditor(); }
+          toast("저장된 값으로 되돌렸습니다.", 1800);
+          return;
+        }
+        if (act === "genpw") return genPw();
+        if (act === "copy") return doCopy(btn.getAttribute("data-copy"));
+        if (act === "deldept") return deleteDept();
+        if (act === "addrow") return addRow();
+        if (act === "delrow") {
+          var i = parseInt(btn.getAttribute("data-i"), 10);
+          S.draft.rows.splice(i, 1);
+          var tb = $("mRows");
+          if (tb) tb.innerHTML = rowsHTML(S.draft);
+          recalc();
+          return;
+        }
+        if (act === "reset-local") return resetLocal();
+      });
+    }
+  }
+
+  function addRow() {
+    var d = S.draft;
+    var dateEl = $("addDate"), itemEl = $("addItem"), amtEl = $("addAmt"), okEl = $("addOk");
+    var item = (itemEl && itemEl.value || "").trim();
+    var amt = intVal(amtEl && amtEl.value);
+    if (!item) { toast("출고 품목을 입력해 주세요.", 2400); if (itemEl) itemEl.focus(); return; }
+    if (amt <= 0) { toast("차감액을 숫자로 입력해 주세요.", 2400); if (amtEl) amtEl.focus(); return; }
+    d.rows.unshift({
+      id: "r" + Date.now(),
+      d: ((dateEl && dateEl.value) || "").trim() || today(),
+      ko: item, en: item, amt: amt, ok: okEl ? !!okEl.checked : true
+    });
+    var tb = $("mRows");
+    if (tb) tb.innerHTML = rowsHTML(d);
+    if (itemEl) itemEl.value = "";
+    if (amtEl) amtEl.value = "";
+    recalc();
+    toast("차감 내역을 추가했습니다. 저장을 눌러 주세요.", 2400);
+  }
+
+  function init() {
+    el = {
+      gate: $("admGate"), gateForm: $("admGateForm"), gateBtn: $("admGateBtn"),
+      pw: $("admPw"), gateErr: $("admGateErr"), hint: $("admHint"),
+      app: $("admApp"), lock: $("admLock"), mode: $("admMode"), toast: $("admToast"),
+      list: $("admList"), listFoot: $("admListFoot"), search: $("admSearch"),
+      edit: $("admEdit"), count: $("admCount"),
+      add: $("admAdd"), backup: $("admBackup"), restore: $("admRestore"), restoreFile: $("admRestoreFile")
+    };
+    fillMode();
+    bind();
+
+    /* 같은 탭에서 새로 고친 경우: 유효한 관리자 토큰이 있으면 다시 열어 둔다. */
+    if (Store && Store.adminToken()) {
+      showApp();
+      load().then(function (ok) {
+        if (!ok) { Store.adminLogout(); showGate(); }
+      });
+    } else {
+      showGate();
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();

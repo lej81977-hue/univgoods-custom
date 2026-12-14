@@ -9,12 +9,20 @@
 
 ```
 index.html                     단일 페이지 (KO/EN 전환, 앵커 섹션)
+admin.html                     관리자 화면 (학과·유니머니·학위복 관리, 비밀번호 잠금)
 assets/css/style.css           디자인 시스템·레이아웃·반응형
-assets/js/app.js               한/영 사전, 언어 전환, 영상 카드 미리보기, 품목→문의 자동 입력, 폼 전송
+assets/css/admin.css           관리자 화면 전용 스타일
+assets/js/config.js            설정 — API_URL 을 채우면 실서버 모드 (docs/admin-backend.md)
+assets/js/store.js             데이터 연결층 (로컬 localStorage ↔ Supabase/Apps Script)
+assets/js/seed-data.js         시연용 기본 학과 3곳
+assets/js/admin.js             관리자 화면 동작
+assets/js/app.js               한/영 사전, 언어 전환, 영상 카드 미리보기, 품목→문의 자동 입력, 폼 전송, 담당자 인증
 assets/img/                    로고 4종·파비콘·OG 카드 (사진 없음 — Hero는 타이포 + 요약 표)
 robots.txt · sitemap.xml · CNAME · .nojekyll
+docs/admin-backend.md          관리자 화면 · DB 연결 안내 (Supabase SQL / Apps Script 전체)
 tools/make_assets.py           로고·파비콘·OG 카드 재생성
 tools/verify.py                headless Chromium 검증 스크립트 (로컬)
+tools/verify_admin.py          관리자 화면 검증 (모의 API 포함)
 tools/verify_live.py           배포된 https://sanjinimall.com 라이브 검증
 verify-*.png                   검증 스크린샷
 ```
@@ -40,7 +48,7 @@ verify-*.png                   검증 스크린샷
 4. 상담 · 문의 `#contact` — 왼쪽 연락처·주소·결제·행정 서류 표 + 오른쪽 FormSubmit 문의 폼
 5. 유니머니 `#unimoney` — 푸터 바로 위. **기본은 접힌 한 줄 바**(“이미 등록된 학과·기관 담당자이신가요? / 유니머니 잔여한도 조회 · 제도 안내 열기”)
    · 토글을 누르거나 `#unimoney` 해시로 들어오면 스르르 펼쳐집니다: 왼쪽 유니머니 제도 3단계·보안 원칙 3가지, 오른쪽 학과 코드 조회 카드와 차감 내역 표
-     (데모 코드 `DEMO-A101`, `DEMO-B202`, `DEMO-C303` / 데이터는 `assets/js/app.js`의 `UMDATA`)
+     (데모 코드 `DEMO-A101`, `DEMO-B202`, `DEMO-C303` / 데이터는 `assets/js/seed-data.js`, 관리자 화면에서 고친 값은 `store.js`가 localStorage에 보관)
    · 상단 내비게이션·푸터 메뉴에는 넣지 않습니다(학과 담당자만 아는 조용한 자리).
 
 ## 언어
@@ -67,8 +75,16 @@ verify-*.png                   검증 스크린샷
   | `DEMO-C303` / `9012` | 자연계열 C학과 | X | O | 1단(보유현황만) |
 
   쓰지 않는 패널은 DOM에서 빼 두므로 빈 칸이 남지 않고, 격자는 `.um-open--single`로 1단(최대 820px 중앙)이 됩니다.
-  인증을 풀면(`잠그기`) 원래 2단 구성으로 돌아갑니다. 데이터는 `assets/js/app.js`의 `UMDATA`.
+  인증을 풀면(`잠그기`) 원래 2단 구성으로 돌아갑니다. 데이터는 `assets/js/seed-data.js`(시연) 또는 서버(`store.js`).
 - 코드 오입력·미등록 코드는 안내 문구만 보여 주고 조회하지 않습니다.
+- `assets/js/config.js` 의 `API_URL` 을 채우면 서버 모드로 전환되고, 그때는 체험용 칩이 숨겨지며 서버가 학과 인증을 검증합니다.
+
+## 관리자 화면 (admin.html)
+
+- 주소: `https://sanjinimall.com/admin.html` — `noindex` + `robots.txt` 차단, 잠금 전에는 학과 자료가 DOM에도 없습니다.
+- 시연 모드 관리자 비밀번호는 `assets/js/config.js` 의 `ADMIN_PASSWORD` (기본 `sanjini2026`, 공개 파일이므로 시연 전용).
+- 학과 추가(코드·비밀번호·권한 3종) · 유니머니 부여 한도와 차감 내역 · 학위복 보유/대여 중 수량(잔여·상태 자동 계산) · 담당자 안내 문구 원클릭 복사 · JSON 백업/불러오기.
+- 저장 위치: 시연 모드는 이 브라우저의 localStorage, 서버 모드는 Supabase/Apps Script. 자세한 연결 방법과 서버 코드는 [docs/admin-backend.md](docs/admin-backend.md).
 
 ## 재생성 · 검증
 
@@ -76,6 +92,7 @@ verify-*.png                   검증 스크린샷
 python3 tools/make_assets.py                       # 로고·파비콘·OG 카드 재생성
 python3 -m http.server 8099 --bind 127.0.0.1 &     # 저장소 루트에서 서버 실행
 python3 tools/verify.py                            # 데스크톱/모바일 스크린샷 + 자동 점검
+LD_LIBRARY_PATH=/workspace/tools-libs python3 tools/verify_admin.py   # 관리자 화면 + 서버 모드(모의 API) 점검
 LD_LIBRARY_PATH=/workspace/.libs2 python3 tools/verify_live.py   # 라이브(배포본) 점검 + verify-live-um-*.png
 ```
 

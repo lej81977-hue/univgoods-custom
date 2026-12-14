@@ -150,6 +150,7 @@
       "um.histT": "출고 · 차감 내역",
       "um.th1": "일자", "um.th2": "출고 품목", "um.th3": "차감", "um.th4": "잔여", "um.th5": "확인",
       "um.ok": "확인 완료",
+      "um.pending": "확인 대기",
       "um.note": "금액은 숫자로 표시되지 않습니다. 학과 코드와 비밀번호로만 확인할 수 있고, 출고·차감 건마다 거래명세서와 확인 내역으로 증빙됩니다. 차감은 담당자 확인 후 확정됩니다.",
       "um.gownT": "학위복 보유현황",
       "um.gownD": "배정된 학위복의 사이즈별 보유·대여 중·잔여 수량입니다.",
@@ -340,6 +341,7 @@
       "um.histT": "Release & deduction history",
       "um.th1": "Date", "um.th2": "Item released", "um.th3": "Deducted", "um.th4": "Balance", "um.th5": "Status",
       "um.ok": "Confirmed",
+      "um.pending": "Awaiting confirmation",
       "um.note": "No currency figures are shown; only the department code and password reveal them. Every release is backed by a delivery note and a confirmation record, and deductions are final once your contact confirms.",
       "um.gownT": "Gown inventory",
       "um.gownD": "Assigned gowns by size — in stock, on loan and available.",
@@ -477,80 +479,26 @@
   var fromUrl = new URLSearchParams(location.search).get("lang");
   apply(fromUrl === "en" || fromUrl === "ko" ? fromUrl : (saved === "en" ? "en" : "ko"));
 
+  /* 서버 모드(API_URL 설정됨)에서는 체험용 코드 칩을 감춥니다 — 실제 학과 코드만 통합니다. */
+  if (window.SJStore && !window.SJStore.isLocal()) document.body.classList.add("is-server");
+
   /* ---------------------------------------------------------- unimoney (2-step gate) */
   /* 1단계: 코드 + 비밀번호 게이트 · 2단계: 인증 후 잔여 한도 · 학위복 보유현황 · 제도 안내 */
-  var UMDATA = {
-    "DEMO-A101": {
-      pw: "1234",
-      /* 학과별 이용 항목 — 이 학과는 유니머니(선결제)와 학위복 보유현황을 모두 씁니다. */
-      features: { unimoney: true, gown: true },
-      dept: { ko: "공학계열 A학과", en: "Engineering Dept. A" },
-      granted: 480,
-      rows: [
-        { d: "2026.12.05", ko: "굿즈 각인 · 텀블러 30개", en: "Engraving · 30 tumblers", amt: 30 },
-        { d: "2026.12.02", ko: "행사 선물세트 30세트", en: "Event gift sets × 30", amt: 90 },
-        { d: "2026.11.28", ko: "학사 · 석사 · 박사 학위복 대여 5벌", en: "Gown rental × 5", amt: 45 }
-      ],
-      gowns: [
-        { name: "um.g.phd", sizes: [
-          { size: "S", have: 2, rent: 2 }, { size: "M", have: 4, rent: 1 },
-          { size: "L", have: 3, rent: 1 }, { size: "XL", have: 1, rent: 0 }] },
-        { name: "um.g.ms", sizes: [
-          { size: "S", have: 6, rent: 1 }, { size: "M", have: 10, rent: 2 },
-          { size: "L", have: 8, rent: 1 }, { size: "XL", have: 4, rent: 1 }] },
-        { name: "um.g.bs", sizes: [
-          { size: "S", have: 12, rent: 0 }, { size: "M", have: 18, rent: 2 },
-          { size: "L", have: 14, rent: 1 }, { size: "XL", have: 6, rent: 0 }] }
-      ]
-    },
-    "DEMO-B202": {
-      pw: "5678",
-      /* 유니머니는 쓰지만 학위복은 취급하지 않는 학과 — 학위복 보유현황은 열지 않는다. */
-      features: { unimoney: true, gown: false },
-      dept: { ko: "인문계열 B학과", en: "Humanities Dept. B" },
-      granted: 300,
-      rows: [
-        { d: "2026.12.04", ko: "과잠 단체 제작 40벌", en: "Class jackets × 40", amt: 100 },
-        { d: "2026.11.26", ko: "굿즈 각인 · 볼펜 100개", en: "Engraving · 100 pens", amt: 20 }
-      ],
-      gowns: [
-        { name: "um.g.phd", sizes: [
-          { size: "S", have: 1, rent: 0 }, { size: "M", have: 2, rent: 1 },
-          { size: "L", have: 2, rent: 0 }, { size: "XL", have: 1, rent: 0 }] },
-        { name: "um.g.ms", sizes: [
-          { size: "S", have: 4, rent: 1 }, { size: "M", have: 6, rent: 1 },
-          { size: "L", have: 5, rent: 0 }, { size: "XL", have: 2, rent: 0 }] },
-        { name: "um.g.bs", sizes: [
-          { size: "S", have: 10, rent: 1 }, { size: "M", have: 12, rent: 0 },
-          { size: "L", have: 10, rent: 2 }, { size: "XL", have: 4, rent: 0 }] }
-      ]
-    },
-    "DEMO-C303": {
-      pw: "9012",
-      /* 선결제(유니머니) 없이 학위복만 대여하는 학과 — 유니머니 영역은 열지 않는다. */
-      features: { unimoney: false, gown: true },
-      dept: { ko: "자연계열 C학과", en: "Natural Sciences Dept. C" },
-      granted: 0,
-      rows: [],
-      gowns: [
-        { name: "um.g.phd", sizes: [
-          { size: "S", have: 1, rent: 0 }, { size: "M", have: 1, rent: 1 },
-          { size: "L", have: 2, rent: 0 }, { size: "XL", have: 0, rent: 0 }] },
-        { name: "um.g.ms", sizes: [
-          { size: "S", have: 3, rent: 0 }, { size: "M", have: 5, rent: 2 },
-          { size: "L", have: 4, rent: 1 }, { size: "XL", have: 2, rent: 0 }] },
-        { name: "um.g.bs", sizes: [
-          { size: "S", have: 8, rent: 2 }, { size: "M", have: 9, rent: 1 },
-          { size: "L", have: 7, rent: 0 }, { size: "XL", have: 3, rent: 3 }] }
-      ]
-    }
-  };
+  /* 인증에 성공한 학과만 여기에 담깁니다.
+     실제 데이터는 SJStore(assets/js/store.js)가 서버 또는 seed-data.js 에서 가져옵니다. */
+  var UMDATA = {};
   var lastUm = null;
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
+  }
+
+  /* 학과명 — 데이터는 {name:{ko,en}} 모양으로 옵니다. */
+  function umDeptName(data) {
+    var n = (data && data.name) || {};
+    return n[lang] || n.ko || "";
   }
 
   function umRender(code) {
@@ -571,7 +519,7 @@
     var who = document.getElementById("umGownWho");
     if (who) {
       if (feats.unimoney === false) {
-        who.innerHTML = esc(data.dept[lang] || data.dept.ko) + " <b>" + esc(code) + "</b>";
+        who.innerHTML = esc(umDeptName(data)) + " <b>" + esc(code) + "</b>";
         who.hidden = false;
       } else {
         who.innerHTML = "";
@@ -590,20 +538,23 @@
 
   function umRenderBalance(out, data, code) {
     var total = data.rows.reduce(function (s, r) { return s + r.amt; }, 0);
-    var remain = data.granted - total;
-    var pct = Math.max(2, Math.round((remain / data.granted) * 100));
+    var granted = data.granted || 0;
+    var remain = Math.max(0, granted - total);
+    var pct = granted > 0 ? Math.min(100, Math.max(2, Math.round((remain / granted) * 100))) : 0;
     var running = total;
     var rows = data.rows.map(function (r) {
-      var bal = data.granted - running;
+      var bal = Math.max(0, granted - running);
       running -= r.amt;
-      return "<tr><td>" + r.d + "</td><td>" + esc(r[lang] || r.ko) + "</td><td>-" + r.amt +
-        "</td><td>" + bal + '</td><td><span class="umok">' + esc(t("um.ok")) + "</span></td></tr>";
+      var done = r.ok !== false;
+      return "<tr><td>" + esc(r.d) + "</td><td>" + esc(r[lang] || r.ko) + "</td><td>-" + r.amt +
+        "</td><td>" + bal + '</td><td><span class="umok' + (done ? "" : " is-wait") + '">' +
+        esc(t(done ? "um.ok" : "um.pending")) + "</span></td></tr>";
     }).join("");
 
     out.innerHTML =
       '<div class="umbal">' +
         '<div class="umbal__head"><div>' +
-          '<p class="umbal__dept">' + esc(data.dept[lang] || data.dept.ko) + "</p>" +
+          '<p class="umbal__dept">' + esc(umDeptName(data)) + "</p>" +
           '<p class="umbal__code">' + esc(t("um.codeIs")) + " <b>" + esc(code) + "</b></p>" +
         "</div></div>" +
         '<div class="umbal__remain">' +
@@ -612,7 +563,7 @@
           '<span class="umbal__unit">' + esc(t("um.unit")) + "</span></span>" +
         "</div>" +
         '<div class="umbal__stats">' +
-          "<div><span>" + esc(t("um.granted")) + "</span><b>" + data.granted + "</b></div>" +
+          "<div><span>" + esc(t("um.granted")) + "</span><b>" + granted + "</b></div>" +
           "<div><span>" + esc(t("um.used")) + "</span><b>" + total + "</b></div>" +
           "<div><span>" + esc(t("um.remain")) + "</span><b>" + remain + "</b></div>" +
         "</div>" +
@@ -643,7 +594,7 @@
           esc(word) + "</span></td></tr>";
       }).join("");
       return '<div class="umg__card">' +
-        '<div class="umg__head"><h4>' + esc(t(g.name)) + "</h4>" +
+        '<div class="umg__head"><h4>' + esc(t(g.name || ("um.g." + g.kind))) + "</h4>" +
           '<p class="umg__sum"><span>' + esc(t("um.g.have")) + " " + have + "</span>" +
           "<span>" + esc(t("um.g.rent")) + " " + rent + "</span>" +
           "<span>" + esc(t("um.g.free")) + " " + (have - rent) + "</span></p></div>" +
@@ -717,9 +668,10 @@
   }
 
   /* 인증 성공: 게이트를 닫고 잔여 한도 · 학위복 보유현황 · 제도 안내를 함께 연다 */
-  function umUnlock(code) {
-    var data = UMDATA[code];
+  function umUnlock(code, data) {
+    data = data || UMDATA[code];
     if (!data) { umLock(true); umShowError(true); return false; }
+    UMDATA[code] = data;
     var feats = data.features || { unimoney: true, gown: true };
     lastUm = code;
     if (umGate) umGate.hidden = true;
@@ -734,6 +686,7 @@
   /* 다시 잠그기: 게이트만 남기고 모든 내용을 지운다 */
   function umLock(reset) {
     lastUm = null;
+    UMDATA = {};
     umSetFeatures(null);
     umSetTitle(null);
     if (umOpen) umOpen.hidden = true;
@@ -751,25 +704,41 @@
     umShowError(false);
   }
 
+  /* 학과 인증은 SJStore 가 맡는다 — 로컬(시연) 모드에서는 seed-data.js·localStorage,
+     서버 모드에서는 서버 API 가 해당 학과 데이터만 돌려준다. */
+  var store = window.SJStore;
+
+  function umAuthorize(code, pw, btn) {
+    if (!store) { umShowError(true); return; }
+    if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); }
+    store.deptAuth(code, pw).then(function (data) {
+      if (!data) {
+        umLock(false);
+        umShowError(true);
+        if (umPw) umPw.focus();
+        return;
+      }
+      umUnlock(code, data);
+    }).catch(function () {
+      umLock(false);
+      umShowError(true);
+    }).then(function () {
+      if (btn) { btn.disabled = false; btn.removeAttribute("aria-busy"); }
+    });
+  }
+
   if (umForm && umCode && umPw) {
     umForm.addEventListener("submit", function (e) {
       e.preventDefault();
-      var code = (umCode.value || "").trim().toUpperCase();
-      var pw = (umPw.value || "").trim();
-      var data = UMDATA[code];
-      if (!data || data.pw !== pw) {
-        umLock(false);
-        umShowError(true);
-        umPw.focus();
-        return;
-      }
-      umUnlock(code);
+      var code = store ? store.upperCode(umCode.value) : (umCode.value || "").trim().toUpperCase();
+      umAuthorize(code, (umPw.value || "").trim(), document.getElementById("umSubmit"));
     });
     document.querySelectorAll(".umchip").forEach(function (b) {
       b.addEventListener("click", function () {
-        umCode.value = b.getAttribute("data-code");
+        var code = b.getAttribute("data-code");
+        umCode.value = code;
         umPw.value = b.getAttribute("data-pw");
-        umUnlock(umCode.value.trim().toUpperCase());
+        umAuthorize(store ? store.upperCode(code) : code, umPw.value, null);
       });
     });
   }

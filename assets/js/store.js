@@ -1,0 +1,403 @@
+/* ==========================================================================
+   산지니몰 데이터 연결층 (store.js)
+   --------------------------------------------------------------------------
+   화면(app.js · admin.js)은 이 파일만 통해 데이터를 읽고 씁니다.
+   config.js 의 API_URL 이 비어 있으면 로컬(시연) 모드, 채워져 있으면 서버 모드.
+
+   [로컬 모드]  브라우저 localStorage  ← 기본 데이터는 seed-data.js
+   [서버 모드]  Supabase RPC  또는  Google Apps Script 웹앱
+                · 주소가 supabase.co 이거나 API_MODE="supabase" → RPC 방식
+                · 그 밖 → Apps Script 방식 (POST 한 곳에 action 으로 구분)
+
+   [서버 API 계약]  — docs/admin-backend.md 의 SQL·Apps Script 가 이 모양 그대로입니다.
+     POST {API_URL}                       (Apps Script: body {action, ...})
+     POST {API_URL}/rpc/<함수>            (Supabase: body {p_...})
+     · dept_auth     {code, pw}            → {ok, dept}          학과 담당자 인증
+     · admin_login   {pw}                  → {ok, token}         관리자 인증
+     · admin_list    {token}               → {ok, departments[]} 관리자: 전체 학과
+     · admin_save    {token, dept}         → {ok, dept}          관리자: 추가·수정
+     · admin_delete  {token, code}         → {ok}                관리자: 삭제
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  var CFG = window.SJ_CONFIG || {};
+  var SEED = (window.SJ_SEED && window.SJ_SEED.departments) || [];
+  var KINDS = ["phd", "ms", "bs"];
+  var SIZES = ["S", "M", "L", "XL"];
+
+  /* ------------------------------------------------------------- utilities */
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function num(v, def) {
+    var n = parseInt(v, 10);
+    return isFinite(n) && n >= 0 ? n : (def || 0);
+  }
+  function str(v) { return v == null ? "" : String(v); }
+  function upperCode(v) { return str(v).trim().toUpperCase().replace(/\s+/g, ""); }
+
+  function mode() { return str(CFG.API_URL).trim() ? "server" : "local"; }
+  function isLocal() { return mode() === "local"; }
+  function protocol() {
+    if (CFG.API_MODE === "supabase" || CFG.API_MODE === "apps-script") return CFG.API_MODE;
+    return /supabase\.(co|in)/.test(str(CFG.API_URL)) ? "supabase" : "apps-script";
+  }
+
+  /* --------------------------------------------------------- normalization */
+  /* 어디서 온 데이터든 화면이 기대하는 모양으로 맞춥니다. */
+  function normalizeGowns(gowns) {
+    var byKind = {};
+    (Array.isArray(gowns) ? gowns : []).forEach(function (g) {
+      if (g && g.kind) byKind[g.kind] = g;
+    });
+    return KINDS.map(function (kind) {
+      var src = byKind[kind] || {};
+      var srcSizes = Array.isArray(src.sizes) ? src.sizes : [];
+      var bySize = {};
+      srcSizes.forEach(function (s) { if (s && s.size) bySize[str(s.size).toUpperCase()] = s; });
+      return {
+        kind: kind,
+        sizes: SIZES.map(function (size) {
+          var s = bySize[size] || {};
+          var have = num(s.have, 0);
+          var rent = Math.min(num(s.rent, 0), have);
+          return { size: size, have: have, rent: rent };
+        })
+      };
+    });
+  }
+
+  function normalizeRow(r, i) {
+    if (!r) return null;
+    var amt = num(r.amt, 0);
+    return {
+      id: str(r.id) || ("r" + (i + 1)),
+      d: str(r.d).slice(0, 12),
+      ko: str(r.ko || r.name || r.item),
+      en: str(r.en || r.ko || r.name || r.item),
+      amt: amt,
+      ok: r.ok === undefined ? true : !!r.ok
+    };
+  }
+
+  function normalizeDept(d) {
+    if (!d) return null;
+    var code = upperCode(d.code);
+    if (!code) return null;
+    var f = d.features || {};
+    var name = d.name && typeof d.name === "object"
+      ? { ko: str(d.name.ko), en: str(d.name.en || d.name.ko) }
+      : { ko: str(d.name || d.ko || ""), en: str(d.name || d.ko || "") };
+    return {
+      code: code,
+      pw: str(d.pw),
+      features: {
+        unimoney: f.unimoney === undefined ? true : !!f.unimoney,
+        gown: f.gown === undefined ? true : !!f.gown
+      },
+      name: name,
+      granted: num(d.granted, 0),
+      rows: (Array.isArray(d.rows) ? d.rows : []).map(normalizeRow).filter(Boolean),
+      gowns: normalizeGowns(d.gowns)
+    };
+  }
+
+  function emptyDept() {
+    return {
+      code: "", pw: "",
+      name: { ko: "", en: "" },
+      features: { unimoney: false, gown: true },
+      granted: 0,
+      rows: [],
+      gowns: normalizeGowns([])
+    };
+  }
+
+  /* 계산 도우미 — 화면과 관리자 화면이 같은 규칙을 씁니다. */
+  function usedAmount(dept) {
+    return (dept.rows || []).reduce(function (sum, r) { return sum + num(r.amt, 0); }, 0);
+  }
+  function remaining(dept) {
+    return Math.max(0, num(dept.granted, 0) - usedAmount(dept));
+  }
+  function gownTotals(gown) {
+    var have = 0, rent = 0;
+    (gown.sizes || []).forEach(function (s) { have += num(s.have, 0); rent += num(s.rent, 0); });
+    return { have: have, rent: rent, free: Math.max(0, have - rent) };
+  }
+  function gownRowState(s) {
+    var free = num(s.have, 0) - num(s.rent, 0);
+    if (free <= 0) return "out";
+    return num(s.rent, 0) > 0 ? "part" : "ok";
+  }
+
+  /* ------------------------------------------------------- local (시연) 모드 */
+  function readLocal() {
+    try {
+      var raw = window.localStorage.getItem(CFG.STORAGE_KEY);
+      if (!raw) return null;
+      var arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return null;
+      return arr.map(normalizeDept).filter(Boolean);
+    } catch (e) { return null; }
+  }
+
+  function writeLocal(list) {
+    window.localStorage.setItem(CFG.STORAGE_KEY, JSON.stringify(list.map(normalizeDept)));
+  }
+
+  function hasLocal() { return readLocal() !== null; }
+
+  function localList() {
+    var saved = readLocal();
+    if (saved) return saved;
+    return clone(SEED).map(normalizeDept).filter(Boolean);
+  }
+
+  function localFind(code) {
+    var list = localList(), c = upperCode(code);
+    for (var i = 0; i < list.length; i++) if (list[i].code === c) return list[i];
+    return null;
+  }
+
+  /* ------------------------------------------------ server (실서버) 모드 */
+  function apiUrl(fn) {
+    var base = str(CFG.API_URL).replace(/\/+$/, "");
+    if (protocol() === "supabase") return base + "/rpc/" + fn;
+    return base;
+  }
+
+  function headersFor() {
+    var h = { "Content-Type": "application/json" };
+    if (protocol() === "supabase") {
+      if (CFG.API_KEY) {
+        h["apikey"] = CFG.API_KEY;
+        h["Authorization"] = "Bearer " + CFG.API_KEY;
+      }
+    } else {
+      /* Apps Script: text/plain 으로 보내면 사전요청(CORS preflight)이 없습니다. */
+      h["Content-Type"] = "text/plain;charset=utf-8";
+    }
+    return h;
+  }
+
+  function call(fn, payload) {
+    var body = payload;
+    var url = apiUrl(fn);
+    if (protocol() === "supabase") {
+      /* Supabase RPC 는 p_ 접두사 인자를 받습니다. */
+      body = {};
+      Object.keys(payload || {}).forEach(function (k) { body["p_" + k] = payload[k]; });
+    } else {
+      body = {};
+      Object.keys(payload || {}).forEach(function (k) { body[k] = payload[k]; });
+      body.action = fn;
+    }
+
+    var init = { method: "POST", headers: headersFor(), body: JSON.stringify(body), redirect: "follow" };
+    var timer = null;
+    var ac = null;
+    if (typeof AbortController === "function") {
+      ac = new AbortController();
+      init.signal = ac.signal;
+      timer = window.setTimeout(function () { try { ac.abort(); } catch (e) {} }, CFG.TIMEOUT || 12000);
+    }
+
+    return fetch(url, init).then(function (res) {
+      return res.text().then(function (text) {
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+        if (!res.ok) {
+          var err = new Error("HTTP " + res.status);
+          err.code = res.status === 401 || res.status === 403 ? "AUTH" : "HTTP";
+          err.status = res.status;
+          err.detail = text && text.slice(0, 200);
+          throw err;
+        }
+        if (data === null) {
+          var e2 = new Error("서버 응답을 읽을 수 없습니다.");
+          e2.code = "BAD_RESPONSE";
+          throw e2;
+        }
+        return data;
+      });
+    }).catch(function (e) {
+      if (e && (e.code === "AUTH" || e.code === "HTTP" || e.code === "BAD_RESPONSE")) throw e;
+      var err = new Error(e && e.name === "AbortError" ? "서버 응답이 없습니다(시간 초과)." : "서버에 연결하지 못했습니다.");
+      err.code = "NETWORK";
+      throw err;
+    }).then(function (out) {
+      if (timer) window.clearTimeout(timer);
+      return out;
+    }, function (e) {
+      if (timer) window.clearTimeout(timer);
+      throw e;
+    });
+  }
+
+  /* Supabase 는 jsonb/행 배열 어느 쪽으로 와도 첫 값으로 풀어 줍니다. */
+  function unwrap(data) {
+    if (Array.isArray(data)) return data.length ? data[0] : null;
+    return data;
+  }
+
+  function serverDeptAuth(code, pw) {
+    return call("dept_auth", { code: upperCode(code), pw: str(pw) }).then(function (res) {
+      var out = unwrap(res);
+      if (!out || out.ok !== true || !out.dept) return null;
+      return normalizeDept(out.dept);
+    });
+  }
+
+  /* ------------------------------------------------------------- admin */
+  function adminToken() {
+    try { return window.sessionStorage.getItem(CFG.SESSION_KEY) || ""; } catch (e) { return ""; }
+  }
+  function setToken(tok) {
+    try {
+      if (tok) window.sessionStorage.setItem(CFG.SESSION_KEY, tok);
+      else window.sessionStorage.removeItem(CFG.SESSION_KEY);
+    } catch (e) {}
+  }
+  function adminLogout() { setToken(""); }
+
+  function adminLogin(pw) {
+    pw = str(pw);
+    if (!pw) return Promise.resolve({ ok: false, code: "EMPTY" });
+
+    if (isLocal()) {
+      if (pw !== str(CFG.ADMIN_PASSWORD)) return Promise.resolve({ ok: false, code: "AUTH" });
+      setToken("local-demo");
+      return Promise.resolve({ ok: true, token: "local-demo" });
+    }
+
+    return call("admin_login", { pw: pw }).then(function (res) {
+      var out = unwrap(res) || {};
+      if (out.ok !== true || !out.token) return { ok: false, code: "AUTH" };
+      setToken(out.token);
+      return { ok: true, token: out.token };
+    }).catch(function (e) {
+      return { ok: false, code: e.code || "NETWORK", error: e };
+    });
+  }
+
+  function listDepartments() {
+    if (isLocal()) return Promise.resolve(clone(localList()));
+    return call("admin_list", { token: adminToken() }).then(function (res) {
+      var out = unwrap(res) || {};
+      if (out.ok !== true || !Array.isArray(out.departments)) {
+        var e = new Error("관리자 인증이 만료되었습니다.");
+        e.code = "AUTH";
+        throw e;
+      }
+      return out.departments.map(normalizeDept).filter(Boolean);
+    });
+  }
+
+  function saveDepartment(dept) {
+    var d = normalizeDept(dept);
+    if (!d) return Promise.reject(new Error("학과 코드가 필요합니다."));
+
+    if (isLocal()) {
+      var list = localList();
+      var idx = -1;
+      for (var i = 0; i < list.length; i++) if (list[i].code === d.code) { idx = i; break; }
+      if (idx >= 0) list[idx] = d; else list.push(d);
+      writeLocal(list);
+      return Promise.resolve(clone(d));
+    }
+
+    return call("admin_save", { token: adminToken(), dept: d }).then(function (res) {
+      var out = unwrap(res) || {};
+      if (out.ok !== true) {
+        var e = new Error("저장하지 못했습니다.");
+        e.code = out.code === "AUTH" ? "AUTH" : "SAVE";
+        throw e;
+      }
+      return normalizeDept(out.dept || d);
+    });
+  }
+
+  function deleteDepartment(code) {
+    var c = upperCode(code);
+    if (isLocal()) {
+      var next = localList().filter(function (d) { return d.code !== c; });
+      writeLocal(next);
+      return Promise.resolve(true);
+    }
+    return call("admin_delete", { token: adminToken(), code: c }).then(function (res) {
+      var out = unwrap(res) || {};
+      if (out.ok !== true) {
+        var e = new Error("삭제하지 못했습니다.");
+        e.code = out.code === "AUTH" ? "AUTH" : "SAVE";
+        throw e;
+      }
+      return true;
+    });
+  }
+
+  /* 로컬 데이터를 통째로 바꿉니다(백업 불러오기·시험용). */
+  function replaceAll(list) {
+    var clean = (list || []).map(normalizeDept).filter(Boolean);
+    if (isLocal()) {
+      writeLocal(clean);
+      return Promise.resolve(clean);
+    }
+    return clean.reduce(function (p, d) {
+      return p.then(function () { return saveDepartment(d); });
+    }, Promise.resolve()).then(function () { return clean; });
+  }
+
+  function resetLocal() {
+    try { window.localStorage.removeItem(CFG.STORAGE_KEY); } catch (e) {}
+    return Promise.resolve(clone(localList()));
+  }
+
+  function exportData() {
+    return {
+      kind: "sanjinimall-departments",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      departments: clone(isLocal() ? localList() : [])
+    };
+  }
+
+  /* --------------------------------------------------------------- public */
+  function deptAuth(code, pw) {
+    if (isLocal()) {
+      var d = localFind(code);
+      if (!d || str(d.pw) !== str(pw)) return Promise.resolve(null);
+      return Promise.resolve(clone(d));
+    }
+    return serverDeptAuth(code, pw);
+  }
+
+  window.SJStore = {
+    mode: mode,
+    isLocal: isLocal,
+    protocol: protocol,
+    hasLocalData: hasLocal,
+
+    deptAuth: deptAuth,
+
+    adminLogin: adminLogin,
+    adminLogout: adminLogout,
+    adminToken: adminToken,
+    listDepartments: listDepartments,
+    saveDepartment: saveDepartment,
+    deleteDepartment: deleteDepartment,
+    replaceAll: replaceAll,
+    resetLocal: resetLocal,
+    exportData: exportData,
+
+    /* 화면 공용 계산 */
+    emptyDept: emptyDept,
+    normalizeDept: normalizeDept,
+    usedAmount: usedAmount,
+    remaining: remaining,
+    gownTotals: gownTotals,
+    gownRowState: gownRowState,
+    upperCode: upperCode,
+    KINDS: KINDS,
+    SIZES: SIZES
+  };
+})();

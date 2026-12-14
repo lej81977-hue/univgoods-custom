@@ -643,6 +643,9 @@ html[lang="en"] .hero__title { font-size: clamp(24px, 2.3vw, 30px); line-height:
 .umtable td:last-child, .umtable th:last-child { text-align: right; white-space: nowrap; }
 .umtable tr:last-child td { border-bottom: 0; }
 .umok { font-size: 11px; font-weight: 600; color: var(--mint-ink); white-space: nowrap; }
+.umok.is-wait { color: #b45309; }
+/* 서버 모드에서는 체험용 코드 칩을 감춥니다 (실제 발급 코드만 통합니다) */
+body.is-server .umform__demo { display: none; }
 .umbal__note { margin-top: 12px; font-size: 12px; line-height: 1.7; color: var(--muted-2); }
 
 /* ------------------------------------------------- unimoney (quiet door) */

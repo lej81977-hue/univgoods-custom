@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>산지니몰 관리자 — 유니브굿즈</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="favicon.ico">
+<link rel="stylesheet" href="assets/css/style.css?v=20261214g">
+<link rel="stylesheet" href="assets/css/admin.css?v=20261214a">
+</head>
+<body class="adm">
+<a class="adm-skip" href="#admApp">관리자 화면으로 바로가기</a>
+
+<header class="adm-top">
+  <div class="adm-top__in">
+    <div class="adm-brand">
+      <span class="adm-brand__mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+      </span>
+      <span class="adm-brand__name">유니브굿즈</span>
+      <span class="adm-brand__sub">산지니몰 관리자</span>
+    </div>
+    <div class="adm-top__right">
+      <span class="adm-mode" id="admMode"><i aria-hidden="true"></i><span>시연 모드</span></span>
+      <a class="adm-link" href="index.html" target="_blank" rel="noopener">사이트 보기</a>
+      <button class="btn btn--line" type="button" id="admLock" hidden>잠그기</button>
+    </div>
+  </div>
+</header>
+
+<main class="adm-main">
+
+  <!-- 1단계 · 관리자 비밀번호 -->
+  <section class="adm-gate" id="admGate" aria-labelledby="admGateH">
+    <div class="adm-gate__card">
+      <p class="adm-gate__kick">관리자 전용</p>
+      <h1 class="adm-gate__h" id="admGateH">학과 · 선결제 · 학위복 관리</h1>
+      <p class="adm-gate__lead">관리자 비밀번호를 입력하면 학과 코드 발급과 유니머니·학위복 수량 관리를 하실 수 있습니다. 비밀번호를 모르면 이 화면에는 아무 자료도 열리지 않습니다.</p>
+
+      <form class="adm-gate__form" id="admGateForm" novalidate>
+        <label class="adm-gate__label" for="admPw">관리자 비밀번호</label>
+        <input id="admPw" name="pw" type="password" autocomplete="current-password" inputmode="text" placeholder="비밀번호" aria-describedby="admGateErr">
+        <p class="adm-gate__err" id="admGateErr" role="alert" hidden>비밀번호가 맞지 않습니다. 다시 확인해 주세요.</p>
+        <button class="btn btn--primary" type="submit" id="admGateBtn">관리자로 열기</button>
+      </form>
+
+      <p class="adm-gate__hint" id="admHint" hidden></p>
+
+      <div class="adm-gate__foot">
+        <span>유니브굿즈 · 산지니몰</span>
+        <a class="adm-link" href="index.html">사이트로 돌아가기</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2단계 · 관리자 콘솔 (잠금 해제 전에는 비어 있음) -->
+  <section id="admApp" hidden aria-labelledby="admToolbarH">
+    <div class="adm-toolbar">
+      <div>
+        <h2 class="adm-toolbar__h" id="admToolbarH">학과 · 기관</h2>
+        <p class="adm-toolbar__sub" id="admCount">불러오는 중…</p>
+      </div>
+      <div class="adm-toolbar__acts">
+        <button class="btn btn--line" type="button" id="admBackup">JSON 백업</button>
+        <button class="btn btn--line" type="button" id="admRestore">불러오기</button>
+        <button class="btn btn--primary" type="button" id="admAdd">+ 학과 추가</button>
+        <input class="adm-sr" type="file" id="admRestoreFile" accept="application/json,.json" aria-hidden="true" tabindex="-1">
+      </div>
+    </div>
+
+    <div class="adm-layout">
+      <aside class="adm-list" aria-label="학과 목록">
+        <div class="adm-list__search">
+          <label class="adm-sr" for="admSearch">학과 검색</label>
+          <input id="admSearch" type="search" placeholder="학과명 · 코드 검색" autocomplete="off">
+        </div>
+        <div class="adm-list__items" id="admList"></div>
+        <p class="adm-list__foot" id="admListFoot"></p>
+      </aside>
+
+      <div class="adm-edit" id="admEdit">
+        <div class="adm-empty">
+          <b>학과를 선택해 주세요</b>
+          왼쪽 목록에서 학과를 고르면 선결제 한도와 학위복 수량을 고칠 수 있습니다.<br>
+          새 학과는 위의 <strong>+ 학과 추가</strong>로 만듭니다.
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="adm-toast" id="admToast" role="status" aria-live="polite"></div>
+
+<script src="assets/js/config.js?v=20261214a"></script>
+<script src="assets/js/seed-data.js?v=20261214a"></script>
+<script src="assets/js/store.js?v=20261214a"></script>
+<script src="assets/js/admin.js?v=20261214a"></script>
+</body>
+</html>
