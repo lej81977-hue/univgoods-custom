@@ -85,6 +85,7 @@ verify-*.png                   검증 스크린샷
 - `assets/js/config.js` 는 지금 **실서버(Supabase) 모드**입니다: `API_URL` = `https://yuihxgpbsfyqvfsuqcms.supabase.co/rest/v1`, `API_MODE` = `supabase`, `API_KEY` = anon 키. 관리자 비밀번호는 서버(`sj_settings`)에만 있고 클라이언트 파일에는 없습니다(`ADMIN_PASSWORD: ""`).
 - 시연(로컬) 모드가 필요하면 `config.js` 의 `API_URL` 을 비우거나, 검증 스크립트처럼 `window.SJ_CONFIG_OVERRIDE = { API_URL: "", ADMIN_PASSWORD: "..." }` 를 페이지 앞에 주입합니다. 시연 모드 기본 비밀번호는 공개 파일이므로 시연 전용입니다.
 - 학과 추가(코드·비밀번호·권한 3종) · 유니머니 부여 한도와 차감 내역(금액은 천 단위 콤마) · 학위복 보유 수량(대여 가능·대여불가 자동 판정) · 담당자 안내 문구 원클릭 복사 · JSON 백업/불러오기.
+- 중복 방지: 학과 코드가 겹치면 입력칸 아래 빨간 경고가 뜨고 저장이 막힙니다. 학과명이 같으면(공백 무시) 경고 + 저장 시 확인창, 비밀번호가 같으면 주황 경고(저장은 허용)가 뜹니다. `새로 발급`은 다른 학과와 겹치지 않는 비밀번호를 만듭니다. 학과 코드를 바꿔 저장하면 서버에서도 옛 코드를 지워(`admin_delete`) 같은 학과가 두 개로 남지 않습니다.
 - 저장 위치: 시연 모드는 이 브라우저의 localStorage, 서버 모드는 Supabase/Apps Script. 자세한 연결 방법과 서버 코드는 [docs/admin-backend.md](docs/admin-backend.md).
 
 ## 재생성 · 검증

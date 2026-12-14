@@ -29,6 +29,25 @@ OUT = ROOT
 
 FAILURES = []
 
+# 확인창(confirm)을 테스트마다 다르게 답한다 — 비어 있으면 수락(accept).
+DIALOG_PLAN = []
+DIALOG_LOG = []
+
+
+def on_dialog(dialog):
+    act = DIALOG_PLAN.pop(0) if DIALOG_PLAN else "accept"
+    try:
+        DIALOG_LOG.append((dialog.message.split("\n")[0], act))
+    except Exception:
+        pass
+    try:
+        if act == "dismiss":
+            dialog.dismiss()
+        else:
+            dialog.accept()
+    except Exception:
+        pass
+
 # config.js 는 실서버(Supabase)를 가리킨다. 아래 시연 모드 구간은 로컬 동작을 보는
 # 것이므로 브라우저에만 로컬 모드를 덮어쓴다(서버 모드 구간은 모의 API 로 따로 검증).
 LOCAL_MODE_JS = """window.SJ_CONFIG_OVERRIDE = {
@@ -107,7 +126,7 @@ class MockAPI(BaseHTTPRequestHandler):
             return self._send(401, {"ok": False, "code": "AUTH"})
 
         if action == "admin_list":
-            return self._send(200, {"ok": True, "departments": [SAVED.get("GTEST-01", MOCK_DEPT)]})
+            return self._send(200, {"ok": True, "departments": list(SAVED.values()) or [MOCK_DEPT]})
 
         if action == "admin_save":
             dept = body.get("p_dept") or {}
@@ -186,7 +205,7 @@ def run(pw):
     page = ctx.new_page()
     page.on("console", lambda m: errors.append(f"{m.type}: {m.text}") if m.type == "error" else None)
     page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
-    page.on("dialog", lambda d: d.accept())
+    page.on("dialog", on_dialog)
 
     page.goto(BASE + "/admin.html", wait_until="load")
     page.wait_for_timeout(400)
@@ -465,6 +484,186 @@ def run(pw):
     report("console_errors", errors)
     check("no_console_errors", not errors)
 
+    # ============================================================ ⑩ 중복 경고 · 코드 변경 정리
+    dctx = browser.new_context(viewport={"width": 1440, "height": 960},
+                               device_scale_factor=1, locale="ko-KR")
+    dctx.add_init_script(LOCAL_MODE_JS)
+    dp = dctx.new_page()
+    dp.on("console", lambda m: errors.append(f"dup {m.type}: {m.text}") if m.type == "error" else None)
+    dp.on("pageerror", lambda e: errors.append("dup pageerror: " + str(e)))
+    dp.on("dialog", on_dialog)
+
+    dp.goto(BASE + "/admin.html", wait_until="load")
+    dp.wait_for_timeout(400)
+    dp.fill("#admPw", "sanjini2026")
+    dp.click("#admGateBtn")
+    dp.wait_for_timeout(450)
+    check("dup_seed_list", list_codes(dp) == ["DEMO-A101", "DEMO-B202", "DEMO-C303"])
+
+    # 새 학과로 코드·이름·비밀번호를 모두 기존 학과(DEMO-A101 공학계열 A학과)와 겹치게 넣는다
+    dp.click("#admAdd")
+    dp.wait_for_timeout(250)
+    dp.fill("#fNameKo", "공학계열 A학과")
+    dp.fill("#fCode", "demo-a101")
+    dp.fill("#fPw", "1234")
+    dp.wait_for_timeout(250)
+    dup = dp.evaluate("""() => {
+        const rd = id => {
+          const n = document.getElementById(id);
+          return n ? { text: n.innerText.trim(), hidden: n.hidden, soft: n.classList.contains('is-soft') } : null;
+        };
+        return {
+          code: rd('warnCode'), name: rd('warnName'), pw: rd('warnPw'),
+          codeCls: document.getElementById('fCode').className,
+          nameCls: document.getElementById('fNameKo').className,
+          pwCls: document.getElementById('fPw').className,
+          values: { code: document.getElementById('fCode').value, pw: document.getElementById('fPw').value }
+        };
+    }""")
+    report("dup_warn", dup)
+    check("dup_code_warn", dup["code"] is not None and dup["code"]["hidden"] is False
+          and "이미 사용 중인 학과 코드입니다" in dup["code"]["text"]
+          and "공학계열 A학과" in dup["code"]["text"]
+          and "is-warn" in dup["codeCls"])
+    check("dup_code_uppercased", dup["values"]["code"] == "DEMO-A101")
+    check("dup_name_warn", dup["name"] is not None and dup["name"]["hidden"] is False
+          and "같은 이름의 학과가 이미 있습니다" in dup["name"]["text"]
+          and "is-warn" in dup["nameCls"])
+    check("dup_pw_warn", dup["pw"] is not None and dup["pw"]["hidden"] is False
+          and "다른 학과" in dup["pw"]["text"] and "공학계열 A학과" in dup["pw"]["text"]
+          and "비밀번호가 같습니다" in dup["pw"]["text"] and "is-warn" in dup["pwCls"])
+    # 경고 문구는 입력칸 바로 아래에 붙는다
+    order = dp.evaluate("""() => {
+        const inCode = document.getElementById('fCode').getBoundingClientRect();
+        const wCode = document.getElementById('warnCode').getBoundingClientRect();
+        const inName = document.getElementById('fNameKo').getBoundingClientRect();
+        const wName = document.getElementById('warnName').getBoundingClientRect();
+        const inPw = document.getElementById('fPw').getBoundingClientRect();
+        const wPw = document.getElementById('warnPw').getBoundingClientRect();
+        return { code: wCode.top >= inCode.bottom - 1 && wCode.top - inCode.bottom < 24,
+                 name: wName.top >= inName.bottom - 1 && wName.top - inName.bottom < 24,
+                 pw: wPw.top >= inPw.bottom - 1 && wPw.top - inPw.bottom < 24 };
+    }""")
+    report("dup_warn_pos", order)
+    check("dup_warn_below_inputs", order["code"] and order["name"] and order["pw"])
+    dp.locator(".adm-grid").screenshot(path=OUT + "/verify-admin-dup-warn-1440.png")
+    dp.screenshot(path=OUT + "/verify-admin-dup-warn.png")
+
+    # 코드가 겹치면 저장은 막힌다 — 목록·저장소 모두 그대로
+    DIALOG_PLAN.clear()
+    dp.click('[data-act="save"]')
+    dp.wait_for_timeout(400)
+    blocked = dp.evaluate("""() => ({
+        toast: document.getElementById('admToast').innerText.trim(),
+        codes: JSON.parse(localStorage.getItem('sanjinimall.departments.v1') || '[]').map(d => d.code)
+    })""")
+    report("dup_save_blocked", blocked)
+    check("dup_code_blocks_save", "이미 쓰고 있는 코드입니다" in blocked["toast"]
+          and blocked["codes"] == [] and list_codes(dp) == ["DEMO-A101", "DEMO-B202", "DEMO-C303"])
+
+    # 학과명만(공백만 다르게) 겹치면 경고가 남고, 저장할 때 한 번 더 묻는다
+    dp.fill("#fCode", "DEMO-K101")
+    dp.fill("#fPw", "5566")
+    dp.fill("#fNameKo", "공학계열  A학과")
+    dp.wait_for_timeout(220)
+    space_warn = dp.evaluate("""() => ({
+        name: !document.getElementById('warnName').hidden,
+        nameText: document.getElementById('warnName').innerText.trim(),
+        code: !document.getElementById('warnCode').hidden,
+        pw: !document.getElementById('warnPw').hidden
+    })""")
+    report("dup_name_space", space_warn)
+    check("dup_name_warn_ignores_spaces", space_warn["name"] is True and space_warn["code"] is False
+          and space_warn["pw"] is False)
+    dp.locator(".adm-grid").screenshot(path=OUT + "/verify-admin-dup-name-warn-1440.png")
+
+    DIALOG_PLAN.clear()
+    DIALOG_PLAN.append("dismiss")     # 확인창에서 ‘취소’
+    dp.click('[data-act="save"]')
+    dp.wait_for_timeout(450)
+    check("dup_name_confirm_cancel", "DEMO-K101" not in list_codes(dp)
+          and dp.evaluate("() => (localStorage.getItem('sanjinimall.departments.v1') || '')") == "")
+
+    DIALOG_PLAN.clear()
+    DIALOG_PLAN.append("accept")      # 확인창에서 ‘확인’
+    dp.click('[data-act="save"]')
+    dp.wait_for_timeout(600)
+    check("dup_name_confirm_accept", "DEMO-K101" in list_codes(dp)
+          and dp.inner_text("#admCount").startswith("학과 4곳"))
+
+    # ⑪ 코드 변경 — 목록만이 아니라 저장소에서도 옛 코드가 지워져 중복이 남지 않는다
+    dp.click('#admList .adm-item[data-code="DEMO-K101"]')
+    dp.wait_for_timeout(300)
+    dp.fill("#fCode", "DEMO-K102")
+    dp.wait_for_timeout(200)
+    DIALOG_PLAN.clear()
+    DIALOG_PLAN.append("dismiss")
+    dp.click('[data-act="save"]')
+    dp.wait_for_timeout(450)
+    check("rename_confirm_cancel", "DEMO-K101" in list_codes(dp) and "DEMO-K102" not in list_codes(dp))
+
+    DIALOG_PLAN.clear()
+    DIALOG_PLAN.append("accept")
+    dp.click('[data-act="save"]')
+    dp.wait_for_timeout(700)
+    renamed = dp.evaluate("""() => ({
+        codes: Array.from(document.querySelectorAll('#admList .adm-item')).map(b => b.getAttribute('data-code')),
+        stored: JSON.parse(localStorage.getItem('sanjinimall.departments.v1') || '[]').map(d => d.code),
+        toast: document.getElementById('admToast').innerText.trim()
+    })""")
+    report("rename_result", renamed)
+    check("rename_updates_list", "DEMO-K102" in renamed["codes"] and "DEMO-K101" not in renamed["codes"])
+    check("rename_clears_old_in_store", "DEMO-K101" not in renamed["stored"]
+          and renamed["stored"].count("DEMO-K102") == 1 and len(renamed["stored"]) == 4)
+
+    # 새로고침해도 옛 코드가 되살아나지 않는다 (예전 버그: 두 코드가 함께 남음)
+    dp.reload(wait_until="load")
+    dp.wait_for_timeout(700)
+    if dp.is_visible("#admGate"):
+        dp.fill("#admPw", "sanjini2026")
+        dp.click("#admGateBtn")
+        dp.wait_for_timeout(500)
+    after_reload = list_codes(dp)
+    report("rename_after_reload", after_reload)
+    check("rename_no_duplicate_after_reload", after_reload.count("DEMO-K102") == 1
+          and "DEMO-K101" not in after_reload and len(after_reload) == 4)
+    dp.evaluate("() => window.scrollTo(0,0)")
+    dp.wait_for_timeout(150)
+    dp.screenshot(path=OUT + "/verify-admin-dup-rename-1440.png")
+
+    # 이름이 이미 같은 두 학과를 고칠 때는 (이름을 손대지 않았으므로) 확인창이 또 뜨지 않는다
+    dp.click('#admList .adm-item[data-code="DEMO-A101"]')
+    dp.wait_for_timeout(300)
+    DIALOG_PLAN.clear()
+    DIALOG_LOG.clear()
+    dp.fill("#fGranted", "900")
+    dp.wait_for_timeout(150)
+    dp.click('[data-act="save"]')
+    dp.wait_for_timeout(600)
+    report("dialog_log", DIALOG_LOG)
+    check("name_dup_no_nag_on_edit", not any("같은 이름의 학과" in m for m, _ in DIALOG_LOG)
+          and "900" in dp.inner_text("#mGranted"))
+
+    # ⑫ ‘새로 발급’ 비밀번호는 다른 학과와 겹치지 않는다
+    dp.click('#admList .adm-item[data-code="DEMO-B202"]')
+    dp.wait_for_timeout(300)
+    dp.click('[data-act="genpw"]')
+    dp.wait_for_timeout(350)
+    genpw = dp.evaluate("""() => {
+        const list = JSON.parse(localStorage.getItem('sanjinimall.departments.v1') || '[]');
+        return {
+            pw: document.getElementById('fPw').value,
+            others: list.filter(d => d.code !== 'DEMO-B202').map(d => d.pw),
+            warn: document.getElementById('warnPw').hidden,
+            cls: document.getElementById('fPw').className
+        };
+    }""")
+    report("genpw", genpw)
+    check("genpw_unique", bool(genpw["pw"]) and genpw["pw"] not in genpw["others"])
+    check("genpw_no_warn", genpw["warn"] is True and "is-warn" not in genpw["cls"])
+
+    dctx.close()
+
     # ============================================================ 서버 모드 (모의 API)
     serr = []
     sctx = browser.new_context(viewport={"width": 1440, "height": 960}, locale="ko-KR")
@@ -473,7 +672,7 @@ def run(pw):
     sp = sctx.new_page()
     sp.on("console", lambda m: serr.append(f"{m.type}: {m.text}") if m.type == "error" else None)
     sp.on("pageerror", lambda e: serr.append("pageerror: " + str(e)))
-    sp.on("dialog", lambda d: d.accept())
+    sp.on("dialog", on_dialog)
     sp.goto(BASE + "/admin.html", wait_until="load")
     sp.wait_for_timeout(400)
 
@@ -527,6 +726,27 @@ def run(pw):
     check("server_index_auth", sstate["open"] and sstate["dept"] == "기술창업대학원")
     check("server_index_figures", sstate["remain"].strip() in ("200", "140", "260"))
     st.screenshot(path=OUT + "/verify-admin-server-team-1440.png")
+    st.close()
+
+    # ⑬ 서버 모드 코드 변경 — admin_save 뒤에 admin_delete 로 옛 코드까지 지운다
+    DIALOG_PLAN.clear()
+    DIALOG_PLAN.append("accept")
+    sp.fill("#fCode", "GTEST-02")
+    sp.wait_for_timeout(200)
+    sp.click('[data-act="save"]')
+    sp.wait_for_timeout(900)
+    report("server_rename_saved", list(SAVED.keys()))
+    check("server_rename_save_called", CALLS.count("admin_save") >= 2)
+    check("server_rename_deleted_old", "admin_delete" in CALLS and "GTEST-01" not in SAVED
+          and "GTEST-02" in SAVED)
+    sp.reload(wait_until="load")
+    sp.wait_for_timeout(800)
+    if sp.is_visible("#admGate"):
+        unlock(sp, "srv-admin")
+        sp.wait_for_timeout(600)
+    server_codes = list_codes(sp)
+    report("server_rename_codes", server_codes)
+    check("server_rename_no_duplicate", server_codes == ["GTEST-02"])
 
     report("server_console_errors", serr)
     check("server_no_console_errors", not serr)

@@ -194,6 +194,21 @@ button.adm-link:hover { color: var(--mint-ink); background: none; }
 .adm-in--pw { font-family: var(--mono); letter-spacing: .12em; }
 .adm-in--num { font-variant-numeric: tabular-nums; text-align: right; }
 .adm-in[readonly] { background: var(--bg-mint); }
+
+/* 입력칸 바로 아래 중복 경고 — 겹치는 동안만 보입니다. */
+.adm-field__warn {
+  margin: 1px 0 0;
+  font-size: 11.5px; line-height: 1.55; font-weight: 600;
+  color: #b42318; background: #fef3f2;
+  border: 1px solid #fecdca; border-left-width: 3px;
+  border-radius: var(--radius-xs);
+  padding: 6px 9px;
+}
+.adm-field__warn[hidden] { display: none; }
+/* 비밀번호 중복은 저장을 막지 않는 주의 단계 — 주황 톤 */
+.adm-field__warn.is-soft { color: #b54708; background: #fffaeb; border-color: #fedf89; }
+.adm-in.is-warn { border-color: #fda29b; background: #fffbfa; }
+.adm-in.is-warn:focus { border-color: #f04438; box-shadow: 0 0 0 3px rgba(240, 68, 56, .14); }
 .adm-withbtn { display: flex; gap: 7px; }
 .adm-withbtn .adm-in { flex: 1 1 auto; }
 .adm-withbtn .btn { padding: 8px 11px; font-size: 12px; white-space: nowrap; }

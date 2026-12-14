@@ -78,6 +78,37 @@
     return window.confirm("저장하지 않은 변경이 있습니다.\n저장하지 않고 이동할까요?");
   }
 
+  /* ------------------------------------------ 중복 확인 (학과 코드·이름·비밀번호)
+     지금 편집 중인 학과 자신(S.orig)은 빼고, 다른 학과와 겹치는지 봅니다. */
+  function otherDepts() {
+    var me = S.orig ? S.orig.code : null;
+    return S.list.filter(function (x) { return x.code !== me; });
+  }
+  function nameKey(v) { return String(v == null ? "" : v).replace(/\s+/g, ""); }
+  function deptLabel(x) { return x ? (x.name.ko || x.code || "다른 학과") : ""; }
+
+  function dupCode(code) {
+    var c = Store ? Store.upperCode(code) : String(code || "");
+    if (!c) return null;
+    var hit = null;
+    otherDepts().forEach(function (x) { if (x.code === c) hit = x; });
+    return hit;
+  }
+  function dupName(ko) {
+    var key = nameKey(ko);
+    if (!key) return null;
+    var hit = null;
+    otherDepts().forEach(function (x) { if (nameKey(x.name && x.name.ko) === key) hit = x; });
+    return hit;
+  }
+  function dupPw(pw) {
+    var v = String(pw == null ? "" : pw).trim();
+    if (!v) return null;
+    var hit = null;
+    otherDepts().forEach(function (x) { if (String(x.pw == null ? "" : x.pw).trim() === v) hit = x; });
+    return hit;
+  }
+
   /* --------------------------------------------------------------- 잠금 */
   function showGate(focus) {
     if (el.app) el.app.hidden = true;
@@ -237,19 +268,22 @@
         '<div class="adm-grid">' +
 
           '<div class="adm-field"><label class="adm-field__label" for="fNameKo">학과명 (한글)</label>' +
-            '<input id="fNameKo" class="adm-in" data-bind="name.ko" value="' + esc(d.name.ko) + '" placeholder="예) 기술창업대학원" autocomplete="off"></div>' +
+            '<input id="fNameKo" class="adm-in" data-bind="name.ko" value="' + esc(d.name.ko) + '" placeholder="예) 기술창업대학원" autocomplete="off" aria-describedby="warnName">' +
+            '<p class="adm-field__warn" id="warnName" hidden></p></div>' +
 
           '<div class="adm-field"><label class="adm-field__label" for="fNameEn">학과명 (영문)</label>' +
             '<input id="fNameEn" class="adm-in" data-bind="name.en" value="' + esc(d.name.en) + '" placeholder="예) Graduate School" autocomplete="off">' +
             '<span class="adm-field__hint">영문 화면(EN)에 쓰입니다. 비우면 한글 이름이 나옵니다.</span></div>' +
 
           '<div class="adm-field"><label class="adm-field__label" for="fCode">학과 코드</label>' +
-            '<input id="fCode" class="adm-in adm-in--code" data-bind="code" value="' + esc(d.code) + '" placeholder="예) GTECH-01" autocomplete="off" spellcheck="false">' +
+            '<input id="fCode" class="adm-in adm-in--code" data-bind="code" value="' + esc(d.code) + '" placeholder="예) GTECH-01" autocomplete="off" spellcheck="false" aria-describedby="warnCode">' +
+            '<p class="adm-field__warn" id="warnCode" hidden></p>' +
             '<span class="adm-field__hint">영문·숫자·- 로 4자 이상. 담당자가 이 코드로 인증합니다.</span></div>' +
 
           '<div class="adm-field"><label class="adm-field__label" for="fPw">비밀번호</label>' +
-            '<div class="adm-withbtn"><input id="fPw" class="adm-in adm-in--pw" data-bind="pw" value="' + esc(d.pw) + '" autocomplete="off" spellcheck="false">' +
+            '<div class="adm-withbtn"><input id="fPw" class="adm-in adm-in--pw" data-bind="pw" value="' + esc(d.pw) + '" autocomplete="off" spellcheck="false" aria-describedby="warnPw">' +
             '<button class="btn btn--line" type="button" data-act="genpw">새로 발급</button></div>' +
+            '<p class="adm-field__warn" id="warnPw" hidden></p>' +
             '<span class="adm-field__hint">담당자에게 그대로 알려 주는 비밀번호입니다.</span></div>' +
 
           '<div class="adm-field adm-field--wide"><span class="adm-field__label">권한</span>' +
@@ -494,6 +528,31 @@
       "문의: 1688-0147";
   }
 
+  /* 입력칸 바로 아래 실시간 경고 — 값이 겹칠 때만 보입니다. */
+  function setWarn(fieldId, warnId, text, soft) {
+    var f = $(fieldId), w = $(warnId);
+    if (w) {
+      w.textContent = text || "";
+      w.hidden = !text;
+      w.classList.toggle("is-soft", !!text && !!soft);
+    }
+    if (f) f.classList.toggle("is-warn", !!text);
+  }
+
+  function refreshWarn() {
+    var d = S.draft;
+    if (!d) return;
+    var c = dupCode(d.code);
+    var n = dupName(d.name.ko);
+    var p = dupPw(d.pw);
+    setWarn("fCode", "warnCode",
+      c ? "⚠️ 이미 사용 중인 학과 코드입니다 (" + deptLabel(c) + ")" : "", false);
+    setWarn("fNameKo", "warnName",
+      n ? "⚠️ 같은 이름의 학과가 이미 있습니다. 기존 학과를 수정하려면 왼쪽 목록에서 선택하세요." : "", false);
+    setWarn("fPw", "warnPw",
+      p ? "⚠️ 다른 학과(" + deptLabel(p) + ")와 비밀번호가 같습니다." : "", true);
+  }
+
   function recalc() {
     var d = S.draft;
     if (!d) return;
@@ -527,6 +586,9 @@
     /* 저장 상태 */
     var dirty = $("admDirty");
     if (dirty) dirty.hidden = !isDirty();
+
+    /* 중복 경고 */
+    refreshWarn();
   }
 
   /* ----------------------------------------------------------- 저장·삭제 */
@@ -535,11 +597,8 @@
     if (!/^[A-Z0-9][A-Z0-9_-]{3,23}$/.test(d.code)) {
       return { field: "fCode", msg: "학과 코드는 영문·숫자·- 로 4~24자로 입력해 주세요. 예) GTECH-01" };
     }
-    var dup = null;
-    S.list.forEach(function (x) {
-      if (x.code === d.code && (!S.orig || x.code !== S.orig.code)) dup = x;
-    });
-    if (dup) return { field: "fCode", msg: "이미 쓰고 있는 코드입니다: " + dup.code };
+    var dup = dupCode(d.code);
+    if (dup) return { field: "fCode", msg: "이미 쓰고 있는 코드입니다: " + dup.code + " (" + deptLabel(dup) + ")" };
     if (String(d.pw).length < 4) return { field: "fPw", msg: "비밀번호를 4자 이상으로 정해 주세요." };
     return null;
   }
@@ -566,11 +625,56 @@
     }
 
     var origCode = S.orig ? S.orig.code : null;
+
+    /* 학과명이 다른 학과와 같으면 — 같은 학과를 하나 더 만드는 실수를 한 번 더 확인
+       (이름을 손대지 않은 기존 학과는 이미 있던 중복이므로 묻지 않습니다.) */
+    var sameName = dupName(d.name.ko);
+    var nameChanged = !S.orig || nameKey(S.orig.name.ko) !== nameKey(d.name.ko);
+    if (sameName && nameChanged) {
+      if (!window.confirm("같은 이름의 학과가 이미 있습니다: " + deptLabel(sameName) + " (" + sameName.code + ")\n" +
+        "이대로 저장하면 이름이 같은 학과가 두 개가 됩니다.\n" +
+        "기존 학과를 고치려면 왼쪽 목록에서 그 학과를 선택해 주세요.\n\n그래도 저장할까요?")) {
+        var nf = $("fNameKo");
+        if (nf) { nf.focus(); nf.select && nf.select(); }
+        return;
+      }
+    }
+
+    /* 학과 코드를 바꾸면 옛 코드는 지워집니다 — 담당자 인증 정보가 바뀌므로 한 번 확인 */
+    if (origCode && origCode !== d.code) {
+      if (!window.confirm("학과 코드를 기존 코드(" + origCode + ")에서 새 코드(" + d.code + ")로 변경할까요?\n" +
+        "기존 코드(" + origCode + ")는 더 이상 사용할 수 없게 지웁니다.")) {
+        var cf = $("fCode");
+        if (cf) { cf.focus(); cf.select && cf.select(); }
+        return;
+      }
+    }
+
     var btn = document.querySelector('[data-act="save"]');
     if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); }
+    var renameFailed = null;
 
     Store.saveDepartment(payloadOf(d)).then(function (saved) {
-      /* 코드를 바꿨으면 옛 코드는 목록에서 지운다 */
+      if (!origCode || origCode === saved.code) return saved;
+      /* 코드를 바꿨으면 서버(또는 브라우저 저장소)에서도 옛 코드를 지웁니다.
+         목록에서만 지우면 새로고침할 때 옛 코드와 새 코드가 둘 다 남아 중복 학과가 됩니다. */
+      return Store.deleteDepartment(origCode).then(function () {
+        return saved;
+      }, function () {
+        renameFailed = origCode;
+        return saved;
+      });
+    }).then(function (saved) {
+      if (renameFailed) {
+        /* 새 코드는 저장됐지만 옛 코드가 남아 있음 — 서버 기준으로 다시 읽어 눈에 보이게 합니다. */
+        S.orig = clone(saved); S.draft = clone(saved); S.isNew = false;
+        return load().then(function () {
+          toast("새 코드로 저장했습니다. 다만 기존 코드(" + renameFailed + ")를 지우지 못했습니다.\n" +
+            "목록에 남아 있는 기존 코드를 직접 삭제해 주세요.", 6000);
+        });
+      }
+
+      /* 코드를 바꿨으면 옛 코드는 목록에서도 지웁니다 */
       if (origCode && origCode !== saved.code) {
         S.list = S.list.filter(function (x) { return x.code !== origCode; });
       }
@@ -639,11 +743,17 @@
 
   function genPw() {
     var chars = "abcdefghjkmnpqrstuvwxyz23456789";
-    var out = "";
-    var arr = new Uint32Array(6);
-    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(arr);
-    else for (var k = 0; k < 6; k++) arr[k] = Math.floor(Math.random() * 1e6);
-    for (var i = 0; i < 6; i++) out += chars.charAt(arr[i] % chars.length);
+    function make() {
+      var out = "";
+      var arr = new Uint32Array(6);
+      if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(arr);
+      else for (var k = 0; k < 6; k++) arr[k] = Math.floor(Math.random() * 1e6);
+      for (var i = 0; i < 6; i++) out += chars.charAt(arr[i] % chars.length);
+      return out;
+    }
+    /* 다른 학과가 이미 쓰는 비밀번호는 피해서 발급합니다. */
+    var out = make(), guard = 0;
+    while (dupPw(out) && guard++ < 80) out = make();
     S.draft.pw = out;
     var f = $("fPw");
     if (f) f.value = out;
