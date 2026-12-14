@@ -23,9 +23,9 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://sanjinimall.com/"
 CACHE_VERSION = "?v=20261214p"
-# 이번 배포(석사 학위복 후드 색상 · 모자 수량)에서 올린 캐시 버전
-CSS_VERSION = "20261214n"
-JS_VERSION = "20261214q"
+# 이번 배포(문의 구분 7번째 '그 외 기타 문의')에서 올린 캐시 버전
+CSS_VERSION = "20261214o"
+JS_VERSION = "20261214s"
 DEPT_CODE = os.environ.get("SJ_DEPT_CODE", "")
 DEPT_PW = os.environ.get("SJ_DEPT_PW", "")
 # 관리자 비밀번호는 저장소에 두지 않는다. 문의 내역 화면까지 라이브에서 확인할 때만 환경변수로 넘긴다.
@@ -206,6 +206,37 @@ def run(pw):
         "https://smartstore.naver.com/univgoods"]
           and all(t == "_blank" for t in cstore["targets"])
           and all("noopener" in (r or "") for r in cstore["rels"]))
+
+    # 문의 구분 7개 — 2026-12-14 사용자 요청으로 마지막 '그 외 기타 문의'가 전체 폭으로 붙었는지
+    lk = page.evaluate("""() => {
+        const seg = document.querySelector('#quoteForm .seg');
+        const opts = Array.from(seg.querySelectorAll('.seg__opt'));
+        const last = opts[opts.length - 1];
+        const r = last.getBoundingClientRect(), s = seg.getBoundingClientRect();
+        return { count: opts.length,
+                 labels: opts.map(o => o.querySelector('span').innerText.trim()),
+                 values: opts.map(o => o.querySelector('input[name=\"kind\"]').value),
+                 lastWide: last.classList.contains('seg__opt--wide'),
+                 lastFullWidth: Math.abs(Math.round(r.width) - Math.round(s.width)) <= 1,
+                 overflow: Math.round(s.right) > document.documentElement.clientWidth + 1 };
+    }""")
+    report("live_form_kinds", lk)
+    check("live_form_kind_seven", lk["count"] == 7
+          and lk["labels"][-1] == "그 외 기타 문의" and lk["values"][-1] == "그 외 기타 문의"
+          and lk["lastWide"] is True and lk["lastFullWidth"] is True and lk["overflow"] is False)
+    page.evaluate("() => document.querySelector('#contact .seg').scrollIntoView({block: 'center', behavior: 'instant'})")
+    page.wait_for_timeout(350)
+    page.locator("#quoteForm").screenshot(path=ROOT + "/verify-live-form-other-1440.png")
+    # 새 app.js가 실제로 내려왔는지는 영문 라벨로 확인한다
+    page.click('.lang__btn[data-lang="en"]')
+    page.wait_for_timeout(400)
+    en_k7 = page.evaluate("""() => { const k = document.querySelector('[data-i18n=\"f.kind7\"]');
+        return { text: k ? k.innerText.trim() : '',
+                 hangul: k ? (k.innerText.match(/[\\uAC00-\\uD7A3]/g) || []).length : -1 }; }""")
+    report("live_en_kind7", en_k7)
+    check("live_en_kind7_ok", en_k7["text"] == "Other enquiries" and en_k7["hangul"] == 0)
+    page.click('.lang__btn[data-lang="ko"]')
+    page.wait_for_timeout(350)
 
     fold = page.evaluate("() => document.getElementById('unimoney').classList.contains('is-open')")
     check("live_opens_from_hash", fold is True)

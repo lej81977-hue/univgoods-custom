@@ -1336,6 +1336,38 @@ def run(pw):
           and all(h >= 18 for h in cstore["heights"]) and cstore["rows"] <= 2)
     report("contact_info_head", page.inner_text(".cinfo").replace("\n", " | ")[:120])
 
+    # 2026-12-14 사용자 요청: 문의 구분에 7번째 '그 외 기타 문의' 추가 — 마지막 줄 전체 폭
+    kinds = page.evaluate("""() => {
+        const seg = document.querySelector('#quoteForm .seg');
+        const opts = Array.from(seg.querySelectorAll('.seg__opt'));
+        const last = opts[opts.length - 1];
+        const r = last.getBoundingClientRect(), s = seg.getBoundingClientRect();
+        const rows = {};
+        opts.forEach(o => { const t = Math.round(o.getBoundingClientRect().top);
+            (rows[t] = rows[t] || []).push(Math.round(o.getBoundingClientRect().width)); });
+        const checked = document.querySelector('#quoteForm input[name=\"kind\"]:checked');
+        return { count: opts.length,
+                 labels: opts.map(o => o.querySelector('span').innerText.trim()),
+                 values: opts.map(o => o.querySelector('input[name=\"kind\"]').value),
+                 lastLabelKey: last.querySelector('span').getAttribute('data-i18n'),
+                 lastIsWide: last.classList.contains('seg__opt--wide'),
+                 lastFullWidth: Math.abs(Math.round(r.width) - Math.round(s.width)) <= 1,
+                 lastBottom: Math.abs(Math.round(r.bottom) - Math.round(s.bottom)) <= 1,
+                 overflow: Math.round(r.right) > Math.round(s.right) + 1,
+                 rows: Object.values(rows),
+                 defaultChecked: checked ? checked.value : '' };
+    }""")
+    report("form_kind_options", kinds)
+    check("form_kind_seven", kinds["count"] == 7
+          and kinds["values"][-1] == "그 외 기타 문의" and kinds["labels"][-1] == "그 외 기타 문의"
+          and kinds["labels"][:6] == ["학사 · 석사 · 박사 학위복 제작·대여", "학교 점퍼 제작",
+                                     "굿즈 각인 · 소량 구매", "행사 선물세트 제작",
+                                     "산지니 탈인형 대여", "상장케이스 · 학위기 · 상장내지 · 상패 제작"])
+    check("form_kind_default_first", kinds["defaultChecked"] == "학사 · 석사 · 박사 학위복 제작·대여")
+    check("form_kind7_last_full_width", kinds["lastLabelKey"] == "f.kind7"
+          and kinds["lastIsWide"] is True and kinds["lastFullWidth"] is True
+          and kinds["lastBottom"] is True and kinds["overflow"] is False)
+
     over = page.evaluate("""() => {
         const w = document.documentElement.clientWidth;
         return Array.from(document.querySelectorAll('body *'))
@@ -1407,20 +1439,29 @@ def run(pw):
             && r.querySelector('.reel__detail .rd__list li').textContent.indexOf('University events') >= 0; }"""))
     # 2026-12-14 사용자 요청: 6번째 카드 상장·학위기·상패 EN 문구
     report("en_cert_copy", page.evaluate("""() => { const r = document.querySelectorAll('.reel')[5];
-        const segs = Array.from(document.querySelectorAll('.seg__opt span'));
+        const k6 = document.querySelector('[data-i18n=\"f.kind6\"]');
         return { title: r.querySelector('.reel__h').innerText.trim(),
                  plate: r.querySelector('.reel__plateT').innerText.trim(),
                  tag: r.querySelector('.reel__tag').innerText.trim(),
                  spec: r.querySelector('.reel__plateSpec').innerText.trim(),
                  items: Array.from(r.querySelectorAll('.reel__detail .rd__list li')).map(li => li.textContent.trim()),
-                 kind6: segs[segs.length - 1].innerText.trim() }; }"""))
+                 kind6: k6 ? k6.innerText.trim() : '' }; }"""))
     check("en_cert_copy_ok", page.evaluate("""() => { const r = document.querySelectorAll('.reel')[5];
-        const segs = Array.from(document.querySelectorAll('.seg__opt span'));
+        const k6 = document.querySelector('[data-i18n=\"f.kind6\"]');
         const t = r.querySelector('.reel__h').innerText.trim();
         return t === 'Certificate case · diploma · inserts · plaques'
             && r.querySelector('.reel__tag').innerText.trim() === 'Printing · made to order'
             && r.querySelectorAll('.reel__detail .rd__list li').length === 4
-            && segs[segs.length - 1].innerText.indexOf('plaque') >= 0; }"""))
+            && !!k6 && k6.innerText.indexOf('plaque') >= 0; }"""))
+    # 2026-12-14 사용자 요청: 7번째 '그 외 기타 문의' 영문 표기
+    en_kind7 = page.evaluate("""() => { const k = document.querySelector('[data-i18n=\"f.kind7\"]');
+        const inputs = Array.from(document.querySelectorAll('#quoteForm input[name=\"kind\"]'));
+        return { text: k ? k.innerText.trim() : '',
+                 hangul: k ? (k.innerText.match(/[\\uAC00-\\uD7A3]/g) || []).length : -1,
+                 value: inputs.length ? inputs[inputs.length - 1].value : '' }; }""")
+    report("en_kind7", en_kind7)
+    check("en_kind7_ok", en_kind7["text"] == "Other enquiries" and en_kind7["hangul"] == 0
+          and en_kind7["value"] == "그 외 기타 문의")
     report("en_hangul_outside_footer", page.evaluate("""() => { const f = document.querySelector('.footer').innerText;
         const rest = document.body.innerText.replace(f, '');
         return (rest.match(/[\\uAC00-\\uD7A3]/g) || []).length; }"""))
@@ -1787,6 +1828,26 @@ def run(pw):
           and bn["clearOfTools"] >= 4 and bn["clipped"] <= 0)
     check("mobile_no_hscroll", mp.evaluate(
         "() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"))
+
+    # 모바일: 문의 구분 7개가 한 줄씩 쌓이고, 7번째 '그 외 기타 문의'도 화면 안에 들어온다
+    mkinds = mp.evaluate("""() => {
+        const w = document.documentElement.clientWidth;
+        const seg = document.querySelector('#quoteForm .seg');
+        const opts = Array.from(seg.querySelectorAll('.seg__opt'));
+        return { count: opts.length,
+                 labels: opts.map(o => o.querySelector('span').innerText.trim()),
+                 fullWidth: opts.map(o => Math.round(o.getBoundingClientRect().width)),
+                 inside: opts.every(o => o.getBoundingClientRect().left >= -1
+                                        && o.getBoundingClientRect().right <= w + 1),
+                 oneLine: new Set(opts.map(o => Math.round(o.getBoundingClientRect().top))).size === opts.length,
+                 h: opts.map(o => Math.round(o.getBoundingClientRect().height)) };
+    }""")
+    report("mobile_form_kind_options", mkinds)
+    check("mobile_form_kind_seven", mkinds["count"] == 7
+          and mkinds["labels"][-1] == "그 외 기타 문의"
+          and mkinds["inside"] is True and mkinds["oneLine"] is True
+          and len(set(mkinds["fullWidth"])) == 1
+          and all(h >= 34 for h in mkinds["h"]))
 
     # 모바일: 바로가기 카드는 인사글 아래로 자연스럽게 쌓이고, 키캡도 그대로 누를 수 있게 남는다
     msc = mp.evaluate("""() => {
