@@ -82,7 +82,8 @@ verify-*.png                   검증 스크린샷
 ## 관리자 화면 (admin.html)
 
 - 주소: `https://sanjinimall.com/admin.html` — `noindex` + `robots.txt` 차단, 잠금 전에는 학과 자료가 DOM에도 없습니다.
-- 시연 모드 관리자 비밀번호는 `assets/js/config.js` 의 `ADMIN_PASSWORD` (기본 `sanjini2026`, 공개 파일이므로 시연 전용).
+- `assets/js/config.js` 는 지금 **실서버(Supabase) 모드**입니다: `API_URL` = `https://yuihxgpbsfyqvfsuqcms.supabase.co/rest/v1`, `API_MODE` = `supabase`, `API_KEY` = anon 키. 관리자 비밀번호는 서버(`sj_settings`)에만 있고 클라이언트 파일에는 없습니다(`ADMIN_PASSWORD: ""`).
+- 시연(로컬) 모드가 필요하면 `config.js` 의 `API_URL` 을 비우거나, 검증 스크립트처럼 `window.SJ_CONFIG_OVERRIDE = { API_URL: "", ADMIN_PASSWORD: "..." }` 를 페이지 앞에 주입합니다. 시연 모드 기본 비밀번호는 공개 파일이므로 시연 전용입니다.
 - 학과 추가(코드·비밀번호·권한 3종) · 유니머니 부여 한도와 차감 내역 · 학위복 보유/대여 중 수량(잔여·상태 자동 계산) · 담당자 안내 문구 원클릭 복사 · JSON 백업/불러오기.
 - 저장 위치: 시연 모드는 이 브라우저의 localStorage, 서버 모드는 Supabase/Apps Script. 자세한 연결 방법과 서버 코드는 [docs/admin-backend.md](docs/admin-backend.md).
 
@@ -94,11 +95,13 @@ python3 -m http.server 8099 --bind 127.0.0.1 &     # 저장소 루트에서 서�
 python3 tools/verify.py                            # 데스크톱/모바일 스크린샷 + 자동 점검
 LD_LIBRARY_PATH=/workspace/tools-libs python3 tools/verify_admin.py   # 관리자 화면 + 서버 모드(모의 API) 점검
 LD_LIBRARY_PATH=/workspace/.libs2 python3 tools/verify_live.py   # 라이브(배포본) 점검 + verify-live-um-*.png
+SJ_DEPT_CODE=... SJ_DEPT_PW=... LD_LIBRARY_PATH=/workspace/.libs2 python3 tools/verify_live.py   # 실제 학과 코드로 인증까지
 ```
 
 로컬 검증은 `python3 -m http.server 8099 --bind 127.0.0.1`을 /workspace에서 띄운 뒤 실행합니다.
-라이브 검증은 캐시 버전(`?v=`)·게이트·학과 3케이스(A101 2단 / B202 학위복 비표시 / C303 유니머니 비표시)와
-KO/EN 문구를 확인하고 `verify-live-um-gate|a101|b202|c303|c303-en.png`을 남깁니다.
+`tools/verify.py` · `tools/verify_admin.py` 의 시연 모드 구간은 `SJ_CONFIG_OVERRIDE` 로 브라우저에만 로컬 모드를 주입해 검사합니다(라이브 설정과 무관).
+라이브 검증은 캐시 버전(`?v=`)·서버 모드 표시·체험용 칩 숨김·없는 코드 거절, 학과 코드를 넘기면 실제 인증(학위복만 학과의 유니머니·안내 비표시,
+1단 배치)까지 확인하고 `verify-live-um-gate.png`(와 필요 시 `verify-live-um-dept.png`)를 남깁니다.
 
 검증 항목: 콘솔 오류·404, 이미지 로딩, 가로 넘침(데스크톱 1440 / 모바일 390),
 이전 배색(#C49B4B·#0F1F38·#F8F7F4·#24302C 등)과 폐기 클래스(core__no·reel__badge·reel__film·item__ico 등) 잔존 여부,

@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""Live check of https://sanjinimall.com — 학과 이용 항목(features)별 유니머니·학위복 노출.
+"""Live check of https://sanjinimall.com — 배포본이 실서버(Supabase)에 붙어 있는지 확인.
 
     LD_LIBRARY_PATH=/workspace/.libs2 python3 tools/verify_live.py
 
-로컬 검증(tools/verify.py)은 저장소 파일을, 이 스크립트는 배포된 라이브 페이지를 본다.
+config.js 가 실서버를 가리키므로 라이브는 '서버 모드'입니다.
+  · 체험용(DEMO-*) 코드 칩은 보이지 않아야 합니다.
+  · 학과 인증은 실제 발급 코드로만 됩니다. 코드·비밀번호는 저장소에 두지 않고
+    환경변수로 받습니다:  SJ_DEPT_CODE=... SJ_DEPT_PW=... python3 tools/verify_live.py
+    (넘기지 않으면 게이트·체험 칩 숨김·오답 거절까지만 확인합니다.)
+
+로컬 검증(tools/verify.py)은 저장소 파일을, 이 스크립트는 배포된 라이브 페이지를 봅니다.
 실패가 하나라도 있으면 exit 1.
 """
 import os
@@ -13,7 +19,9 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://sanjinimall.com/"
-CACHE_VERSION = "?v=20261212a"
+CACHE_VERSION = "?v=20261214h"
+DEPT_CODE = os.environ.get("SJ_DEPT_CODE", "")
+DEPT_PW = os.environ.get("SJ_DEPT_PW", "")
 
 FAILURES = []
 
@@ -41,19 +49,21 @@ def feature_state(page):
         const first = kids.length ? kids[0].getBoundingClientRect() : null;
         return {
           openVisible: !!open && !open.hidden,
+          gateVisible: !!document.getElementById('umGate') && !document.getElementById('umGate').hidden,
+          errVisible: !!document.getElementById('umErr') && !document.getElementById('umErr').hidden,
           single: top ? top.classList.contains('um-open--single') : false,
           tracks: cs ? cs.gridTemplateColumns.split(' ').filter(Boolean).length : 0,
           children: kids.map(k => k.className),
           gownInDom: !!gown,
           gownVisible: vis(gown),
           gownCards: document.querySelectorAll('#umOpen .umg__card').length,
+          gownLots: Array.from(document.querySelectorAll('#umOpen .umg__sum')).map(e => e.innerText.replace(/\\n/g, ' ')),
           balInDom: !!document.querySelector('#umOpen .umbal'),
           balVisible: vis(document.querySelector('#umOpen .umbal')),
           balanceNums: document.querySelectorAll('#umOpen .umbal__num').length,
           balance: (document.querySelector('#umOpen .umbal__num') || {}).innerText || '',
           guideInDom: !!document.querySelector('#umOpen .umopen__guide'),
           title: title ? title.innerText : '',
-          titleKey: title ? title.getAttribute('data-i18n') : '',
           text: open ? open.innerText : '',
           boxLeft: box ? Math.round(box.left) : 0,
           boxWidth: box ? Math.round(box.width) : 0,
@@ -68,13 +78,22 @@ def centered(state, tol=2):
     return abs(state["firstLeft"] - expected) <= tol and state["firstWidth"] <= 821
 
 
-def unlock(page, code, pw):
-    """접힌 상태를 펼치고, 게이트의 체험용 칩으로 해당 학과를 연다."""
+def demo_chips(page):
+    return page.evaluate("""() => {
+        const d = document.getElementById('umDemo');
+        if (!d) return { shown: false, chips: [] };
+        const box = d.getBoundingClientRect();
+        return {
+          shown: d.offsetParent !== null && box.height > 0,
+          chips: Array.from(d.querySelectorAll('.umchip')).map(c => [c.getAttribute('data-code'), c.getAttribute('data-pw')])
+        };
+    }""")
+
+
+def unfold(page):
     if page.get_attribute("#umToggle", "aria-expanded") != "true":
         page.click("#umToggle")
         page.wait_for_timeout(700)
-    page.click('.umchip[data-code="%s"]' % code)
-    page.wait_for_timeout(700)
 
 
 def run(pw):
@@ -89,69 +108,68 @@ def run(pw):
 
     assets = page.evaluate("""() => ({
         css: (document.querySelector('link[rel="stylesheet"]') || {}).href || '',
-        js: (document.querySelector('script[src*="app.js"]') || {}).src || '' })""")
+        js: (document.querySelector('script[src*="app.js"]') || {}).src || '',
+        config: (document.querySelector('script[src*="config.js"]') || {}).src || '' })""")
     report("live_assets", assets)
-    check("live_cache_version", CACHE_VERSION in assets["css"] and CACHE_VERSION in assets["js"])
+    check("live_cache_version", "?v=" in assets["css"] and "?v=" in assets["js"])
+    check("live_config_version", CACHE_VERSION in assets["config"])
+
+    cfg = page.evaluate("() => ({ url: window.SJ_CONFIG.API_URL, mode: window.SJ_CONFIG.API_MODE,"
+                        " pw: window.SJ_CONFIG.ADMIN_PASSWORD, store: window.SJStore.mode() })")
+    report("live_config", {k: cfg[k] for k in ["url", "mode", "store"]})
+    check("live_server_mode", cfg["store"] == "server" and "supabase.co" in cfg["url"]
+          and cfg["mode"] == "supabase")
+    check("live_no_demo_password", cfg["pw"] == "")
 
     fold = page.evaluate("() => document.getElementById('unimoney').classList.contains('is-open')")
     check("live_opens_from_hash", fold is True)
 
-    chips = page.evaluate("""() => Array.from(document.querySelectorAll('#umDemo .umchip'))
-        .map(c => [c.getAttribute('data-code'), c.getAttribute('data-pw')])""")
-    report("live_chips", chips)
-    check("live_chip_three", chips == [["DEMO-A101", "1234"], ["DEMO-B202", "5678"], ["DEMO-C303", "9012"]])
+    chips = demo_chips(page)
+    report("live_chips", {"shown": chips["shown"], "count": len(chips["chips"])})
+    # 서버 모드에서는 CSS(body.is-server)로 숨기고 DOM 에는 남겨 둔다 — 화면에 보이지만 않으면 된다
+    check("live_hides_demo_chips", chips["shown"] is False)
     page.locator("#umGate").screenshot(path=ROOT + "/verify-live-um-gate.png")
 
-    # 케이스 1 · A101 — 유니머니 + 학위복 2단
-    unlock(page, "DEMO-A101", "1234")
-    a = feature_state(page)
-    report("live_a101", {k: a[k] for k in ["single", "tracks", "gownVisible", "gownCards", "balance", "title"]})
-    check("live_a101_both", a["openVisible"] and a["single"] is False and a["tracks"] == 2
-          and a["gownVisible"] is True and a["gownCards"] == 3 and a["balVisible"] is True
-          and a["balance"].strip() == "315")
-    page.locator("#umOpen").screenshot(path=ROOT + "/verify-live-um-a101.png")
-    page.click("#umLock")
-    page.wait_for_timeout(400)
+    # 서버 모드: 없는 체험 코드는 열리지 않는다
+    if not DEPT_CODE:
+        unfold(page)
+        page.fill("#umCode", "DEMO-A101")
+        page.fill("#umPw", "1234")
+        page.click("#umSubmit")
+        page.wait_for_timeout(1800)
+        wrong = feature_state(page)
+        report("live_bad_code", {"gate": wrong["gateVisible"], "open": wrong["openVisible"],
+                                 "err": wrong["errVisible"]})
+        check("live_bad_code_rejected", wrong["gateVisible"] and not wrong["openVisible"])
+    else:
+        # 발급된 학과 코드로 실제 인증 (환경변수로만 전달)
+        unfold(page)
+        page.fill("#umCode", DEPT_CODE)
+        page.fill("#umPw", DEPT_PW)
+        page.click("#umSubmit")
+        page.wait_for_timeout(2200)
+        s = feature_state(page)
+        report("live_dept", {k: s[k] for k in ["single", "tracks", "gownCards", "gownLots",
+                                               "balanceNums", "balance", "title"]})
+        check("live_dept_auth", s["openVisible"] and not s["gateVisible"])
+        check("live_dept_layout", s["single"] is True and s["tracks"] == 1 and centered(s))
+        # 유니머니 권한이 없는 학과(학위복만)라면 유니머니 영역이 없어야 한다
+        if s["balanceNums"] == 0:
+            check("live_dept_um_hidden", s["balInDom"] is False and s["guideInDom"] is False
+                  and not any(w in s["text"] for w in ["유니머니", "한도 부여", "선결제"]))
+        check("live_dept_gown", s["gownCards"] == 3 and "학위복 보유현황" in s["text"])
+        page.evaluate("() => document.getElementById('umOpen').scrollIntoView({block: 'start', behavior: 'instant'})")
+        page.wait_for_timeout(300)
+        page.locator("#umOpen").screenshot(path=ROOT + "/verify-live-um-dept.png")
 
-    # 케이스 2 · B202 — 학위복 보유현황은 DOM·화면 모두 없음, 1단
-    unlock(page, "DEMO-B202", "5678")
-    b = feature_state(page)
-    report("live_b202", {k: b[k] for k in
-        ["single", "tracks", "children", "gownInDom", "gownCards", "balance", "title"]})
-    check("live_b202_gown_hidden", b["openVisible"] and b["gownInDom"] is False and b["gownCards"] == 0
-          and "학위복 보유현황" not in b["text"])
-    check("live_b202_single", b["single"] is True and b["tracks"] == 1 and centered(b))
-    check("live_b202_balance", b["balance"].strip() == "180")
-    page.evaluate("() => document.getElementById('umOpen').scrollIntoView({block: 'start', behavior: 'instant'})")
-    page.wait_for_timeout(300)
-    page.locator("#umOpen").screenshot(path=ROOT + "/verify-live-um-b202.png")
-    page.click("#umLock")
-    page.wait_for_timeout(400)
-
-    # 케이스 3 · C303 — 유니머니 잔여·제도 안내는 DOM·화면 모두 없음, 1단
-    unlock(page, "DEMO-C303", "9012")
-    c = feature_state(page)
-    report("live_c303", {k: c[k] for k in
-        ["single", "tracks", "children", "balInDom", "balanceNums", "guideInDom", "gownCards", "title"]})
-    check("live_c303_um_hidden", c["openVisible"] and c["balInDom"] is False and c["balanceNums"] == 0
-          and c["guideInDom"] is False
-          and not any(w in c["text"] for w in ["유니머니", "한도 부여", "선결제", "보안 · 관리 원칙"]))
-    check("live_c303_gown", c["gownCards"] == 3 and "학위복 보유현황" in c["text"])
-    check("live_c303_single", c["single"] is True and c["tracks"] == 1 and centered(c))
-    page.evaluate("() => document.getElementById('umOpen').scrollIntoView({block: 'start', behavior: 'instant'})")
-    page.wait_for_timeout(300)
-    page.locator("#umOpen").screenshot(path=ROOT + "/verify-live-um-c303.png")
-
-    # 영문에서도 학위복만 쓰는 학과는 학위복 문구만 나온다
-    page.click('.lang__btn[data-lang="en"]')
-    page.wait_for_timeout(500)
-    c_en = feature_state(page)
-    report("live_c303_en", {"title": c_en["title"], "titleKey": c_en["titleKey"]})
-    check("live_c303_en", "Gown inventory" in c_en["title"] and "UniMoney" not in c_en["text"]
-          and not any("\uac00" <= ch <= "\ud7a3" for ch in c_en["text"]))
-    page.screenshot(path=ROOT + "/verify-live-um-c303-en.png")
-    page.click('.lang__btn[data-lang="ko"]')
-    page.wait_for_timeout(300)
+    # 관리자 화면 — 비밀번호는 저장소에 두지 않는다(서버 모드 표시만 확인)
+    adm = ctx.new_page()
+    adm.goto(BASE + "admin.html?live=" + str(int(time.time())), wait_until="load")
+    adm.wait_for_timeout(700)
+    report("live_admin_mode", adm.inner_text("#admMode").strip())
+    report("live_admin_hint", adm.inner_text("#admHint").strip())
+    check("live_admin_server_chip", "서버" in adm.inner_text("#admMode"))
+    check("live_admin_no_demo_hint", "sanjini2026" not in adm.inner_text("#admHint"))
 
     report("live_console_errors", errors)
     check("live_no_console_errors", not errors)
