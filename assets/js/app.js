@@ -34,11 +34,12 @@
       "reel.pending": "촬영본 준비 중",
       "reel.open2": "구성 보기",
       "reel.live": "실제 제작 사례",
+      "reel.live.photo": "실제 제작 사례",
       "reel.case": "실제 납품 사례 보기",
       "reel.close": "구성 닫기",
       "reel.open.gown": "학사 · 석사 · 박사 학위복 구성 열기",
       "reel.open.jacket": "학교 점퍼 구성 열기",
-      "reel.open.goods": "굿즈 각인 구성 열기",
+      "reel.open.goods": "굿즈 각인 실제 제작 사례 사진 열기",
       "reel.open.cert": "상장케이스 · 학위기 · 상장내지 · 상패 구성 열기",
       "reel.open.gift": "행사 선물세트 실제 제작 사례 영상 열기",
       "reel.open.sanjini": "산지니 탈인형 대여 안내 영상 열기",
@@ -50,6 +51,8 @@
       "rd.note": "지금 보시는 화면은 구성 안내입니다. 실제 납품·착용 촬영본이 준비되는 대로 이 자리에서 재생됩니다.",
       "um.state": "학과 코드를 조회하면 이곳에 잔여 유니머니와 출고·차감 내역이 표시됩니다.",
       "rd.note.actual": "실제 납품·제작 사례 영상입니다.",
+      "rd.note.goods": "실제 납품한 구성입니다. 자수 타월 · 각인 텀블러 · 전용 패키지 박스로 보내드렸습니다.",
+      "rd.caseKick": "실제 납품 사례",
       "rd.rentalKick": "탈인형 대여",
       "rd.rental": "대여 · 기부 안내",
       "rd.note.sanjini": "실제 대여 안내문과 포스터로 만든 영상입니다. 일정과 재고는 1688-0147로 문의해 주세요.",
@@ -245,12 +248,13 @@
       "reel.pending": "Footage in production",
       "reel.open2": "See what's in it",
       "reel.live": "Actual production footage",
+      "reel.live.photo": "Actual delivered set",
       "reel.case": "See delivery cases",
       "reel.close": "Close",
       "reel.open.gown": "Open the gown details",
       "reel.open.jacket": "Open the class jacket details",
       "reel.open.cert": "Open the certificate case and plaque details",
-      "reel.open.goods": "Open the engraved goods details",
+      "reel.open.goods": "Open the engraved goods delivery case photo",
       "reel.open.gift": "Open the event gift set production video",
       "reel.open.sanjini": "Open the Sanjini mascot rental guide video",
       "reel.live.sanjini": "Rental guide video",
@@ -261,6 +265,8 @@
       "rd.note": "This is the composition guide. Delivery and fitting footage will play here as soon as it is ready.",
       "um.state": "Enter a department code and the remaining UniMoney and deduction history appear here.",
       "rd.note.actual": "Actual production & delivery footage.",
+      "rd.note.goods": "A set we actually delivered: an embroidered towel, an engraved tumbler and a custom package box.",
+      "rd.caseKick": "Delivered case",
       "rd.rentalKick": "Mascot rental",
       "rd.rental": "Rental & donation",
       "rd.note.sanjini": "Made from the actual rental notice and poster. For dates and availability, call 1688-0147.",
@@ -981,8 +987,16 @@
     var plateNote = card.querySelector(".reel__plateS");
     var tTitle = title ? title.textContent : "";
     var videoSrc = card.getAttribute("data-video");
+    var photoSrc = card.getAttribute("data-photo");
+    var photoImg = card.querySelector(".reel__photo");
+    modal.classList.remove("modal--video", "modal--photo");
 
-    if (videoSrc) {
+    if (photoSrc) {
+      modal.classList.add("modal--photo");
+      modalMedia.innerHTML = '<div class="mmedia mmedia--photo">' +
+        '<img class="mmedia__photo" src="' + esc(photoSrc) + '" width="1024" height="1024"' +
+        ' alt="' + esc(photoImg ? photoImg.getAttribute("alt") || tTitle : tTitle) + '"></div>';
+    } else if (videoSrc) {
       var poster = card.getAttribute("data-poster") || "";
       modal.classList.add("modal--video");
       modalMedia.innerHTML = '<div class="mmedia mmedia--video">' +
@@ -996,7 +1010,6 @@
         if (pr && pr.catch) pr.catch(function () {});
       }
     } else {
-      modal.classList.remove("modal--video");
       modalMedia.innerHTML = '<div class="mmedia"><span class="mmedia__plate">' +
         "<b>" + esc(plate ? plate.textContent : tTitle) + "</b>" +
         "<i>" + esc(plateNote ? plateNote.textContent : t("reel.pending")) + "</i>" +
@@ -1033,7 +1046,7 @@
   function closeReel() {
     if (!modal || modal.hidden) return;
     modal.hidden = true;
-    modal.classList.remove("modal--video");
+    modal.classList.remove("modal--video", "modal--photo");
     document.body.classList.remove("is-locked");
     if (modalMedia) {
       Array.prototype.forEach.call(modalMedia.querySelectorAll("video"), function (v) { v.pause(); });

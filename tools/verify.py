@@ -654,6 +654,41 @@ def run(pw):
           and cert["kind"] == "상장케이스 · 학위기 · 상장내지 · 상패 제작"
           and cert["radio"] is True)
     report("showcase_states", page.evaluate("() => Array.from(document.querySelectorAll('.reel')).map(r => (r.querySelector('.reel__open') || r.querySelector('.reel__plateS') || {}).innerText)"))
+    # 2026-12-15 사용자 요청: 3번째 카드 '굿즈 각인 · 소량 굿즈'에 실제 제작 사례 사진(자수 타월+각인 텀블러+패키지 박스)
+    goods_card = page.evaluate("""() => {
+        const r = document.querySelectorAll('.reel')[2];
+        const img = r.querySelector('.reel__photo');
+        const btn = r.querySelector('.reel__media');
+        const media = btn.getBoundingClientRect();
+        const ib = img ? img.getBoundingClientRect() : null;
+        return { photo: r.getAttribute('data-photo') || '',
+                 live: r.classList.contains('reel--live'),
+                 label: (r.querySelector('.reel__open') || {}).innerText || '',
+                 labelLive: !!r.querySelector('.reel__open.reel__open--live'),
+                 plateGone: r.querySelector('.reel__plate') === null,
+                 src: img ? (img.getAttribute('src') || '') : '',
+                 natural: img ? [img.naturalWidth, img.naturalHeight] : null,
+                 loaded: !!img && img.complete && img.naturalWidth > 0,
+                 fit: img ? getComputedStyle(img).objectFit : '',
+                 box: ib ? [Math.round(ib.width), Math.round(ib.height)] : null,
+                 media: [Math.round(media.width), Math.round(media.height)],
+                 fills: !!ib && Math.abs(ib.width - media.width) <= 4 && Math.abs(ib.height - media.height) <= 4,
+                 alt: img ? img.getAttribute('alt') || '' : '',
+                 aria: btn.getAttribute('aria-label') || '',
+                 note: (r.querySelector('.rd__note') || {}).getAttribute ? r.querySelector('.rd__note').getAttribute('data-i18n') : '',
+                 noteText: (r.querySelector('.rd__note') || {}).innerText || '',
+                 title: r.querySelector('.reel__h').innerText.trim() }; }""")
+    report("goods_photo_card", goods_card)
+    check("goods_photo_card_ok", goods_card["photo"].startswith("assets/img/goods-engraving-case.jpg")
+          and goods_card["live"] is True and goods_card["plateGone"] is True
+          and goods_card["labelLive"] is True and goods_card["label"] == "실제 제작 사례"
+          and goods_card["src"].startswith("assets/img/goods-engraving-case.jpg")
+          and goods_card["loaded"] is True and goods_card["natural"] == [1024, 1024]
+          and goods_card["fit"] == "cover" and goods_card["fills"] is True
+          and goods_card["title"] == "굿즈 각인 · 소량 굿즈"
+          and "사진 열기" in goods_card["aria"] and goods_card["alt"] != "")
+    check("goods_photo_note_actual", goods_card["note"] == "rd.note.goods"
+          and "실제 납품" in goods_card["noteText"])
     # 2026-12-14: '받는 분이 먼저 보는 것' 영역은 카드·모달 모두에서 삭제됨
     report("showcase_react_left", page.evaluate("""() => ({
         cards: document.querySelectorAll('.reel__pts, .reel__plabel').length,
@@ -1707,6 +1742,47 @@ def run(pw):
                                "title": page.inner_text("#reelTitle")})
     check("cta_case_opens_modal", page.evaluate("() => !document.getElementById('reelModal').hidden")
           and page.inner_text("#reelTitle").strip() == "굿즈 각인 · 소량 굿즈")
+    # 2026-12-15 사용자 요청: 굿즈 각인 모달은 영상 대신 실제 제작 사례 사진을 비율 그대로 보여 준다
+    goods_modal = page.evaluate("""() => {
+        const modal = document.getElementById('reelModal');
+        const img = document.querySelector('#reelMedia .mmedia__photo');
+        const media = document.getElementById('reelMedia').getBoundingClientRect();
+        const ib = img ? img.getBoundingClientRect() : null;
+        const v = document.querySelector('#reelMedia video');
+        /* object-fit: contain 은 요소 상자를 다 채우므로, 실제로 그려지는 그림 크기를 따로 계산한다 */
+        let drawn = null;
+        if (img && img.naturalWidth) {
+          const s = Math.min(ib.width / img.naturalWidth, ib.height / img.naturalHeight);
+          drawn = [Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s)];
+        }
+        return { open: !modal.hidden,
+                 photoClass: modal.classList.contains('modal--photo'),
+                 videoClass: modal.classList.contains('modal--video'),
+                 src: img ? (img.currentSrc || img.src || '').split('/').pop() : '',
+                 natural: img ? [img.naturalWidth, img.naturalHeight] : null,
+                 loaded: !!img && img.complete && img.naturalWidth > 0,
+                 fit: img ? getComputedStyle(img).objectFit : '',
+                 box: ib ? [Math.round(ib.width), Math.round(ib.height)] : null,
+                 media: [Math.round(media.width), Math.round(media.height)],
+                 drawn: drawn,
+                 inside: drawn ? drawn[0] <= Math.round(media.width) + 1 && drawn[1] <= Math.round(media.height) + 1 : false,
+                 video: !!v,
+                 note: (document.querySelector('#reelDetail .rd__note') || {}).innerText || '' }; }""")
+    report("goods_modal", goods_modal)
+    check("goods_modal_photo", goods_modal["open"] is True
+          and goods_modal["photoClass"] is True and goods_modal["videoClass"] is False
+          and goods_modal["src"].startswith("goods-engraving-case.jpg")
+          and goods_modal["loaded"] is True
+          and goods_modal["natural"] == [1024, 1024]
+          and goods_modal["fit"] == "contain"
+          and goods_modal["video"] is False
+          and goods_modal["inside"] is True
+          and goods_modal["drawn"] is not None
+          # 1:1 사진이므로 가로·세로가 같게 그려져야 한다 (비율 왜곡 없음)
+          and abs(goods_modal["drawn"][0] - goods_modal["drawn"][1]) <= 1
+          and goods_modal["drawn"][0] >= 300)
+    check("goods_modal_note_actual", "실제 납품" in goods_modal["note"] and "구성 안내입니다" not in goods_modal["note"])
+    page.screenshot(path=OUT + "/verify-showcase-modal-goods.png")
     page.keyboard.press("Escape")
     page.wait_for_timeout(300)
 

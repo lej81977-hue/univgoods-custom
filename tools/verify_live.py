@@ -23,9 +23,9 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://sanjinimall.com/"
 CACHE_VERSION = "?v=20261214p"
-# 이번 배포(문의 구분 7번째 '그 외 기타 문의')에서 올린 캐시 버전
-CSS_VERSION = "20261214o"
-JS_VERSION = "20261214s"
+# 이번 배포(굿즈 각인 실제 제작 사례 사진 반영)에서 올린 캐시 버전
+CSS_VERSION = "20261215a"
+JS_VERSION = "20261215a"
 DEPT_CODE = os.environ.get("SJ_DEPT_CODE", "")
 DEPT_PW = os.environ.get("SJ_DEPT_PW", "")
 # 관리자 비밀번호는 저장소에 두지 않는다. 문의 내역 화면까지 라이브에서 확인할 때만 환경변수로 넘긴다.
@@ -188,6 +188,77 @@ def run(pw):
           and lkc["srcs"] == ["box-blue.png", "box-orange.png", "box-yellow.png"]
           and all(lkc["loaded"]) and all(lkc["sized"])
           and lkc["numbers"] == ["", "", ""])
+
+    # 2026-12-15 사용자 요청: '굿즈 각인 · 소량 굿즈' 카드에 실제 제작 사례 사진(자수 타월 + 각인 텀블러 + 패키지 박스)
+    lgp = page.evaluate("""() => {
+        const r = document.querySelectorAll('.reel')[2];
+        if (!r) return null;
+        const img = r.querySelector('.reel__photo');
+        const btn = r.querySelector('.reel__media');
+        const media = btn.getBoundingClientRect();
+        const ib = img ? img.getBoundingClientRect() : null;
+        return { photo: r.getAttribute('data-photo') || '',
+                 live: r.classList.contains('reel--live'),
+                 label: (r.querySelector('.reel__open') || {}).innerText || '',
+                 plateGone: r.querySelector('.reel__plate') === null,
+                 src: img ? (img.currentSrc || img.src || '').split('?')[0].split('/').pop() : '',
+                 natural: img ? [img.naturalWidth, img.naturalHeight] : null,
+                 loaded: !!img && img.complete && img.naturalWidth > 0,
+                 fit: img ? getComputedStyle(img).objectFit : '',
+                 box: ib ? [Math.round(ib.width), Math.round(ib.height)] : null,
+                 media: [Math.round(media.width), Math.round(media.height)],
+                 fills: !!ib && Math.abs(ib.width - media.width) <= 4 && Math.abs(ib.height - media.height) <= 4,
+                 note: (r.querySelector('.rd__note') || {}).innerText || '',
+                 title: r.querySelector('.reel__h').innerText.trim() };
+    }""")
+    report("live_goods_photo_card", lgp)
+    check("live_goods_photo_card_ok", lgp is not None
+          and lgp["photo"].startswith("assets/img/goods-engraving-case.jpg")
+          and lgp["live"] is True and lgp["plateGone"] is True
+          and lgp["label"] == "실제 제작 사례"
+          and lgp["src"] == "goods-engraving-case.jpg"
+          and lgp["loaded"] is True and lgp["natural"] == [1024, 1024]
+          and lgp["fit"] == "cover" and lgp["fills"] is True
+          and lgp["title"] == "굿즈 각인 · 소량 굿즈"
+          and "실제 납품" in lgp["note"])
+    page.evaluate("() => document.getElementById('items').scrollIntoView({block: 'start', behavior: 'instant'})")
+    page.wait_for_timeout(500)
+    page.locator("#showcase").screenshot(path=ROOT + "/verify-live-goods-items-1440.png")
+    # 카드의 '실제 납품 사례 보기' → 모달에 사진이 비율 그대로 뜨는지
+    page.click(".reel:nth-child(3) .reel__cta")
+    page.wait_for_timeout(700)
+    lgm = page.evaluate("""() => {
+        const modal = document.getElementById('reelModal');
+        const img = document.querySelector('#reelMedia .mmedia__photo');
+        const media = document.getElementById('reelMedia').getBoundingClientRect();
+        const ib = img ? img.getBoundingClientRect() : null;
+        let drawn = null;
+        if (img && img.naturalWidth) {
+          const s = Math.min(ib.width / img.naturalWidth, ib.height / img.naturalHeight);
+          drawn = [Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s)];
+        }
+        return { open: !modal.hidden,
+                 photoClass: modal.classList.contains('modal--photo'),
+                 video: !!document.querySelector('#reelMedia video'),
+                 title: document.getElementById('reelTitle').innerText.trim(),
+                 loaded: !!img && img.complete && img.naturalWidth > 0,
+                 fit: img ? getComputedStyle(img).objectFit : '',
+                 drawn: drawn,
+                 media: [Math.round(media.width), Math.round(media.height)],
+                 note: (document.querySelector('#reelDetail .rd__note') || {}).innerText || '' };
+    }""")
+    report("live_goods_photo_modal", lgm)
+    check("live_goods_photo_modal_ok", lgm["open"] is True
+          and lgm["photoClass"] is True and lgm["video"] is False
+          and lgm["title"] == "굿즈 각인 · 소량 굿즈"
+          and lgm["loaded"] is True and lgm["fit"] == "contain"
+          and lgm["drawn"] is not None
+          and abs(lgm["drawn"][0] - lgm["drawn"][1]) <= 1
+          and lgm["drawn"][0] >= 300
+          and "실제 납품" in lgm["note"])
+    page.screenshot(path=ROOT + "/verify-live-goods-modal-1440.png")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
 
     # 문의 표 '온라인 주문' — 상품 안내 바로가기와 같은 세 쇼핑몰 링크가 모두 걸려 있는지
     cstore = page.evaluate("""() => {
