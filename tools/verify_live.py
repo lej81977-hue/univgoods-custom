@@ -499,8 +499,18 @@ def run(pw):
           and lcc["swap"]["off"] < 0.05 and lcc["swap"]["on"] > 0.95
           and "크리스탈" in lcc["note"] and "원목" in lcc["note"])
     # 데스크톱(1440px) #items 전체 — 6장 카드가 모두 실제 사진·영상으로 채워진 화면
+    # 요소 캐프처에 끼어드는 sticky 상단 바·건너뛰기 링크·플로팅 버튼은 잠시 숨기고 찍은 뒤 되돌린다
+    page.evaluate("""() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        ['#header', '.skip', '.fab'].forEach(sel => {
+        const el = document.querySelector(sel);
+        if (el) { el.dataset.shotDisplay = el.style.display || ''; el.style.display = 'none'; } }); }""")
+    page.wait_for_timeout(250)
     page.locator("#items").screenshot(path=ROOT + "/verify-live-items-1440.png")
     page.locator("#showcase").screenshot(path=ROOT + "/verify-live-showcase-1440.png")
+    page.evaluate("""() => { ['#header', '.skip', '.fab'].forEach(sel => {
+        const el = document.querySelector(sel);
+        if (el) { el.style.display = el.dataset.shotDisplay || ''; delete el.dataset.shotDisplay; } }); }""")
+    page.wait_for_timeout(200)
     page.click(".reel:nth-child(6) .reel__cta")
     page.wait_for_timeout(800)
     lcm = page.evaluate("""() => {
