@@ -417,6 +417,14 @@ html[lang="en"] .hero__title { font-size: clamp(24px, 2.3vw, 30px); line-height:
   50%, 95% { background: #fff; }
   100% { background: rgba(255, 255, 255, .45); }
 }
+/* 2026-12-15: 사진이 8장인 카드 — 두 장짜리 CSS 교차 전환 대신 app.js 가 3초마다
+   다음 사진으로 넘긴다. 지금 보이는 사진과 그 점에만 is-on 이 붙는다. */
+.reel__media--cycle .reel__photo { opacity: 0; transition: opacity .55s ease; }
+.reel__media--cycle .reel__photo.is-on { opacity: 1; }
+.reel__dots--cycle i,
+.reel__dots--cycle i:first-child,
+.reel__dots--cycle i:last-child { animation: none; background: rgba(255, 255, 255, .4); }
+.reel__dots--cycle i.is-on { background: #fff; }
 
 .reel__body { order: -1; display: flex; flex-direction: column; flex: 1; padding-top: 0; padding-bottom: 14px; }
 .reel__tag { font-size: 11px; letter-spacing: .12em; font-weight: 600; color: var(--mint-ink); }
@@ -922,10 +930,11 @@ body.is-locked { overflow: hidden; }
    두어, 열자마자 두 장이 있다는 걸 보고 클릭 한 번으로 바꿔 크게 볼 수 있게 한다. */
 .modal.modal--photo .modal__panel { grid-template-columns: min(380px, 40vw) minmax(0, 1fr); }
 /* 세로 사진(인물 착용 등) 모달 — 사진 칸을 조금 넓고 높게 열어 작게 보이지 않게 한다.
-   어떤 카드인지는 index.html 의 data-photo-orient="portrait" 로만 정해진다. */
+   어떤 카드인지는 index.html 의 data-photo-orient="portrait" 로만 정해진다.
+   2026-12-15: 사진이 8장이 되어 썸네일 두 줄이 아래를 차지하므로, 큰 사진이 줄지 않도록 패널을 조금 높인다. */
 .modal.modal--photo-vert .modal__panel {
   grid-template-columns: min(420px, 44vw) minmax(0, 1fr);
-  min-height: min(74dvh, 640px);
+  min-height: min(78dvh, 720px);
 }
 .mmedia--photo {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: stretch; gap: 10px;
@@ -935,6 +944,11 @@ body.is-locked { overflow: hidden; }
 /* 사진은 칸에 정확하게 맞춰 넣는다(object-fit: contain) — 세로 사진도 칸을 넘치지 않게. */
 .mmedia__photo { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
 .mgallery__thumbs { flex: 0 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+/* 사진이 많은 카드(4장 초과) — 썸네일을 4열로 접어 라벨까지 한눈에 들어오게 한다. */
+.mgallery__thumbs--many { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.mgallery__thumbs--many .mshot { flex-direction: column; align-items: stretch; gap: 4px; padding: 4px; text-align: center; }
+.mgallery__thumbs--many .mshot img { width: 100%; height: auto; aspect-ratio: 1 / 1; }
+.mgallery__thumbs--many .mshot span { font-size: 10.5px; line-height: 1.28; word-break: keep-all; }
 .mshot {
   display: flex; align-items: center; gap: 8px; padding: 5px 7px 5px 5px;
   background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-sm);
@@ -1035,6 +1049,11 @@ body.is-locked { overflow: hidden; }
   .modal.modal--photo-vert .modal__panel { grid-template-columns: 1fr; min-height: 0; }
   .modal.modal--photo-vert .modal__media { height: min(56dvh, 460px); }
   .mmedia--photo { padding: 8px; }
+  /* 좁은 화면: 썸네일 8장을 4열 두 줄로 접고, 그림과 라벨을 한 줄에 붙여 높이를 잡는다 */
+  .mgallery__thumbs--many { gap: 4px; }
+  .mgallery__thumbs--many .mshot { flex-direction: row; align-items: center; gap: 4px; padding: 3px; text-align: left; }
+  .mgallery__thumbs--many .mshot img { width: 26px; height: 26px; aspect-ratio: auto; }
+  .mgallery__thumbs--many .mshot span { font-size: 9.5px; line-height: 1.2; }
   .mmedia--video { display: block; }
   .mmedia__video { width: 100%; height: 100%; object-fit: contain; background: #0f1514; max-height: none; }
   .modal__body { padding: 20px 22px 4px; }
@@ -1108,4 +1127,6 @@ body.is-locked { overflow: hidden; }
   .reel__photo--b { animation: none !important; opacity: 0; }
   .reel__dots i:first-child { animation: none !important; background: #fff; }
   .reel__dots i:last-child { animation: none !important; background: rgba(255, 255, 255, .45); }
+  /* 움직임 줄이기면 8장짜리 카드도 전환 없이 첫 장에 멈춘다(app.js 가 is-on 을 첫 장에만 둔다) */
+  .reel__media--cycle .reel__photo { transition: none; }
 }

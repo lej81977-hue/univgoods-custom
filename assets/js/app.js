@@ -35,10 +35,11 @@
       "reel.open2": "구성 보기",
       "reel.live": "실제 제작 사례",
       "reel.live.photo": "실제 제작 사례 · 사진 2장",
+      "reel.live.photo8": "실제 제작 사례 · 사진 8장",
       "reel.case": "실제 납품 사례 보기",
       "reel.close": "구성 닫기",
       "reel.open.gown": "학사 · 석사 · 박사 학위복 구성 열기",
-      "reel.open.jacket": "학교 점퍼 실제 제작 사례 사진 2장 열기",
+      "reel.open.jacket": "학교 점퍼 실제 제작 사례 사진 8장 열기",
       "reel.open.goods": "굿즈 각인 실제 제작 사례 사진 2장 열기",
       "reel.open.cert": "상패 실제 제작 사례 사진 2장 열기",
       "reel.open.gift": "행사 선물세트 실제 제작 사례 영상 열기",
@@ -52,11 +53,23 @@
       "um.state": "학과 코드를 조회하면 이곳에 잔여 유니머니와 출고·차감 내역이 표시됩니다.",
       "rd.note.actual": "실제 납품·제작 사례 영상입니다.",
       "rd.note.goods": "실제 납품한 구성입니다. 자수 타월 · 각인 텀블러 · 전용 패키지 박스로 보내드렸습니다.",
-      "rd.note.jacket": "실제 제작·납품한 학교 점퍼의 무지(로고 없음) 착용 사례입니다. 네이비 몸판·흰색 소매 배색과 실루엣을 보시고, 로고 자수·패치 위치는 주문하실 때 함께 정합니다.",
+      "rd.note.jacket": "실제 제작·납품한 학교 점퍼 사례입니다. 간절기 야구복 점퍼로, 무지 착용 앞·뒷면에 등판 자수·가슴 와펜·소매 엠블럼·소매 자수·안감 마감까지 사진 8장으로 담았습니다.",
       "jacket.photoAlt": "학교 점퍼 실제 제작 사례 착용 앞면 — 네이비 몸판과 흰색 소매 배색, 앞여밈 스냅 단추",
       "jacket.photoAlt2": "학교 점퍼 실제 제작 사례 착용 뒷면 — 네이비 등판과 흰색 소매, 로고 자수 없는 무지 등판",
+      "jacket.photoAlt3": "학교 점퍼 실제 제작 사례 등판 자수 — 네이비 등판에 흰색 실로 새긴 아치형 영문 문구와 엠블럼, 학과명 자수",
+      "jacket.photoAlt4": "학교 점퍼 실제 제작 사례 앞면 상세 — 카라를 세운 앞여밈과 스냅 단추, 네이비 몸판과 흰색 소매, 안감까지 보이는 앞면",
+      "jacket.photoAlt5": "학교 점퍼 실제 제작 사례 가슴 와펜 — 네이비 몸판 왼쪽 가슴의 흰색 자수 패치와 스냅 단추",
+      "jacket.photoAlt6": "학교 점퍼 실제 제작 사례 소매 엠블럼 — 흰색 소매 가운데 원형 학교 문장 자수",
+      "jacket.photoAlt7": "학교 점퍼 실제 제작 사례 소매 자수 — 흰색 소매에 남색 실로 새긴 영문 이니셜 자수",
+      "jacket.photoAlt8": "학교 점퍼 실제 제작 사례 안감 마감 — 몸판 안쪽 어두운 안감과 봉제선 마감",
       "jacket.shot.front": "착용 앞면",
       "jacket.shot.back": "착용 뒷면",
+      "jacket.shot.embroidery": "등판 자수",
+      "jacket.shot.openFront": "앞면 상세",
+      "jacket.shot.patch": "가슴 와펜",
+      "jacket.shot.crest": "소매 엠블럼",
+      "jacket.shot.sleeve": "소매 자수",
+      "jacket.shot.lining": "안감 마감",
       "goods.photoAlt": "굿즈 각인 실제 제작 사례 구성 전체 — 자수 타월, 각인 텀블러, 전용 패키지 박스",
       "goods.photoAlt2": "굿즈 각인 실제 제작 사례 포장 완료 — 박스에 담아 포장을 마친 자수 타월과 각인 텀블러",
       "goods.shot.full": "구성 전체",
@@ -67,6 +80,7 @@
       "cert.shot.wood": "원목 추대패",
       "rd.note.cert": "실제 제작·납품한 상패 사례입니다. 크리스탈 패·원목 추대패 외에도 일반 상장케이스·학위기·상장내지를 학교 양식에 맞춰 제작합니다.",
       "photo.shots": "사진 선택",
+      "photo.shots8": "사진 8장 중 선택",
       "rd.caseKick": "실제 납품 사례",
       "rd.rentalKick": "탈인형 대여",
       "rd.rental": "대여 · 기부 안내",
@@ -86,8 +100,10 @@
       "show.jacket.lead": "학교 행사에 함께 맞춰 입고 나서는 옷. 핏과 자수 마감을 먼저 봅니다.",
       "show.jacket.flag": "사이즈 실측 · 이름표 포장",
       "show.jacket.c1": "학교 행사 · 학과 · 단과대 단체 제작",
-      "show.jacket.c2": "로고 자수 · 패치, 등판·소매 배치 설계",
-      "show.jacket.c3": "사이즈 실측 · 인원별 배분 · 이름표 개별 포장",
+      "show.jacket.c2": "간절기 야구복 점퍼 — 네이비 몸판 · 흰색 소매 배색, 스냅 여밈",
+      "show.jacket.c3": "가슴 와펜 · 소매 엠블럼 · 소매·등판 영문 자수",
+      "show.jacket.c4": "탄탄한 겉감 · 부드러운 안감 마감, 밴딩 소매·밑단",
+      "show.jacket.c5": "사이즈 실측 · 인원별 배분 · 이름표 개별 포장",
 
       "show.cert.t": "상장케이스 · 학위기 · 상장내지 · 상패", "show.cert.tag": "인쇄 · 맞춤 제작",
       "show.cert.spec": "일반 상장케이스 · 학위기 · 상장내지 · 상패",
@@ -264,10 +280,11 @@
       "reel.open2": "See what's in it",
       "reel.live": "Actual production footage",
       "reel.live.photo": "Actual set · 2 photos",
+      "reel.live.photo8": "Actual set · 8 photos",
       "reel.case": "See delivery cases",
       "reel.close": "Close",
       "reel.open.gown": "Open the gown details",
-      "reel.open.jacket": "Open the two class jacket delivery case photos",
+      "reel.open.jacket": "Open the eight class jacket delivery photos",
       "reel.open.cert": "Open the two plaque delivery case photos",
       "reel.open.goods": "Open the two engraved goods delivery case photos",
       "reel.open.gift": "Open the event gift set production video",
@@ -281,11 +298,23 @@
       "um.state": "Enter a department code and the remaining UniMoney and deduction history appear here.",
       "rd.note.actual": "Actual production & delivery footage.",
       "rd.note.goods": "A set we actually delivered: an embroidered towel, an engraved tumbler and a custom package box.",
-      "rd.note.jacket": "A plain class jacket we made and delivered (no logo), worn for the camera. You can see the navy body, the white sleeves and the silhouette; logo embroidery and patch placement are decided with you when you order.",
+      "rd.note.jacket": "A class jacket we actually produced and delivered — a shoulder-season varsity jacket. Eight photos cover the plain worn front and back, the back embroidery, chest patch, sleeve crest, sleeve lettering and the inner lining finish.",
       "jacket.photoAlt": "Delivered class jacket, worn — front view with a navy body, white sleeves and snap buttons",
       "jacket.photoAlt2": "Delivered class jacket, worn — back view with a plain navy back panel and white sleeves, no logo",
+      "jacket.photoAlt3": "Delivered class jacket — arched lettering, emblem and department name embroidered in white thread on the navy back",
+      "jacket.photoAlt4": "Delivered class jacket — front detail with the stand collar, snap placket, navy body, white sleeves and visible lining",
+      "jacket.photoAlt5": "Delivered class jacket — white embroidered patch on the left chest of the navy body, beside the snaps",
+      "jacket.photoAlt6": "Delivered class jacket — round school crest embroidered in the middle of the white sleeve",
+      "jacket.photoAlt7": "Delivered class jacket — navy initials embroidered on the white sleeve",
+      "jacket.photoAlt8": "Delivered class jacket — dark inner lining and seam finish inside the body",
       "jacket.shot.front": "Front view",
       "jacket.shot.back": "Back view",
+      "jacket.shot.embroidery": "Back embroidery",
+      "jacket.shot.openFront": "Front detail",
+      "jacket.shot.patch": "Chest patch",
+      "jacket.shot.crest": "Sleeve crest",
+      "jacket.shot.sleeve": "Sleeve lettering",
+      "jacket.shot.lining": "Inner lining",
       "goods.photoAlt": "Delivered engraved goods, full set — embroidered towel, engraved tumbler and custom package box",
       "goods.photoAlt2": "Delivered engraved goods, packed — the embroidered towel and engraved tumbler packed into the custom box",
       "goods.shot.full": "Full set",
@@ -296,6 +325,7 @@
       "cert.shot.wood": "Wooden plaque",
       "rd.note.cert": "These are plaques we actually produced and delivered. Beyond crystal and wooden plaques, we also make certificate cases, diploma covers and certificate inserts to your school's format.",
       "photo.shots": "Choose a photo",
+      "photo.shots8": "Choose one of 8 photos",
       "rd.caseKick": "Delivered case",
       "rd.rentalKick": "Mascot rental",
       "rd.rental": "Rental & donation",
@@ -315,8 +345,10 @@
       "show.jacket.lead": "Worn together at university events — the group jacket you put on for the day. Fit and embroidery finish come first.",
       "show.jacket.flag": "Measured sizes · named packing",
       "show.jacket.c1": "University events, departments and colleges",
-      "show.jacket.c2": "Logo embroidery and patches, placed on the back and sleeve",
-      "show.jacket.c3": "Measured sizes · split per person · named individual packing",
+      "show.jacket.c2": "Shoulder-season varsity jacket — navy body, white sleeves, snap front",
+      "show.jacket.c3": "Chest patch, sleeve crest, sleeve and back lettering",
+      "show.jacket.c4": "Firm shell and soft lining, ribbed cuffs and hem",
+      "show.jacket.c5": "Measured sizes · split per person · named individual packing",
 
       "show.cert.t": "Certificate case · diploma · inserts · plaques", "show.cert.tag": "Printing · made to order",
       "show.cert.spec": "Certificate case · diploma cover · inserts · plaques",
@@ -1041,7 +1073,7 @@
       var shotsKey = card.getAttribute("data-shots-label") || "photo.shots";
       var shotBtns = "";
       if (shots.length > 1) {
-        shotBtns = '<div class="mgallery__thumbs" role="group" aria-label="' + esc(t(shotsKey)) + '">' +
+        shotBtns = '<div class="mgallery__thumbs' + (shots.length > 4 ? ' mgallery__thumbs--many' : '') + '" role="group" aria-label="' + esc(t(shotsKey)) + '">' +
           shots.map(function (im, i) {
             var labelKey = im.getAttribute("data-label") || "";
             return '<button class="mshot" type="button" data-shot="' + i + '"' +
@@ -1162,6 +1194,40 @@
     } else {
       vids.forEach(play);
     }
+  })();
+
+  /* 카드 사진 여러 장: 3장 이상이면 3초마다 다음 사진으로 넘어간다(두 장 카드는 위 CSS 전환이 맡는다).
+     지금 보이는 사진·점에만 is-on 을 붙이고, 움직임 줄이기 설정이면 첫 장에 그대로 멈춘다. */
+  (function () {
+    var medias = Array.prototype.slice.call(document.querySelectorAll(".reel__media--cycle"));
+    if (!medias.length) return;
+    var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+
+    medias.forEach(function (media) {
+      var shots = Array.prototype.slice.call(media.querySelectorAll(".reel__photo"));
+      var dots = Array.prototype.slice.call(media.querySelectorAll(".reel__dots i"));
+      if (shots.length < 2) return;
+      var at = 0;
+
+      function show(n) {
+        at = ((n % shots.length) + shots.length) % shots.length;
+        shots.forEach(function (im, k) { im.classList.toggle("is-on", k === at); });
+        dots.forEach(function (d, k) { d.classList.toggle("is-on", k === at); });
+      }
+
+      show(0);
+      if (shots.length < 3) return;
+
+      window.setInterval(function () {
+        if (document.hidden) return;          /* 탭을 보지 않는 동안은 멈춰 둔다 */
+        if (mq && mq.matches) { if (at !== 0) show(0); return; }
+        show(at + 1);
+      }, 3000);
+
+      if (mq && mq.addEventListener) {
+        mq.addEventListener("change", function () { if (mq.matches) show(0); });
+      }
+    });
   })();
 
   if (modal) {
