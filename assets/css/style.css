@@ -1049,8 +1049,9 @@ body.is-locked { overflow: hidden; }
   .modal.modal--photo-vert .modal__panel { grid-template-columns: 1fr; min-height: 0; }
   .modal.modal--photo-vert .modal__media { height: min(56dvh, 460px); }
   .mmedia--photo { padding: 8px; }
-  /* 좁은 화면: 썸네일 8장을 4열 두 줄로 접고, 그림과 라벨을 한 줄에 붙여 높이를 잡는다 */
-  .mgallery__thumbs--many { gap: 4px; }
+  /* 좁은 화면: 썸네일 8장을 3열로 접고, 그림과 라벨을 한 줄에 붙여 높이를 잡는다.
+     (4열이면 영문 'Back embroidery' 같은 단어가 칸 중간에서 끊긴다) */
+  .mgallery__thumbs--many { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
   .mgallery__thumbs--many .mshot { flex-direction: row; align-items: center; gap: 4px; padding: 3px; text-align: left; }
   .mgallery__thumbs--many .mshot img { width: 26px; height: 26px; aspect-ratio: auto; }
   .mgallery__thumbs--many .mshot span { font-size: 9.5px; line-height: 1.2; }

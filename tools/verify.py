@@ -46,6 +46,41 @@ RETIRED_CLASSES = ["core__no", "core__ico", "reel__badge", "reel__film", "reel__
                    "idx__row", "idx__head", "core__card", "core__title", "core__list", "core__desc"]
 
 
+
+def grid_rows_ok(tops, expect):
+    """썸네일 줄 묶음이 expect(줄별 개수)와 같고, 같은 줄 안에서 왼쪽부터 겹치지 않는지."""
+    if len(tops) != sum(expect):
+        return False
+    i = 0
+    for n in expect:
+        if len(set(tops[i:i + n])) != 1:
+            return False
+        i += n
+    return True
+
+
+def grid_cells_ok(cells, expect):
+    """줄별 썸네일이 왼쪽부터 순서대로 놓이고 서로 겹치지 않는지(줄 사이도 겹치지 않는다)."""
+    if len(cells) != sum(expect):
+        return False
+    i = 0
+    for n in expect:
+        row = cells[i:i + n]
+        for a, b in zip(row, row[1:]):
+            if a["right"] > b["left"] + 1:
+                return False
+        i += n
+    # 줄 사이 세로 겹침
+    i = 0
+    rows = []
+    for n in expect:
+        rows.append(cells[i:i + n])
+        i += n
+    for upper, lower in zip(rows, rows[1:]):
+        if max(c["bottom"] for c in upper) > min(c["top"] for c in lower) + 1:
+            return False
+    return True
+
 FAILURES = []
 
 # config.js 는 이제 실서버(Supabase)를 가리킨다. 이 검증은 시연(로컬) 모드의
@@ -2821,13 +2856,10 @@ def run(pw):
           and abs(mj["drawn"][0] * 4 - mj["drawn"][1] * 3) <= 6
           and [x["label"] for x in mt] == ["착용 앞면", "착용 뒷면", "등판 자수", "앞면 상세",
                                            "가슴 와펜", "소매 엠블럼", "소매 자수", "안감 마감"]
-          # 4열 두 줄 · 썸네일이 사진 아래에 놓이고, 서로 겹치지 않으며 화면을 넘지 않는다
-          and len(set(mj["rows"][:4])) == 1 and len(set(mj["rows"][4:])) == 1
-          and mj["rows"][0] != mj["rows"][4]
+          # 좁은 화면에서는 3열(3·3·2)로 접히고, 썸네일이 사진 아래에서 서로 겹치지 않으며 화면을 넘지 않는다
+          and grid_rows_ok(mj["rows"], [3, 3, 2])
+          and grid_cells_ok(mt, [3, 3, 2])
           and all(x["top"] >= mj["photoBottom"] - 1 for x in mt)
-          and all(mt[i]["right"] <= mt[i + 1]["left"] + 1 for i in range(3))
-          and all(mt[i]["right"] <= mt[i + 1]["left"] + 1 for i in range(4, 7))
-          and all(mt[i]["bottom"] <= mt[i + 4]["top"] + 1 for i in range(4))
           and all(not x["labelClipped"] for x in mt)
           and mj["noOverflow"] is True)
     mp.screenshot(path=OUT + "/verify-showcase-modal-jacket-390.png")

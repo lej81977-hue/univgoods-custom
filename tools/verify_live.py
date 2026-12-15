@@ -24,7 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://sanjinimall.com/"
 CACHE_VERSION = "?v=20261214p"
 # 이번 배포(학교 점퍼 실제 제작 사진 8장 + 상패 문구 수정본)에서 올린 캐시 버전
-CSS_VERSION = "20261215g"
+CSS_VERSION = "20261215h"   # 2026-12-15: 390px 썸네일 3열 보정
 JS_VERSION = "20261215g"
 DEPT_CODE = os.environ.get("SJ_DEPT_CODE", "")
 DEPT_PW = os.environ.get("SJ_DEPT_PW", "")
@@ -32,6 +32,36 @@ DEPT_PW = os.environ.get("SJ_DEPT_PW", "")
 ADMIN_PW = os.environ.get("SJ_ADMIN_PW", "")
 # SJ_LIVE_INQUIRY=1 이면 실제 사이트 폼으로 시험 문의를 한 건 넣고, 관리자에서 확인한 뒤 지운다(기본값은 꺼짐).
 LIVE_INQUIRY = os.environ.get("SJ_LIVE_INQUIRY", "") == "1"
+
+
+def grid_rows_ok(tops, expect):
+    """썸네일 줄 묶음이 expect(줄별 개수)와 같은지."""
+    if len(tops) != sum(expect):
+        return False
+    i = 0
+    for n in expect:
+        if len(set(tops[i:i + n])) != 1:
+            return False
+        i += n
+    return True
+
+
+def grid_cells_ok(cells, expect):
+    """줄별 썸네일이 왼쪽부터 놓이고 서로(줄 사이도) 겹치지 않는지."""
+    if len(cells) != sum(expect):
+        return False
+    rows, i = [], 0
+    for n in expect:
+        row = cells[i:i + n]
+        for a, b in zip(row, row[1:]):
+            if a["right"] > b["left"] + 1:
+                return False
+        rows.append(row)
+        i += n
+    for upper, lower in zip(rows, rows[1:]):
+        if max(c["bottom"] for c in upper) > min(c["top"] for c in lower) + 1:
+            return False
+    return True
 
 FAILURES = []
 
@@ -736,12 +766,9 @@ def run(pw):
           and abs(mjm["drawn"][0] * 4 - mjm["drawn"][1] * 3) <= 6
           and mjm["labels"] == ["착용 앞면", "착용 뒷면", "등판 자수", "앞면 상세",
                                 "가슴 와펜", "소매 엠블럼", "소매 자수", "안감 마감"]
-          and len(set(mjm["rows"][:4])) == 1 and len(set(mjm["rows"][4:])) == 1
-          and mjm["rows"][0] != mjm["rows"][4]
+          and grid_rows_ok(mjm["rows"], [3, 3, 2])
+          and grid_cells_ok(mjb, [3, 3, 2])
           and all(x["top"] >= mjm["photoBottom"] - 1 for x in mjb)
-          and all(mjb[i]["right"] <= mjb[i + 1]["left"] + 1 for i in range(3))
-          and all(mjb[i]["right"] <= mjb[i + 1]["left"] + 1 for i in range(4, 7))
-          and all(mjb[i]["bottom"] <= mjb[i + 4]["top"] + 1 for i in range(4))
           and all(not x["clipped"] for x in mjb)
           and mjm["noOverflow"] is True)
     mob.screenshot(path=ROOT + "/verify-live-jacket-modal-390.png")
