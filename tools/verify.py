@@ -611,7 +611,6 @@ def run(pw):
         const items = document.getElementById('f-items');
         const size = document.getElementById('f-size');
         return r.querySelector('.reel__h').innerText.trim() === '학교 점퍼'
-            && r.querySelector('.reel__plateT').innerText.trim() === '학교 점퍼'
             && r.getAttribute('data-item') === '학교 점퍼'
             && r.getAttribute('data-kind') === '학교 점퍼 제작'
             && !!radio
@@ -742,6 +741,86 @@ def run(pw):
     page.wait_for_timeout(250)
     check("goods_photo_note_actual", goods_card["note"] == "rd.note.goods"
           and "실제 납품" in goods_card["noteText"])
+    # 2026-12-15 사용자 요청: 2번째 카드 '학교 점퍼'에도 실제 착용 사진 두 장(앞면·뒷면)을
+    # 같은 구조(3초 교차 전환 + 점 표시 + 모달 썸네일)로 보여 준다. 카드별 문구·라벨은 카드에 적힌 값만 쓴다.
+    jacket_card = page.evaluate("""() => {
+        const r = document.querySelectorAll('.reel')[1];
+        const imgs = Array.from(r.querySelectorAll('.reel__photo'));
+        const a = imgs[0] || null, b = imgs[1] || null;
+        const btn = r.querySelector('.reel__media');
+        const media = btn.getBoundingClientRect();
+        const cells = imgs.map(img => {
+          const x = img.getBoundingClientRect();
+          return { src: (img.getAttribute('src') || '').split('?')[0],
+                   natural: [img.naturalWidth, img.naturalHeight],
+                   loaded: img.complete && img.naturalWidth > 0,
+                   fit: getComputedStyle(img).objectFit,
+                   label: img.getAttribute('data-label') || '',
+                   alt: img.getAttribute('alt') || '',
+                   i18nAlt: img.getAttribute('data-i18n-alt') || '',
+                   fills: Math.abs(x.width - media.width) <= 4 && Math.abs(x.height - media.height) <= 4 };
+        });
+        let swap = null;
+        if (b) {
+          const an = b.getAnimations();
+          if (an.length) {
+            const anim = an[0];
+            const ps = anim.playState;
+            anim.pause();
+            anim.currentTime = 200;
+            const off = parseFloat(getComputedStyle(b).opacity);
+            anim.currentTime = 3100;
+            const on = parseFloat(getComputedStyle(b).opacity);
+            if (ps === 'running') anim.play();
+            swap = { off: off, on: on,
+                     name: getComputedStyle(b).animationName,
+                     dur: getComputedStyle(b).animationDuration,
+                     iter: getComputedStyle(b).animationIterationCount };
+          }
+        }
+        const dots = r.querySelectorAll('.reel__dots i');
+        return { photo: r.getAttribute('data-photo') || '',
+                 orient: r.getAttribute('data-photo-orient') || '',
+                 live: r.classList.contains('reel--live'),
+                 photoCard: r.classList.contains('reel--photo'),
+                 kicker: r.getAttribute('data-kicker') || '',
+                 label: (r.querySelector('.reel__open') || {}).innerText || '',
+                 plateGone: r.querySelector('.reel__plate') === null,
+                 count: imgs.length,
+                 cells: cells,
+                 swap: swap,
+                 dots: dots.length,
+                 dotsAnimated: dots.length === 2 && Array.from(dots).every(d => d.getAnimations().length > 0),
+                 aria: btn.getAttribute('aria-label') || '',
+                 note: (r.querySelector('.rd__note') || {}).getAttribute('data-i18n') || '',
+                 noteText: (r.querySelector('.rd__note') || {}).innerText || '',
+                 title: r.querySelector('.reel__h').innerText.trim() }; }""")
+    report("jacket_photo_card", jacket_card)
+    jcells = jacket_card["cells"]
+    check("jacket_photo_card_two", jacket_card["count"] == 2
+          and jcells[0]["src"] == "assets/img/jacket-front.jpg"
+          and jcells[1]["src"] == "assets/img/jacket-back.jpg"
+          and all(c["loaded"] is True and c["natural"] == [1200, 1600] for c in jcells)
+          and all(c["fit"] == "cover" and c["fills"] is True for c in jcells)
+          and jcells[0]["label"] == "jacket.shot.front" and jcells[1]["label"] == "jacket.shot.back"
+          and jcells[0]["i18nAlt"] == "jacket.photoAlt" and jcells[1]["i18nAlt"] == "jacket.photoAlt2"
+          and all("학교 점퍼" in c["alt"] for c in jcells))
+    check("jacket_photo_card_crossfade", jacket_card["swap"] is not None
+          and jacket_card["swap"]["name"] == "reelPhotoSwap"
+          and jacket_card["swap"]["dur"] == "6s"
+          and jacket_card["swap"]["iter"] == "infinite"
+          and jacket_card["swap"]["off"] < 0.05 and jacket_card["swap"]["on"] > 0.95
+          and jacket_card["dots"] == 2 and jacket_card["dotsAnimated"] is True)
+    check("jacket_photo_card_ok", jacket_card["live"] is True and jacket_card["photoCard"] is True
+          and jacket_card["plateGone"] is True and jacket_card["kicker"] == "rd.caseKick"
+          and jacket_card["label"] == "실제 제작 사례 · 사진 2장"
+          and jacket_card["title"] == "학교 점퍼"
+          and jacket_card["orient"] == "portrait"
+          and jacket_card["photo"].startswith("assets/img/jacket-front.jpg")
+          and "사진 2장" in jacket_card["aria"])
+    check("jacket_photo_note_actual", jacket_card["note"] == "rd.note.jacket"
+          and "학교 점퍼" in jacket_card["noteText"]
+          and "준비되는 대로" not in jacket_card["noteText"])
     # 2026-12-14: '받는 분이 먼저 보는 것' 영역은 카드·모달 모두에서 삭제됨
     report("showcase_react_left", page.evaluate("""() => ({
         cards: document.querySelectorAll('.reel__pts, .reel__plabel').length,
@@ -834,7 +913,8 @@ def run(pw):
         const btn = document.getElementById('umToggle').innerText;
         const r = bar.getBoundingClientRect();
         return r.height > 0 && r.height < 120 && q.indexOf('이미 등록된 학과') === 0
-               && btn.indexOf('유니머니') >= 0 && btn.indexOf('열기') >= 0; }"""))
+               && btn.indexOf('기관 담당자 인증') >= 0 && btn.indexOf('열기') >= 0
+               && btn.indexOf('유니머니') < 0; }"""))
     check("um_bar_one_line_desktop", page.evaluate("""() => {
         const q = document.querySelector('.umquiet__q').getBoundingClientRect();
         const b = document.getElementById('umToggle').getBoundingClientRect();
@@ -848,6 +928,24 @@ def run(pw):
           unfolded["open"] is True and unfolded["expanded"] == "true" and unfolded["bodyH"] > 200
           and unfolded["visibility"] == "visible" and unfolded["inert"] is False)
     check("um_toggle_says_close", "접기" in unfolded["toggleText"])
+    # 2026-12-15 사용자 요청: 접힌 바·인증 게이트에서 '유니머니' 글자를 지우고 '기관 담당자 인증'으로
+    um_copy = page.evaluate("""() => { const sec = document.getElementById('unimoney');
+        const gate = document.getElementById('umGate');
+        const bar = sec.querySelector('.umquiet__bar');
+        return { aria: sec.getAttribute('aria-label'),
+                 openTxt: sec.querySelector('.umquiet__whenClosed').textContent.trim(),
+                 closeTxt: sec.querySelector('.umquiet__whenOpen').textContent.trim(),
+                 kick: gate.querySelector('.umgate__kick').textContent.trim(),
+                 note: gate.querySelector('.umgate__note').textContent.trim(),
+                 barText: bar.innerText,
+                 gateText: gate.innerText }; }""")
+    report("um_gate_copy", {k: um_copy[k] for k in ["aria", "openTxt", "closeTxt", "kick", "note"]})
+    check("um_gate_copy_no_unimoney", um_copy["aria"] == "기관 담당자 인증"
+          and um_copy["openTxt"] == "기관 담당자 인증 열기"
+          and um_copy["closeTxt"] == "기관 담당자 인증 접기"
+          and um_copy["kick"] == "기관 담당자 인증"
+          and um_copy["note"] == "부여받은 학과 코드와 비밀번호를 입력하시면 학과에서 이용 중인 항목만 열립니다."
+          and "유니머니" not in um_copy["barText"] and "유니머니" not in um_copy["gateText"])
 
     gate = um_gate_state(page)
     report("um_gate_state", gate)
@@ -1552,6 +1650,45 @@ def run(pw):
     check("en_goods_gallery_card_ok", en_gallery_card["label"] == "Actual set · 2 photos"
           and "two" in en_gallery_card["aria"]
           and all(a and not re.search(r"[\uAC00-\uD7A3]", a) for a in en_gallery_card["alts"]))
+    # 2026-12-15: 학교 점퍼 착용 사진 두 장도 영문 라벨·사진 설명·안내 문구로
+    en_jacket_gallery = page.evaluate("""() => { const r = document.querySelectorAll('.reel')[1];
+        const imgs = Array.from(r.querySelectorAll('.reel__photo'));
+        return { label: r.querySelector('.reel__open').innerText.trim(),
+                 aria: r.querySelector('.reel__media').getAttribute('aria-label'),
+                 alts: imgs.map(i => i.getAttribute('alt')),
+                 note: (r.querySelector('.rd__note') || {}).innerText || '',
+                 hangul: (r.innerText.match(/[\uAC00-\uD7A3]/g) || []).length }; }""")
+    report("en_jacket_gallery_card", en_jacket_gallery)
+    check("en_jacket_gallery_card_ok", en_jacket_gallery["label"] == "Actual set · 2 photos"
+          and "two" in en_jacket_gallery["aria"]
+          and len(en_jacket_gallery["alts"]) == 2
+          and all(a and not re.search(r"[\uAC00-\uD7A3]", a) for a in en_jacket_gallery["alts"])
+          and "class jacket" in en_jacket_gallery["note"].lower())
+    page.click(".reel:nth-child(2) .reel__cta")
+    page.wait_for_timeout(500)
+    en_jacket_modal = page.evaluate("""() => {
+        const group = document.querySelector('#reelMedia .mgallery__thumbs');
+        const img = document.querySelector('#reelMedia .mmedia__photo');
+        return {
+          open: !document.getElementById('reelModal').hidden,
+          title: document.getElementById('reelTitle').innerText.trim(),
+          kicker: document.querySelector('#reelModal .modal__kicker').innerText.trim(),
+          labels: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.querySelector('span').innerText.trim()),
+          group: group ? group.getAttribute('aria-label') : '',
+          mainAlt: img ? img.getAttribute('alt') || '' : '',
+          note: (document.querySelector('#reelDetail .rd__note') || {}).innerText || '',
+          hangul: (document.querySelector('#reelMedia').innerText.match(/[\uAC00-\uD7A3]/g) || []).length };
+    }""")
+    report("en_jacket_gallery_modal", en_jacket_modal)
+    check("en_jacket_gallery_modal_ok", en_jacket_modal["open"] is True
+          and en_jacket_modal["title"] == "Class jacket"
+          and en_jacket_modal["labels"] == ["Front view", "Back view"]
+          and en_jacket_modal["kicker"] == "Delivered case"
+          and en_jacket_modal["group"] == "Choose a photo"
+          and en_jacket_modal["hangul"] == 0
+          and not re.search(r"[\uAC00-\uD7A3]", en_jacket_modal["mainAlt"] or "x"))
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
     page.click(".reel:nth-child(3) .reel__cta")
     page.wait_for_timeout(500)
     en_gallery_modal = page.evaluate("""() => {
@@ -1660,6 +1797,21 @@ def run(pw):
     report("en_pay", page.inner_text(".pay__main h3"))
     report("en_docs", page.inner_text(".pay__doclist").replace("\n", " | "))
     report("en_submit", page.inner_text("#submitBtn").strip())
+    # 2026-12-15: 접힌 바·인증 게이트 문구도 영문으로('유니머니' 삭제)
+    en_um_copy = page.evaluate("""() => { const sec = document.getElementById('unimoney');
+        return { aria: sec.getAttribute('aria-label'),
+                 openTxt: sec.querySelector('.umquiet__whenClosed').textContent.trim(),
+                 closeTxt: sec.querySelector('.umquiet__whenOpen').textContent.trim(),
+                 kick: sec.querySelector('.umgate__kick').textContent.trim(),
+                 note: sec.querySelector('.umgate__note').textContent.trim(),
+                 barText: sec.querySelector('.umquiet__bar').innerText }; }""")
+    report("en_um_gate_copy", en_um_copy)
+    check("en_um_gate_copy_ok", en_um_copy["aria"] == "Institution contact sign-in"
+          and en_um_copy["openTxt"] == "Institution contact sign-in"
+          and en_um_copy["closeTxt"] == "Close contact sign-in"
+          and en_um_copy["kick"] == "Institution contact sign-in"
+          and en_um_copy["note"] == "Enter the department code and password you were issued to see only the items your department uses."
+          and "UniMoney" not in en_um_copy["barText"])
     um_open(page)
     page.click('.umchip[data-code="DEMO-A101"]')
     page.wait_for_timeout(300)
@@ -1956,6 +2108,90 @@ def run(pw):
     page.keyboard.press("Escape")
     page.wait_for_timeout(300)
 
+    # 2026-12-15 사용자 요청: '학교 점퍼' 모달도 같은 구조로 착용 사진 앞면·뒷면을 전환해 본다
+    page.click(".reel:nth-child(2) .reel__cta")
+    page.wait_for_timeout(700)
+    jacket_modal = page.evaluate("""() => {
+        const modal = document.getElementById('reelModal');
+        const img = document.querySelector('#reelMedia .mmedia__photo');
+        const media = document.getElementById('reelMedia').getBoundingClientRect();
+        const ib = img ? img.getBoundingClientRect() : null;
+        let drawn = null;
+        if (img && img.naturalWidth) {
+          const s = Math.min(ib.width / img.naturalWidth, ib.height / img.naturalHeight);
+          drawn = [Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s)];
+        }
+        const shots = Array.from(document.querySelectorAll('#reelMedia .mshot'));
+        return { open: !modal.hidden,
+                 photoClass: modal.classList.contains('modal--photo'),
+                 vertClass: modal.classList.contains('modal--photo-vert'),
+                 videoClass: modal.classList.contains('modal--video'),
+                 kicker: document.querySelector('#reelModal .modal__kicker').innerText.trim(),
+                 title: document.getElementById('reelTitle').innerText.trim(),
+                 src: img ? (img.currentSrc || img.src || '').split('/').pop().split('?')[0] : '',
+                 natural: img ? [img.naturalWidth, img.naturalHeight] : null,
+                 loaded: !!img && img.complete && img.naturalWidth > 0,
+                 fit: img ? getComputedStyle(img).objectFit : '',
+                 drawn: drawn,
+                 media: [Math.round(media.width), Math.round(media.height)],
+                 /* object-fit: contain — 그림이 사진 칸을 벗어나지 않는지 */
+                 inside: drawn ? drawn[0] <= Math.round(media.width) + 1 && drawn[1] <= Math.round(media.height) + 1 : false,
+                 mainAlt: img ? img.getAttribute('alt') || '' : '',
+                 thumbs: shots.map(b => ({ label: b.querySelector('span').innerText.trim(),
+                                           pressed: b.getAttribute('aria-pressed'),
+                                           src: (b.querySelector('img').getAttribute('src') || '').split('/').pop().split('?')[0],
+                                           imgLoaded: b.querySelector('img').complete && b.querySelector('img').naturalWidth > 0 })),
+                 sameRow: shots.length === 2
+                          && Math.round(shots[0].getBoundingClientRect().top) == Math.round(shots[1].getBoundingClientRect().top),
+                 group: document.querySelector('#reelMedia .mgallery__thumbs')
+                        ? document.querySelector('#reelMedia .mgallery__thumbs').getAttribute('aria-label') : '',
+                 note: (document.querySelector('#reelDetail .rd__note') || {}).innerText || '',
+                 video: !!document.querySelector('#reelMedia video') }; }""")
+    report("jacket_modal", jacket_modal)
+    check("jacket_modal_photo", jacket_modal["open"] is True
+          and jacket_modal["title"] == "학교 점퍼"
+          and jacket_modal["kicker"] == "실제 납품 사례"
+          and jacket_modal["photoClass"] is True and jacket_modal["vertClass"] is True
+          and jacket_modal["videoClass"] is False and jacket_modal["video"] is False
+          and jacket_modal["src"] == "jacket-front.jpg"
+          and jacket_modal["loaded"] is True and jacket_modal["natural"] == [1200, 1600]
+          and jacket_modal["fit"] == "contain" and jacket_modal["inside"] is True
+          and jacket_modal["drawn"] is not None
+          # 세로(3:4) 사진이므로 세로가 가로의 4/3 으로 그려지고, 데스크톱에서 가로 300px 이상
+          and abs(jacket_modal["drawn"][0] * 4 - jacket_modal["drawn"][1] * 3) <= 6
+          and jacket_modal["drawn"][0] >= 300
+          and "앞면" in jacket_modal["mainAlt"])
+    check("jacket_modal_thumbs", len(jacket_modal["thumbs"]) == 2
+          and [x["label"] for x in jacket_modal["thumbs"]] == ["착용 앞면", "착용 뒷면"]
+          and [x["src"] for x in jacket_modal["thumbs"]] == ["jacket-front.jpg", "jacket-back.jpg"]
+          and all(x["imgLoaded"] for x in jacket_modal["thumbs"])
+          and [x["pressed"] for x in jacket_modal["thumbs"]] == ["true", "false"]
+          and jacket_modal["sameRow"] is True
+          and jacket_modal["group"] == "사진 선택")
+    check("jacket_modal_note_actual", "학교 점퍼" in jacket_modal["note"]
+          and "준비되는 대로" not in jacket_modal["note"])
+    page.screenshot(path=OUT + "/verify-showcase-modal-jacket.png")
+    page.click('#reelMedia .mshot[data-shot="1"]')
+    page.wait_for_timeout(600)
+    jacket_back = page.evaluate("""() => {
+        const img = document.querySelector('#reelMedia .mmedia__photo');
+        return { open: !document.getElementById('reelModal').hidden,
+                 src: (img && (img.currentSrc || img.src) || '').split('/').pop().split('?')[0],
+                 loaded: !!img && img.complete && img.naturalWidth > 0,
+                 fit: img ? getComputedStyle(img).objectFit : '',
+                 pressed: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.getAttribute('aria-pressed')),
+                 focus: document.activeElement ? document.activeElement.getAttribute('data-shot') : null,
+                 mainAlt: img ? img.getAttribute('alt') || '' : '' }; }""")
+    report("jacket_modal_back", jacket_back)
+    check("jacket_modal_switch_back", jacket_back["open"] is True
+          and jacket_back["src"] == "jacket-back.jpg" and jacket_back["loaded"] is True
+          and jacket_back["fit"] == "contain"
+          and jacket_back["pressed"] == ["false", "true"] and jacket_back["focus"] == "1"
+          and "뒷면" in jacket_back["mainAlt"])
+    page.screenshot(path=OUT + "/verify-showcase-modal-jacket-back.png")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+
     # reload so captures show the page as a first-time visitor sees it
     page.reload(wait_until="load")
     page.wait_for_timeout(500)
@@ -2210,6 +2446,62 @@ def run(pw):
     check("mobile_goods_gallery_switch", mgal2["src"] == "goods-engraving-packed.jpg"
           and mgal2["pressed"] == ["false", "true"] and mgal2["loaded"] is True)
     mp.screenshot(path=OUT + "/verify-showcase-modal-goods-packed-390.png")
+    mp.click(".modal__x")
+    mp.wait_for_timeout(300)
+    # 모바일(390px) 학교 점퍼 모달: 착용 앞면·뒷면 두 장이 한 줄에 들어가고, 사진이 칸을 넘지 않는지
+    mp.evaluate("() => document.querySelectorAll('.reel')[1].scrollIntoView({block: 'center', behavior: 'instant'})")
+    mp.wait_for_timeout(400)
+    mp.click(".reel:nth-child(2) .reel__cta")
+    mp.wait_for_timeout(700)
+    mj = mp.evaluate("""() => {
+        const modal = document.getElementById('reelModal');
+        const img = document.querySelector('#reelMedia .mmedia__photo');
+        const media = document.getElementById('reelMedia').getBoundingClientRect();
+        const ib = img ? img.getBoundingClientRect() : null;
+        const shots = Array.from(document.querySelectorAll('#reelMedia .mshot'));
+        const panel = document.querySelector('.modal__panel').getBoundingClientRect();
+        const w = document.documentElement.clientWidth;
+        let drawn = null;
+        if (img && img.naturalWidth) {
+          const s = Math.min(ib.width / img.naturalWidth, ib.height / img.naturalHeight);
+          drawn = [Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s)];
+        }
+        return { open: !modal.hidden,
+                 photoClass: modal.classList.contains('modal--photo'),
+                 vertClass: modal.classList.contains('modal--photo-vert'),
+                 src: img ? (img.currentSrc || img.src || '').split('/').pop().split('?')[0] : '',
+                 loaded: !!img && img.complete && img.naturalWidth > 0,
+                 drawn: drawn,
+                 media: [Math.round(media.width), Math.round(media.height)],
+                 inMedia: drawn ? drawn[0] <= Math.round(media.width) + 1 && drawn[1] <= Math.round(media.height) + 1 : false,
+                 /* 사진 밑에 두 썸네일이 겹치지 않고 놓였는지 — 썸네일 위쪽이 사진 아래보다 아래 */
+                 thumbs: shots.map(b => ({ label: b.querySelector('span').innerText.trim(),
+                                           top: Math.round(b.getBoundingClientRect().top),
+                                           right: Math.round(b.getBoundingClientRect().right) })),
+                 photoBottom: ib ? Math.round(ib.bottom) : 0,
+                 sameRow: shots.length === 2
+                          && Math.round(shots[0].getBoundingClientRect().top) == Math.round(shots[1].getBoundingClientRect().top),
+                 noOverflow: panel.right <= w + 1 && shots.every(b => b.getBoundingClientRect().right <= w + 1),
+                 panel: [Math.round(panel.width), Math.round(panel.height)] }; }""")
+    report("mobile_jacket_gallery", mj)
+    check("mobile_jacket_gallery_ok", mj["open"] is True and mj["photoClass"] is True
+          and mj["vertClass"] is True
+          and mj["src"] == "jacket-front.jpg" and mj["loaded"] is True
+          and mj["drawn"] is not None and mj["inMedia"] is True
+          and abs(mj["drawn"][0] * 4 - mj["drawn"][1] * 3) <= 6
+          and [x["label"] for x in mj["thumbs"]] == ["착용 앞면", "착용 뒷면"]
+          and mj["sameRow"] is True and mj["noOverflow"] is True
+          and all(x["top"] >= mj["photoBottom"] - 1 for x in mj["thumbs"]))
+    mp.screenshot(path=OUT + "/verify-showcase-modal-jacket-390.png")
+    mp.tap('#reelMedia .mshot[data-shot="1"]')
+    mp.wait_for_timeout(600)
+    mj2 = mp.evaluate("""() => ({ src: (document.querySelector('#reelMedia .mmedia__photo').src || '').split('/').pop().split('?')[0],
+        pressed: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.getAttribute('aria-pressed')),
+        loaded: (() => { const i = document.querySelector('#reelMedia .mmedia__photo'); return i.complete && i.naturalWidth > 0; })() })""")
+    report("mobile_jacket_gallery_second", mj2)
+    check("mobile_jacket_gallery_switch", mj2["src"] == "jacket-back.jpg"
+          and mj2["pressed"] == ["false", "true"] and mj2["loaded"] is True)
+    mp.screenshot(path=OUT + "/verify-showcase-modal-jacket-back-390.png")
     mp.click(".modal__x")
     mp.wait_for_timeout(300)
     mp.evaluate("() => window.scrollTo(0,0)")

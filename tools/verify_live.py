@@ -24,8 +24,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://sanjinimall.com/"
 CACHE_VERSION = "?v=20261214p"
 # 이번 배포(굿즈 각인 사진 두 장 — 구성 전체·포장 완료 갤러리)에서 올린 캐시 버전
-CSS_VERSION = "20261215c"
-JS_VERSION = "20261215c"
+CSS_VERSION = "20261215d"
+JS_VERSION = "20261215d"
 DEPT_CODE = os.environ.get("SJ_DEPT_CODE", "")
 DEPT_PW = os.environ.get("SJ_DEPT_PW", "")
 # 관리자 비밀번호는 저장소에 두지 않는다. 문의 내역 화면까지 라이브에서 확인할 때만 환경변수로 넘긴다.
@@ -337,6 +337,106 @@ def run(pw):
     page.keyboard.press("Escape")
     page.wait_for_timeout(300)
 
+    # 2026-12-15 사용자 요청: '학교 점퍼' 카드도 실제 제작·납품한 착용 사진 두 장(앞면·뒷면)
+    page.evaluate("() => document.getElementById('items').scrollIntoView({block: 'start', behavior: 'instant'})")
+    page.wait_for_timeout(500)
+    page.locator("#items").screenshot(path=ROOT + "/verify-live-items-1440.png")
+    page.locator(".reel:nth-child(2)").screenshot(path=ROOT + "/verify-live-jacket-card-1440.png")
+    ljc = page.evaluate("""() => {
+        const r = document.querySelectorAll('.reel')[1];
+        const imgs = Array.from(r.querySelectorAll('.reel__photo'));
+        const media = r.querySelector('.reel__media').getBoundingClientRect();
+        return { title: r.querySelector('.reel__h').innerText.trim(),
+                 live: r.classList.contains('reel--live'), plateGone: r.querySelector('.reel__plate') === null,
+                 label: (r.querySelector('.reel__open') || {}).innerText || '',
+                 count: imgs.length,
+                 cells: imgs.map(i => { const x = i.getBoundingClientRect();
+                   return { src: (i.currentSrc || i.src || '').split('?')[0].split('/').pop(),
+                            natural: [i.naturalWidth, i.naturalHeight],
+                            loaded: i.complete && i.naturalWidth > 0,
+                            fit: getComputedStyle(i).objectFit,
+                            label: i.getAttribute('data-label') || '',
+                            fills: Math.abs(x.width - media.width) <= 4 && Math.abs(x.height - media.height) <= 4 }; }),
+                 dots: r.querySelectorAll('.reel__dots i').length,
+                 note: (r.querySelector('.rd__note') || {}).innerText || '' };
+    }""")
+    report("live_jacket_card", ljc)
+    check("live_jacket_card_ok", ljc["title"] == "학교 점퍼" and ljc["live"] is True
+          and ljc["plateGone"] is True and ljc["label"] == "실제 제작 사례 · 사진 2장"
+          and ljc["count"] == 2 and ljc["dots"] == 2
+          and ljc["cells"][0]["src"] == "jacket-front.jpg" and ljc["cells"][1]["src"] == "jacket-back.jpg"
+          and all(c["loaded"] is True and c["natural"] == [1200, 1600] for c in ljc["cells"])
+          and all(c["fit"] == "cover" and c["fills"] is True for c in ljc["cells"])
+          and ljc["cells"][0]["label"] == "jacket.shot.front"
+          and ljc["cells"][1]["label"] == "jacket.shot.back"
+          and "학교 점퍼" in ljc["note"])
+    page.click(".reel:nth-child(2) .reel__cta")
+    page.wait_for_timeout(800)
+    ljm = page.evaluate("""() => {
+        const modal = document.getElementById('reelModal');
+        const img = document.querySelector('#reelMedia .mmedia__photo');
+        const media = document.getElementById('reelMedia').getBoundingClientRect();
+        const ib = img ? img.getBoundingClientRect() : null;
+        let drawn = null;
+        if (img && img.naturalWidth) {
+          const s = Math.min(ib.width / img.naturalWidth, ib.height / img.naturalHeight);
+          drawn = [Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s)];
+        }
+        const shots = Array.from(document.querySelectorAll('#reelMedia .mshot'));
+        return { open: !modal.hidden,
+                 photoClass: modal.classList.contains('modal--photo'),
+                 vertClass: modal.classList.contains('modal--photo-vert'),
+                 title: document.getElementById('reelTitle').innerText.trim(),
+                 src: (img && (img.currentSrc || img.src) || '').split('?')[0].split('/').pop(),
+                 loaded: !!img && img.complete && img.naturalWidth > 0,
+                 fit: img ? getComputedStyle(img).objectFit : '',
+                 drawn: drawn,
+                 media: [Math.round(media.width), Math.round(media.height)],
+                 inside: drawn ? drawn[0] <= Math.round(media.width) + 1 && drawn[1] <= Math.round(media.height) + 1 : false,
+                 labels: shots.map(b => b.querySelector('span').innerText.trim()),
+                 pressed: shots.map(b => b.getAttribute('aria-pressed')),
+                 loadedThumbs: shots.map(b => b.querySelector('img').complete && b.querySelector('img').naturalWidth > 0),
+                 video: !!document.querySelector('#reelMedia video') };
+    }""")
+    report("live_jacket_modal", ljm)
+    check("live_jacket_modal_ok", ljm["open"] is True and ljm["title"] == "학교 점퍼"
+          and ljm["photoClass"] is True and ljm["vertClass"] is True and ljm["video"] is False
+          and ljm["src"] == "jacket-front.jpg"
+          and ljm["loaded"] is True and ljm["fit"] == "contain" and ljm["inside"] is True
+          and ljm["drawn"] is not None
+          and abs(ljm["drawn"][0] * 4 - ljm["drawn"][1] * 3) <= 6
+          and ljm["drawn"][0] >= 300
+          and ljm["labels"] == ["착용 앞면", "착용 뒷면"]
+          and ljm["pressed"] == ["true", "false"]
+          and all(ljm["loadedThumbs"]))
+    page.screenshot(path=ROOT + "/verify-live-jacket-modal-1440.png")
+    page.click('#reelMedia .mshot[data-shot="1"]')
+    page.wait_for_timeout(700)
+    ljm2 = page.evaluate("""() => {
+        const img = document.querySelector('#reelMedia .mmedia__photo');
+        const ib = img ? img.getBoundingClientRect() : null;
+        let drawn = null;
+        if (img && img.naturalWidth) {
+          const s = Math.min(ib.width / img.naturalWidth, ib.height / img.naturalHeight);
+          drawn = [Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s)];
+        }
+        const shots = Array.from(document.querySelectorAll('#reelMedia .mshot'));
+        return { src: (img && (img.currentSrc || img.src) || '').split('?')[0].split('/').pop(),
+                 loaded: !!img && img.complete && img.naturalWidth > 0,
+                 drawn: drawn,
+                 pressed: shots.map(b => b.getAttribute('aria-pressed')),
+                 labels: shots.map(b => b.querySelector('span').innerText.trim()) };
+    }""")
+    report("live_jacket_modal_back", ljm2)
+    check("live_jacket_modal_switch_back", ljm2["src"] == "jacket-back.jpg"
+          and ljm2["loaded"] is True and ljm2["drawn"] is not None
+          and abs(ljm2["drawn"][0] * 4 - ljm2["drawn"][1] * 3) <= 6
+          and ljm2["pressed"] == ["false", "true"]
+          and ljm2["labels"] == ["착용 앞면", "착용 뒷면"])
+    page.screenshot(path=ROOT + "/verify-live-jacket-modal-back-1440.png")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+
     # 라이브 모바일(390px): 굿즈 각인 모달에서 두 장 썸네일이 한 줄에 들어가고, 눈으로 바꿔 볼 수 있는지
     mctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2,
                                is_mobile=True, has_touch=True, locale="ko-KR")
@@ -391,6 +491,53 @@ def run(pw):
     check("live_mobile_goods_gallery_switch", mgal2["src"] == "goods-engraving-packed.jpg"
           and mgal2["pressed"] == ["false", "true"] and mgal2["loaded"] is True)
     mob.screenshot(path=ROOT + "/verify-live-goods-modal-packed-390.png")
+    # 라이브 모바일(390px): 학교 점퍼 모달 — 착용 앞면·뒷면 두 장이 한 줄에 들어가고 사진이 칸을 넘지 않는지
+    mob.click(".modal__x")
+    mob.wait_for_timeout(300)
+    mob.tap(".reel:nth-child(2) .reel__cta")
+    mob.wait_for_timeout(900)
+    mjm = mob.evaluate("""() => {
+        const modal = document.getElementById('reelModal');
+        const img = document.querySelector('#reelMedia .mmedia__photo');
+        const media = document.getElementById('reelMedia').getBoundingClientRect();
+        const ib = img ? img.getBoundingClientRect() : null;
+        const shots = Array.from(document.querySelectorAll('#reelMedia .mshot'));
+        const panel = document.querySelector('.modal__panel').getBoundingClientRect();
+        const w = document.documentElement.clientWidth;
+        let drawn = null;
+        if (img && img.naturalWidth) {
+          const s = Math.min(ib.width / img.naturalWidth, ib.height / img.naturalHeight);
+          drawn = [Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s)];
+        }
+        return { open: !modal.hidden,
+                 photoClass: modal.classList.contains('modal--photo'),
+                 src: (img && (img.currentSrc || img.src) || '').split('?')[0].split('/').pop(),
+                 loaded: !!img && img.complete && img.naturalWidth > 0,
+                 drawn: drawn,
+                 media: [Math.round(media.width), Math.round(media.height)],
+                 inMedia: drawn ? drawn[0] <= Math.round(media.width) + 1 && drawn[1] <= Math.round(media.height) + 1 : false,
+                 labels: shots.map(b => b.querySelector('span').innerText.trim()),
+                 sameRow: shots.length === 2
+                          && Math.round(shots[0].getBoundingClientRect().top) == Math.round(shots[1].getBoundingClientRect().top),
+                 noOverflow: panel.right <= w + 1 && shots.every(b => b.getBoundingClientRect().right <= w + 1) };
+    }""")
+    report("live_mobile_jacket_gallery", mjm)
+    check("live_mobile_jacket_gallery_ok", mjm["open"] is True and mjm["photoClass"] is True
+          and mjm["src"] == "jacket-front.jpg" and mjm["loaded"] is True
+          and mjm["drawn"] is not None and mjm["inMedia"] is True
+          and abs(mjm["drawn"][0] * 4 - mjm["drawn"][1] * 3) <= 6
+          and mjm["labels"] == ["착용 앞면", "착용 뒷면"]
+          and mjm["sameRow"] is True and mjm["noOverflow"] is True)
+    mob.screenshot(path=ROOT + "/verify-live-jacket-modal-390.png")
+    mob.tap('#reelMedia .mshot[data-shot="1"]')
+    mob.wait_for_timeout(700)
+    mjm2 = mob.evaluate("""() => ({ src: (document.querySelector('#reelMedia .mmedia__photo').src || '').split('?')[0].split('/').pop(),
+        pressed: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.getAttribute('aria-pressed')),
+        loaded: (() => { const i = document.querySelector('#reelMedia .mmedia__photo'); return i.complete && i.naturalWidth > 0; })() })""")
+    report("live_mobile_jacket_second", mjm2)
+    check("live_mobile_jacket_switch", mjm2["src"] == "jacket-back.jpg"
+          and mjm2["pressed"] == ["false", "true"] and mjm2["loaded"] is True)
+    mob.screenshot(path=ROOT + "/verify-live-jacket-modal-back-390.png")
     mctx.close()
 
     # 문의 표 '온라인 주문' — 상품 안내 바로가기와 같은 세 쇼핑몰 링크가 모두 걸려 있는지
@@ -444,6 +591,38 @@ def run(pw):
 
     fold = page.evaluate("() => document.getElementById('unimoney').classList.contains('is-open')")
     check("live_opens_from_hash", fold is True)
+
+    # 2026-12-15 사용자 요청: 접힌 바·인증 게이트에서 '유니머니' 글자를 지우고 '기관 담당자 인증'으로
+    page.click("#umToggle")
+    page.wait_for_timeout(700)
+    lbar = page.evaluate("""() => { const sec = document.getElementById('unimoney');
+        const bar = sec.querySelector('.umquiet__bar');
+        const t = document.getElementById('umToggle');
+        return { open: sec.classList.contains('is-open'),
+                 text: t.innerText.trim(),
+                 sectionAria: sec.getAttribute('aria-label'),
+                 hasUni: bar.innerText.indexOf('유니머니') >= 0,
+                 oneLine: Math.round(bar.getBoundingClientRect().height) < 120 }; }""")
+    report("live_um_bar", lbar)
+    check("live_um_bar_copy", lbar["open"] is False and lbar["text"] == "기관 담당자 인증 열기"
+          and lbar["sectionAria"] == "기관 담당자 인증"
+          and lbar["hasUni"] is False and lbar["oneLine"] is True)
+    page.locator("#unimoney .umquiet__bar").screenshot(path=ROOT + "/verify-live-unimoney-bar-1440.png")
+    page.click("#umToggle")
+    page.wait_for_timeout(800)
+    lgate = page.evaluate("""() => { const sec = document.getElementById('unimoney');
+        const gate = document.getElementById('umGate');
+        return { open: sec.classList.contains('is-open'),
+                 gateVisible: !!gate && !gate.hidden && gate.getBoundingClientRect().height > 0,
+                 kick: gate ? gate.querySelector('.umgate__kick').innerText.trim() : '',
+                 note: gate ? gate.querySelector('.umgate__note').innerText.trim() : '',
+                 hasUni: gate ? gate.innerText.indexOf('유니머니') >= 0 : true }; }""")
+    report("live_um_gate", lgate)
+    check("live_um_gate_copy", lgate["open"] is True and lgate["gateVisible"] is True
+          and lgate["kick"] == "기관 담당자 인증"
+          and lgate["note"] == "부여받은 학과 코드와 비밀번호를 입력하시면 학과에서 이용 중인 항목만 열립니다."
+          and lgate["hasUni"] is False)
+    page.locator("#unimoney .wrap").screenshot(path=ROOT + "/verify-live-unimoney-gate-1440.png")
 
     chips = demo_chips(page)
     report("live_chips", {"shown": chips["shown"], "count": len(chips["chips"])})

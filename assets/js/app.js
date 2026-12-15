@@ -38,7 +38,7 @@
       "reel.case": "실제 납품 사례 보기",
       "reel.close": "구성 닫기",
       "reel.open.gown": "학사 · 석사 · 박사 학위복 구성 열기",
-      "reel.open.jacket": "학교 점퍼 구성 열기",
+      "reel.open.jacket": "학교 점퍼 실제 제작 사례 사진 2장 열기",
       "reel.open.goods": "굿즈 각인 실제 제작 사례 사진 2장 열기",
       "reel.open.cert": "상장케이스 · 학위기 · 상장내지 · 상패 구성 열기",
       "reel.open.gift": "행사 선물세트 실제 제작 사례 영상 열기",
@@ -52,11 +52,16 @@
       "um.state": "학과 코드를 조회하면 이곳에 잔여 유니머니와 출고·차감 내역이 표시됩니다.",
       "rd.note.actual": "실제 납품·제작 사례 영상입니다.",
       "rd.note.goods": "실제 납품한 구성입니다. 자수 타월 · 각인 텀블러 · 전용 패키지 박스로 보내드렸습니다.",
+      "rd.note.jacket": "실제 제작·납품한 학교 점퍼 착용 사례입니다. 앞면 패치와 뒷면 자수 마감까지 확인하실 수 있습니다.",
+      "jacket.photoAlt": "학교 점퍼 실제 제작 사례 착용 앞면 — 남색 몸판과 흰 소매, 앞면 P 패치와 스냅 버튼",
+      "jacket.photoAlt2": "학교 점퍼 실제 제작 사례 착용 뒷면 — 등판 PUSAN NAT'L UNIV. 자수와 학교 마크 자수, Since 1946",
+      "jacket.shot.front": "착용 앞면",
+      "jacket.shot.back": "착용 뒷면",
       "goods.photoAlt": "굿즈 각인 실제 제작 사례 구성 전체 — 자수 타월, 각인 텀블러, 전용 패키지 박스",
       "goods.photoAlt2": "굿즈 각인 실제 제작 사례 포장 완료 — 박스에 담아 포장을 마친 자수 타월과 각인 텀블러",
       "goods.shot.full": "구성 전체",
       "goods.shot.packed": "포장 완료",
-      "goods.shots": "사진 선택",
+      "photo.shots": "사진 선택",
       "rd.caseKick": "실제 납품 사례",
       "rd.rentalKick": "탈인형 대여",
       "rd.rental": "대여 · 기부 안내",
@@ -137,13 +142,13 @@
       "pay.doc1": "견적서", "pay.doc2": "거래명세서", "pay.doc3": "전자세금계산서",
       "pay.doc4": "사업자등록증", "pay.doc5": "통장사본", "pay.doc6": "승낙사항",
 
-      "um.secLabel": "유니머니 · 학과 담당자 전용",
+      "um.secLabel": "기관 담당자 인증",
       "um.q": "이미 등록된 학과·기관 담당자이신가요?",
-      "um.toggle": "담당자 인증 · 유니머니 열기",
-      "um.toggleClose": "담당자 인증 · 유니머니 접기",
-      "um.gateKick": "학과 · 기관 담당자 인증",
+      "um.toggle": "기관 담당자 인증 열기",
+      "um.toggleClose": "기관 담당자 인증 접기",
+      "um.gateKick": "기관 담당자 인증",
       "um.gateTitle": "코드와 비밀번호로 열기",
-      "um.gateNote": "부여받은 학과 코드와 비밀번호를 입력하시면 학과에서 이용 중인 항목만 열립니다. (유니머니 잔여 한도 · 학위복 보유현황)",
+      "um.gateNote": "부여받은 학과 코드와 비밀번호를 입력하시면 학과에서 이용 중인 항목만 열립니다.",
       "um.codeLabel": "학과 코드", "um.codeph": "예) DEMO-A101",
       "um.pwLabel": "비밀번호", "um.pwph": "예) 1234",
       "um.authOpen": "인증 후 열기",
@@ -257,7 +262,7 @@
       "reel.case": "See delivery cases",
       "reel.close": "Close",
       "reel.open.gown": "Open the gown details",
-      "reel.open.jacket": "Open the class jacket details",
+      "reel.open.jacket": "Open the two class jacket delivery case photos",
       "reel.open.cert": "Open the certificate case and plaque details",
       "reel.open.goods": "Open the two engraved goods delivery case photos",
       "reel.open.gift": "Open the event gift set production video",
@@ -271,11 +276,16 @@
       "um.state": "Enter a department code and the remaining UniMoney and deduction history appear here.",
       "rd.note.actual": "Actual production & delivery footage.",
       "rd.note.goods": "A set we actually delivered: an embroidered towel, an engraved tumbler and a custom package box.",
+      "rd.note.jacket": "A class jacket we made and delivered, worn for the camera. You can see the front patch and the embroidery finish on the back.",
+      "jacket.photoAlt": "Delivered class jacket, worn — front view with the P patch, navy body and white sleeves",
+      "jacket.photoAlt2": "Delivered class jacket, worn — back view with PUSAN NAT'L UNIV. embroidery, the university mark and Since 1946",
+      "jacket.shot.front": "Front view",
+      "jacket.shot.back": "Back view",
       "goods.photoAlt": "Delivered engraved goods, full set — embroidered towel, engraved tumbler and custom package box",
       "goods.photoAlt2": "Delivered engraved goods, packed — the embroidered towel and engraved tumbler packed into the custom box",
       "goods.shot.full": "Full set",
       "goods.shot.packed": "Packed box",
-      "goods.shots": "Choose a photo",
+      "photo.shots": "Choose a photo",
       "rd.caseKick": "Delivered case",
       "rd.rentalKick": "Mascot rental",
       "rd.rental": "Rental & donation",
@@ -356,13 +366,13 @@
       "pay.doc1": "Quotation", "pay.doc2": "Delivery note", "pay.doc3": "E-tax invoice",
       "pay.doc4": "Business registration", "pay.doc5": "Bank account copy", "pay.doc6": "Consent form (승낙사항)",
 
-      "um.secLabel": "UniMoney — for department contacts",
+      "um.secLabel": "Institution contact sign-in",
       "um.q": "Already a registered department or institution contact?",
-      "um.toggle": "Contact sign-in · Open UniMoney",
-      "um.toggleClose": "Contact sign-in · Close UniMoney",
-      "um.gateKick": "Department & institution contact sign-in",
+      "um.toggle": "Institution contact sign-in",
+      "um.toggleClose": "Close contact sign-in",
+      "um.gateKick": "Institution contact sign-in",
       "um.gateTitle": "Open with your code and password",
-      "um.gateNote": "Enter the department code and password you were issued to see only the items your department uses — UniMoney limit, gown inventory, or both.",
+      "um.gateNote": "Enter the department code and password you were issued to see only the items your department uses.",
       "um.codeLabel": "Department code", "um.codeph": "e.g. DEMO-A101",
       "um.pwLabel": "Password", "um.pwph": "e.g. 1234",
       "um.authOpen": "Unlock",
@@ -991,7 +1001,7 @@
   var modalDetail = document.getElementById("reelDetail");
   var activeReel = null;
   var lastFocus = null;
-  /* 사진이 여러 장인 카드(굿즈 각인)에서 지금 크게 보는 사진 번호 */
+  /* 사진이 여러 장인 카드에서 지금 크게 보는 사진 번호 */
   var photoIndex = 0;
 
   function renderReel(card) {
@@ -1005,17 +1015,23 @@
     var videoSrc = card.getAttribute("data-video");
     var shots = Array.prototype.slice.call(card.querySelectorAll(".reel__photo"));
     var photoSrc = card.getAttribute("data-photo") || (shots.length ? shots[0].getAttribute("src") : "");
-    modal.classList.remove("modal--video", "modal--photo");
+    modal.classList.remove("modal--video", "modal--photo", "modal--photo-vert");
 
     if (photoSrc) {
-      /* 사진 납품 사례: 메인 사진 아래에 썸네일 버튼을 두어 한 장씩 바로 바꿔 크게 본다 */
+      /* 사진 납품 사례: 메인 사진 아래에 썸네일 버튼을 두어 한 장씩 바로 바꿔 크게 본다.
+         카드마다 사진 장수·크기·라벨이 다르므로 카드에 적힌 값만 읽어 쓴다(하드코딩 없음). */
       if (photoIndex >= shots.length) photoIndex = 0;
       var mainShot = shots[photoIndex] || null;
       var mainAlt = mainShot ? (mainShot.getAttribute("alt") || tTitle) : tTitle;
       var mainSrc = mainShot ? mainShot.getAttribute("src") : photoSrc;
+      var mainW = (mainShot && mainShot.getAttribute("width")) || "1024";
+      var mainH = (mainShot && mainShot.getAttribute("height")) || "1024";
+      /* 세로 사진(인물 착용 등)은 모달 사진 칸을 조금 넒게 열어 작게 보이지 않게 한다 */
+      if (card.getAttribute("data-photo-orient") === "portrait") modal.classList.add("modal--photo-vert");
+      var shotsKey = card.getAttribute("data-shots-label") || "photo.shots";
       var shotBtns = "";
       if (shots.length > 1) {
-        shotBtns = '<div class="mgallery__thumbs" role="group" aria-label="' + esc(t("goods.shots")) + '">' +
+        shotBtns = '<div class="mgallery__thumbs" role="group" aria-label="' + esc(t(shotsKey)) + '">' +
           shots.map(function (im, i) {
             var labelKey = im.getAttribute("data-label") || "";
             return '<button class="mshot" type="button" data-shot="' + i + '"' +
@@ -1028,7 +1044,7 @@
       modal.classList.add("modal--photo");
       modalMedia.innerHTML = '<div class="mmedia mmedia--photo">' +
         '<div class="mgallery__main"><img class="mmedia__photo" src="' + esc(mainSrc) + '"' +
-        ' width="1024" height="1024" alt="' + esc(mainAlt) + '"></div>' + shotBtns + "</div>";
+        ' width="' + esc(String(mainW)) + '" height="' + esc(String(mainH)) + '" alt="' + esc(mainAlt) + '"></div>' + shotBtns + "</div>";
       Array.prototype.forEach.call(modalMedia.querySelectorAll(".mshot"), function (b) {
         b.addEventListener("click", function () {
           var i = parseInt(b.getAttribute("data-shot"), 10) || 0;
@@ -1079,7 +1095,7 @@
     if (!modal || !card) return;
     lastFocus = document.activeElement;
     activeReel = card;
-    photoIndex = 0;              /* 열 때는 늘 첫 장(구성 전체)부터 */
+    photoIndex = 0;              /* 열 때는 늘 첫 장부터 */
     renderReel(card);
     modal.hidden = false;
     document.body.classList.add("is-locked");
@@ -1090,7 +1106,7 @@
   function closeReel() {
     if (!modal || modal.hidden) return;
     modal.hidden = true;
-    modal.classList.remove("modal--video", "modal--photo");
+    modal.classList.remove("modal--video", "modal--photo", "modal--photo-vert");
     document.body.classList.remove("is-locked");
     if (modalMedia) {
       Array.prototype.forEach.call(modalMedia.querySelectorAll("video"), function (v) { v.pause(); });

@@ -36,7 +36,7 @@
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261215c">
+<link rel="stylesheet" href="assets/css/style.css?v=20261215d">
 <script>document.documentElement.className += " js";</script>
 
 <script type="application/ld+json">
@@ -270,14 +270,15 @@
         </div>
       </article>
 
-      <article class="reel" data-item="학교 점퍼" data-item-en="Class jacket" data-kind="학교 점퍼 제작">
-        <button class="reel__media" type="button" data-reel aria-haspopup="dialog" aria-controls="reelModal" data-i18n-aria="reel.open.jacket" aria-label="학교 점퍼 구성 열기">
-          <span class="reel__plate">
-            <span class="reel__plateT" data-i18n="show.jacket.t">학교 점퍼</span>
-            <span class="reel__plateS" data-i18n="reel.pending">촬영본 준비 중</span>
-            <span class="reel__plateSpec" data-i18n="show.jacket.spec">로고 자수 · 패치 / 사이즈 배분 · 개별 포장</span>
-          </span>
-          <span class="reel__open" data-i18n="reel.open2">구성 보기</span>
+      <article class="reel reel--live reel--photo" data-item="학교 점퍼" data-item-en="Class jacket" data-kind="학교 점퍼 제작" data-kicker="rd.caseKick"
+               data-photo="assets/img/jacket-front.jpg?v=20261215d" data-photo-orient="portrait">
+        <button class="reel__media reel__media--photo" type="button" data-reel aria-haspopup="dialog" aria-controls="reelModal" data-i18n-aria="reel.open.jacket" aria-label="학교 점퍼 실제 제작 사례 사진 2장 열기">
+          <img class="reel__photo reel__photo--a" src="assets/img/jacket-front.jpg?v=20261215d" width="1200" height="1600"
+               alt="학교 점퍼 실제 제작 사례 착용 앞면 — 남색 몸판과 흰 소매, 앞면 P 패치와 스냅 버튼" data-i18n-alt="jacket.photoAlt" data-label="jacket.shot.front" loading="lazy" decoding="async">
+          <img class="reel__photo reel__photo--b" src="assets/img/jacket-back.jpg?v=20261215d" width="1200" height="1600"
+               alt="학교 점퍼 실제 제작 사례 착용 뒷면 — 등판 PUSAN NAT'L UNIV. 자수와 학교 마크 자수, Since 1946" data-i18n-alt="jacket.photoAlt2" data-label="jacket.shot.back" loading="lazy" decoding="async">
+          <span class="reel__dots" aria-hidden="true"><i></i><i></i></span>
+          <span class="reel__open reel__open--live" data-i18n="reel.live.photo">실제 제작 사례 · 사진 2장</span>
         </button>
         <div class="reel__body">
           <p class="reel__tag" data-i18n="show.jacket.tag">단체 제작</p>
@@ -297,7 +298,7 @@
             <li data-i18n="show.jacket.c2">로고 자수 · 패치, 등판·소매 배치 설계</li>
             <li data-i18n="show.jacket.c3">사이즈 실측 · 인원별 배분 · 이름표 개별 포장</li>
           </ul>
-          <p class="rd__note" data-i18n="rd.note">지금 보시는 화면은 구성 안내입니다. 실제 납품·착용 촬영본이 준비되는 대로 이 자리에서 재생됩니다.</p>
+          <p class="rd__note" data-i18n="rd.note.jacket">실제 제작·납품한 학교 점퍼 착용 사례입니다. 앞면 패치와 뒷면 자수 마감까지 확인하실 수 있습니다.</p>
         </div>
       </article>
 
@@ -543,13 +544,13 @@
 </section>
 
 <!-- ===================== UNIMONEY (담당자 인증 후 공개) ===================== -->
-<section class="umquiet" id="unimoney" aria-label="유니머니 · 학과 담당자 전용" data-i18n-aria="um.secLabel">
+<section class="umquiet" id="unimoney" aria-label="기관 담당자 인증" data-i18n-aria="um.secLabel">
   <div class="wrap">
     <div class="umquiet__bar">
       <p class="umquiet__q"><i class="umquiet__dot" aria-hidden="true"></i><span data-i18n="um.q">이미 등록된 학과·기관 담당자이신가요?</span></p>
       <button class="umquiet__toggle" type="button" id="umToggle" aria-expanded="false" aria-controls="umBody">
-        <span class="umquiet__whenClosed" data-i18n="um.toggle">담당자 인증 · 유니머니 열기</span>
-        <span class="umquiet__whenOpen" data-i18n="um.toggleClose">담당자 인증 · 유니머니 접기</span>
+        <span class="umquiet__whenClosed" data-i18n="um.toggle">기관 담당자 인증 열기</span>
+        <span class="umquiet__whenOpen" data-i18n="um.toggleClose">기관 담당자 인증 접기</span>
         <svg class="umquiet__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       </button>
     </div>
@@ -560,9 +561,9 @@
         <!-- 1단계 · 인증 게이트: 코드와 비밀번호만 보입니다 -->
         <div class="umgate" id="umGate">
           <div class="umgate__card">
-            <p class="umgate__kick" data-i18n="um.gateKick">학과 · 기관 담당자 인증</p>
+            <p class="umgate__kick" data-i18n="um.gateKick">기관 담당자 인증</p>
             <h2 class="h2 umgate__h" data-i18n="um.gateTitle">코드와 비밀번호로 열기</h2>
-            <p class="umgate__note" data-i18n="um.gateNote">부여받은 학과 코드와 비밀번호를 입력하시면 유니머니 제도 안내와 잔여 한도를 확인하실 수 있습니다.</p>
+            <p class="umgate__note" data-i18n="um.gateNote">부여받은 학과 코드와 비밀번호를 입력하시면 학과에서 이용 중인 항목만 열립니다.</p>
 
             <form class="umform" id="umForm" novalidate>
               <div class="umform__fields">
@@ -725,6 +726,6 @@
 <script src="assets/js/config.js?v=20261214p"></script>
 <script src="assets/js/seed-data.js?v=20261214c"></script>
 <script src="assets/js/store.js?v=20261214p"></script>
-<script src="assets/js/app.js?v=20261215c" defer></script>
+<script src="assets/js/app.js?v=20261215d" defer></script>
 </body>
 </html>

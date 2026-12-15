@@ -921,12 +921,19 @@ body.is-locked { overflow: hidden; }
    2026-12-15: 사진이 두 장이면 메인 사진 아래에 썸네일 버튼(구성 전체 / 포장 완료)을
    두어, 열자마자 두 장이 있다는 걸 보고 클릭 한 번으로 바꿔 크게 볼 수 있게 한다. */
 .modal.modal--photo .modal__panel { grid-template-columns: min(380px, 40vw) minmax(0, 1fr); }
+/* 세로 사진(인물 착용 등) 모달 — 사진 칸을 조금 넓고 높게 열어 작게 보이지 않게 한다.
+   어떤 카드인지는 index.html 의 data-photo-orient="portrait" 로만 정해진다. */
+.modal.modal--photo-vert .modal__panel {
+  grid-template-columns: min(420px, 44vw) minmax(0, 1fr);
+  min-height: min(74dvh, 640px);
+}
 .mmedia--photo {
-  position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px;
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: stretch; gap: 10px;
   padding: 12px; background: #f1f2ee;
 }
-.mgallery__main { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; }
-.mmedia__photo { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+.mgallery__main { position: relative; flex: 1 1 auto; min-height: 0; display: grid; place-items: center; }
+/* 사진은 칸에 정확하게 맞춰 넣는다(object-fit: contain) — 세로 사진도 칸을 넘치지 않게. */
+.mmedia__photo { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
 .mgallery__thumbs { flex: 0 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .mshot {
   display: flex; align-items: center; gap: 8px; padding: 5px 7px 5px 5px;
@@ -1025,6 +1032,8 @@ body.is-locked { overflow: hidden; }
   .modal.modal--video .modal__media { height: min(44dvh, 380px); }
   .modal.modal--photo .modal__panel { grid-template-columns: 1fr; min-height: 0; }
   .modal.modal--photo .modal__media { height: min(48dvh, 400px); }
+  .modal.modal--photo-vert .modal__panel { grid-template-columns: 1fr; min-height: 0; }
+  .modal.modal--photo-vert .modal__media { height: min(56dvh, 460px); }
   .mmedia--photo { padding: 8px; }
   .mmedia--video { display: block; }
   .mmedia__video { width: 100%; height: 100%; object-fit: contain; background: #0f1514; max-height: none; }
