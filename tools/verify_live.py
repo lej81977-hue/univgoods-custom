@@ -23,9 +23,9 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://sanjinimall.com/"
 CACHE_VERSION = "?v=20261214p"
-# 이번 배포(굿즈 각인 실제 제작 사례 사진 반영)에서 올린 캐시 버전
-CSS_VERSION = "20261215a"
-JS_VERSION = "20261215b"
+# 이번 배포(굿즈 각인 사진 두 장 — 구성 전체·포장 완료 갤러리)에서 올린 캐시 버전
+CSS_VERSION = "20261215c"
+JS_VERSION = "20261215c"
 DEPT_CODE = os.environ.get("SJ_DEPT_CODE", "")
 DEPT_PW = os.environ.get("SJ_DEPT_PW", "")
 # 관리자 비밀번호는 저장소에 두지 않는다. 문의 내역 화면까지 라이브에서 확인할 때만 환경변수로 넘긴다.
@@ -189,37 +189,72 @@ def run(pw):
           and all(lkc["loaded"]) and all(lkc["sized"])
           and lkc["numbers"] == ["", "", ""])
 
-    # 2026-12-15 사용자 요청: '굿즈 각인 · 소량 굿즈' 카드에 실제 제작 사례 사진(자수 타월 + 각인 텀블러 + 패키지 박스)
+    # 2026-12-15 사용자 요청: '굿즈 각인 · 소량 굿즈' 카드에 실제 제작 사례 사진 두 장
+    # (구성 전체, 포장 완료)이 3초씩 교차 전환
     lgp = page.evaluate("""() => {
         const r = document.querySelectorAll('.reel')[2];
         if (!r) return null;
-        const img = r.querySelector('.reel__photo');
+        const imgs = Array.from(r.querySelectorAll('.reel__photo'));
         const btn = r.querySelector('.reel__media');
         const media = btn.getBoundingClientRect();
-        const ib = img ? img.getBoundingClientRect() : null;
+        const cells = imgs.map(img => {
+          const x = img.getBoundingClientRect();
+          return { src: (img.currentSrc || img.src || '').split('?')[0].split('/').pop(),
+                   natural: [img.naturalWidth, img.naturalHeight],
+                   loaded: img.complete && img.naturalWidth > 0,
+                   fit: getComputedStyle(img).objectFit,
+                   label: img.getAttribute('data-label') || '',
+                   fills: Math.abs(x.width - media.width) <= 4 && Math.abs(x.height - media.height) <= 4 };
+        });
+        const b = imgs[1] || null;
+        let swap = null;
+        if (b) {
+          const an = b.getAnimations();
+          if (an.length) {
+            const anim = an[0];
+            const ps = anim.playState;
+            anim.pause();
+            anim.currentTime = 200;
+            const off = parseFloat(getComputedStyle(b).opacity);
+            anim.currentTime = 3100;
+            const on = parseFloat(getComputedStyle(b).opacity);
+            if (ps === 'running') anim.play();
+            swap = { off: off, on: on, name: getComputedStyle(b).animationName,
+                     dur: getComputedStyle(b).animationDuration,
+                     iter: getComputedStyle(b).animationIterationCount };
+          }
+        }
+        const dots = r.querySelectorAll('.reel__dots i');
         return { photo: r.getAttribute('data-photo') || '',
                  live: r.classList.contains('reel--live'),
                  label: (r.querySelector('.reel__open') || {}).innerText || '',
                  plateGone: r.querySelector('.reel__plate') === null,
-                 src: img ? (img.currentSrc || img.src || '').split('?')[0].split('/').pop() : '',
-                 natural: img ? [img.naturalWidth, img.naturalHeight] : null,
-                 loaded: !!img && img.complete && img.naturalWidth > 0,
-                 fit: img ? getComputedStyle(img).objectFit : '',
-                 box: ib ? [Math.round(ib.width), Math.round(ib.height)] : null,
-                 media: [Math.round(media.width), Math.round(media.height)],
-                 fills: !!ib && Math.abs(ib.width - media.width) <= 4 && Math.abs(ib.height - media.height) <= 4,
+                 count: imgs.length,
+                 cells: cells,
+                 swap: swap,
+                 dots: dots.length,
+                 dotsAnimated: dots.length === 2 && Array.from(dots).every(d => d.getAnimations().length > 0),
+                 aria: btn.getAttribute('aria-label') || '',
                  note: (r.querySelector('.rd__note') || {}).innerText || '',
                  title: r.querySelector('.reel__h').innerText.trim() };
     }""")
     report("live_goods_photo_card", lgp)
+    lgcells = lgp["cells"] if lgp else []
     check("live_goods_photo_card_ok", lgp is not None
-          and lgp["photo"].startswith("assets/img/goods-engraving-case.jpg")
           and lgp["live"] is True and lgp["plateGone"] is True
-          and lgp["label"] == "실제 제작 사례"
-          and lgp["src"] == "goods-engraving-case.jpg"
-          and lgp["loaded"] is True and lgp["natural"] == [1024, 1024]
-          and lgp["fit"] == "cover" and lgp["fills"] is True
+          and lgp["label"] == "실제 제작 사례 · 사진 2장"
           and lgp["title"] == "굿즈 각인 · 소량 굿즈"
+          and lgp["count"] == 2
+          and lgcells[0]["src"] == "goods-engraving-case.jpg"
+          and lgcells[1]["src"] == "goods-engraving-packed.jpg"
+          and all(c["loaded"] is True and c["natural"] == [1024, 1024] for c in lgcells)
+          and all(c["fit"] == "cover" and c["fills"] is True for c in lgcells)
+          and lgcells[0]["label"] == "goods.shot.full" and lgcells[1]["label"] == "goods.shot.packed"
+          and lgp["swap"] is not None and lgp["swap"]["name"] == "reelPhotoSwap"
+          and lgp["swap"]["dur"] == "6s" and lgp["swap"]["iter"] == "infinite"
+          and lgp["swap"]["off"] < 0.05 and lgp["swap"]["on"] > 0.95
+          and lgp["dots"] == 2 and lgp["dotsAnimated"] is True
+          and "사진 2장" in lgp["aria"]
           and "실제 납품" in lgp["note"])
     page.evaluate("() => document.getElementById('items').scrollIntoView({block: 'start', behavior: 'instant'})")
     page.wait_for_timeout(500)
@@ -245,6 +280,11 @@ def run(pw):
                  fit: img ? getComputedStyle(img).objectFit : '',
                  drawn: drawn,
                  media: [Math.round(media.width), Math.round(media.height)],
+                 src: (img && (img.currentSrc || img.src) || '').split('?')[0].split('/').pop(),
+                 thumbs: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => ({
+                   label: b.querySelector('span').innerText.trim(),
+                   pressed: b.getAttribute('aria-pressed'),
+                   imgLoaded: b.querySelector('img').complete && b.querySelector('img').naturalWidth > 0 })),
                  note: (document.querySelector('#reelDetail .rd__note') || {}).innerText || '' };
     }""")
     report("live_goods_photo_modal", lgm)
@@ -255,10 +295,103 @@ def run(pw):
           and lgm["drawn"] is not None
           and abs(lgm["drawn"][0] - lgm["drawn"][1]) <= 1
           and lgm["drawn"][0] >= 300
+          and lgm["src"] == "goods-engraving-case.jpg"
+          and [x["label"] for x in lgm["thumbs"]] == ["구성 전체", "포장 완료"]
+          and [x["pressed"] for x in lgm["thumbs"]] == ["true", "false"]
+          and all(x["imgLoaded"] for x in lgm["thumbs"])
           and "실제 납품" in lgm["note"])
     page.screenshot(path=ROOT + "/verify-live-goods-modal-1440.png")
+    # 두 번째 사진(포장 완료)으로 전환 — 썸네일 버튼 클릭
+    page.click('#reelMedia .mshot[data-shot="1"]')
+    page.wait_for_timeout(600)
+    lgm2 = page.evaluate("""() => {
+        const img = document.querySelector('#reelMedia .mmedia__photo');
+        const media = document.getElementById('reelMedia').getBoundingClientRect();
+        const ib = img ? img.getBoundingClientRect() : null;
+        let drawn = null;
+        if (img && img.naturalWidth) {
+          const s = Math.min(ib.width / img.naturalWidth, ib.height / img.naturalHeight);
+          drawn = [Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s)];
+        }
+        const shots = Array.from(document.querySelectorAll('#reelMedia .mshot'));
+        return { open: !document.getElementById('reelModal').hidden,
+                 src: (img && (img.currentSrc || img.src) || '').split('?')[0].split('/').pop(),
+                 loaded: !!img && img.complete && img.naturalWidth > 0,
+                 fit: img ? getComputedStyle(img).objectFit : '',
+                 drawn: drawn,
+                 media: [Math.round(media.width), Math.round(media.height)],
+                 pressed: shots.map(b => b.getAttribute('aria-pressed')),
+                 labelsRaw: shots.map(b => b.querySelector('span').innerText.trim()),
+                 video: !!document.querySelector('#reelMedia video') };
+    }""")
+    report("live_goods_modal_second", lgm2)
+    check("live_goods_modal_switch_packed", lgm2["open"] is True
+          and lgm2["src"] == "goods-engraving-packed.jpg"
+          and lgm2["loaded"] is True and lgm2["fit"] == "contain" and lgm2["video"] is False
+          and lgm2["drawn"] is not None
+          and abs(lgm2["drawn"][0] - lgm2["drawn"][1]) <= 1
+          and lgm2["drawn"][0] >= 300
+          and lgm2["pressed"] == ["false", "true"]
+          and lgm2["labelsRaw"] == ["구성 전체", "포장 완료"])
+    page.screenshot(path=ROOT + "/verify-live-goods-modal-packed-1440.png")
     page.keyboard.press("Escape")
     page.wait_for_timeout(300)
+
+    # 라이브 모바일(390px): 굿즈 각인 모달에서 두 장 썸네일이 한 줄에 들어가고, 눈으로 바꿔 볼 수 있는지
+    mctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2,
+                               is_mobile=True, has_touch=True, locale="ko-KR")
+    mob = mctx.new_page()
+    mob.goto(BASE + "?live=" + str(int(time.time())), wait_until="load")
+    mob.wait_for_timeout(1000)
+    mob.evaluate("() => document.getElementById('items').scrollIntoView({block: 'start', behavior: 'instant'})")
+    mob.wait_for_timeout(500)
+    mob.locator("#showcase").screenshot(path=ROOT + "/verify-live-goods-items-390.png")
+    mob.tap(".reel:nth-child(3) .reel__cta")
+    mob.wait_for_timeout(800)
+    mgal = mob.evaluate("""() => {
+        const modal = document.getElementById('reelModal');
+        const img = document.querySelector('#reelMedia .mmedia__photo');
+        const media = document.getElementById('reelMedia').getBoundingClientRect();
+        const ib = img ? img.getBoundingClientRect() : null;
+        const shots = Array.from(document.querySelectorAll('#reelMedia .mshot'));
+        const panel = document.querySelector('.modal__panel').getBoundingClientRect();
+        const w = document.documentElement.clientWidth;
+        let drawn = null;
+        if (img && img.naturalWidth) {
+          const s = Math.min(ib.width / img.naturalWidth, ib.height / img.naturalHeight);
+          drawn = [Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s)];
+        }
+        return { open: !modal.hidden,
+                 photoClass: modal.classList.contains('modal--photo'),
+                 src: (img && (img.currentSrc || img.src) || '').split('?')[0].split('/').pop(),
+                 loaded: !!img && img.complete && img.naturalWidth > 0,
+                 drawn: drawn,
+                 media: [Math.round(media.width), Math.round(media.height)],
+                 inMedia: drawn ? drawn[0] <= Math.round(media.width) + 1 && drawn[1] <= Math.round(media.height) + 1 : false,
+                 labels: shots.map(b => b.querySelector('span').innerText.trim()),
+                 sameRow: shots.length === 2
+                          && Math.round(shots[0].getBoundingClientRect().top) == Math.round(shots[1].getBoundingClientRect().top),
+                 noOverflow: panel.right <= w + 1 && shots.every(b => b.getBoundingClientRect().right <= w + 1),
+                 panel: [Math.round(panel.width), Math.round(panel.height)] };
+    }""")
+    report("live_mobile_goods_gallery", mgal)
+    check("live_mobile_goods_gallery_ok", mgal["open"] is True and mgal["photoClass"] is True
+          and mgal["src"] == "goods-engraving-case.jpg" and mgal["loaded"] is True
+          and mgal["drawn"] is not None and abs(mgal["drawn"][0] - mgal["drawn"][1]) <= 1
+          and mgal["inMedia"] is True
+          and mgal["labels"] == ["구성 전체", "포장 완료"]
+          and mgal["sameRow"] is True and mgal["noOverflow"] is True)
+    mob.screenshot(path=ROOT + "/verify-live-goods-modal-390.png")
+    mob.tap('#reelMedia .mshot[data-shot="1"]')
+    mob.wait_for_timeout(600)
+    mgal2 = mob.evaluate("""() => ({ src: (document.querySelector('#reelMedia .mmedia__photo').src || '').split('?')[0].split('/').pop(),
+        pressed: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.getAttribute('aria-pressed')),
+        loaded: (() => { const i = document.querySelector('#reelMedia .mmedia__photo'); return i.complete && i.naturalWidth > 0; })() })""")
+    report("live_mobile_goods_gallery_second", mgal2)
+    check("live_mobile_goods_gallery_switch", mgal2["src"] == "goods-engraving-packed.jpg"
+          and mgal2["pressed"] == ["false", "true"] and mgal2["loaded"] is True)
+    mob.screenshot(path=ROOT + "/verify-live-goods-modal-packed-390.png")
+    mctx.close()
 
     # 문의 표 '온라인 주문' — 상품 안내 바로가기와 같은 세 쇼핑몰 링크가 모두 걸려 있는지
     cstore = page.evaluate("""() => {

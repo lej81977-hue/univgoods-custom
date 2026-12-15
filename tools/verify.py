@@ -654,39 +654,92 @@ def run(pw):
           and cert["kind"] == "상장케이스 · 학위기 · 상장내지 · 상패 제작"
           and cert["radio"] is True)
     report("showcase_states", page.evaluate("() => Array.from(document.querySelectorAll('.reel')).map(r => (r.querySelector('.reel__open') || r.querySelector('.reel__plateS') || {}).innerText)"))
-    # 2026-12-15 사용자 요청: 3번째 카드 '굿즈 각인 · 소량 굿즈'에 실제 제작 사례 사진(자수 타월+각인 텀블러+패키지 박스)
+    # 2026-12-15 사용자 요청: 3번째 카드 '굿즈 각인 · 소량 굿즈'에 실제 제작 사례 사진 두 장
+    # (구성 전체 goods-engraving-case / 포장 완료 goods-engraving-packed)을 3초씩 교차 전환
     goods_card = page.evaluate("""() => {
         const r = document.querySelectorAll('.reel')[2];
-        const img = r.querySelector('.reel__photo');
+        const imgs = Array.from(r.querySelectorAll('.reel__photo'));
+        const a = imgs[0] || null, b = imgs[1] || null;
         const btn = r.querySelector('.reel__media');
         const media = btn.getBoundingClientRect();
-        const ib = img ? img.getBoundingClientRect() : null;
+        const cells = imgs.map(img => {
+          const x = img.getBoundingClientRect();
+          return { src: (img.getAttribute('src') || ''),
+                   natural: [img.naturalWidth, img.naturalHeight],
+                   loaded: img.complete && img.naturalWidth > 0,
+                   fit: getComputedStyle(img).objectFit,
+                   label: img.getAttribute('data-label') || '',
+                   alt: img.getAttribute('alt') || '',
+                   box: [Math.round(x.width), Math.round(x.height)],
+                   fills: Math.abs(x.width - media.width) <= 4 && Math.abs(x.height - media.height) <= 4 };
+        });
+        /* 3초 간격 교차 전환인지 — 애니메이션 시간을 직접 옮겨 불투명도를 읽는다 */
+        let swap = null;
+        if (b) {
+          const an = b.getAnimations();
+          if (an.length) {
+            const anim = an[0];
+            const ps = anim.playState;
+            anim.pause();
+            anim.currentTime = 200;
+            const off = parseFloat(getComputedStyle(b).opacity);
+            anim.currentTime = 3100;
+            const on = parseFloat(getComputedStyle(b).opacity);
+            if (ps === 'running') anim.play();
+            swap = { off: off, on: on,
+                     name: getComputedStyle(b).animationName,
+                     dur: getComputedStyle(b).animationDuration,
+                     iter: getComputedStyle(b).animationIterationCount };
+          }
+        }
+        const dots = r.querySelectorAll('.reel__dots i');
         return { photo: r.getAttribute('data-photo') || '',
                  live: r.classList.contains('reel--live'),
                  label: (r.querySelector('.reel__open') || {}).innerText || '',
                  labelLive: !!r.querySelector('.reel__open.reel__open--live'),
                  plateGone: r.querySelector('.reel__plate') === null,
-                 src: img ? (img.getAttribute('src') || '') : '',
-                 natural: img ? [img.naturalWidth, img.naturalHeight] : null,
-                 loaded: !!img && img.complete && img.naturalWidth > 0,
-                 fit: img ? getComputedStyle(img).objectFit : '',
-                 box: ib ? [Math.round(ib.width), Math.round(ib.height)] : null,
-                 media: [Math.round(media.width), Math.round(media.height)],
-                 fills: !!ib && Math.abs(ib.width - media.width) <= 4 && Math.abs(ib.height - media.height) <= 4,
-                 alt: img ? img.getAttribute('alt') || '' : '',
+                 count: imgs.length,
+                 cells: cells,
+                 swap: swap,
+                 dots: dots.length,
+                 dotsAnimated: dots.length === 2 && Array.from(dots).every(d => d.getAnimations().length > 0),
                  aria: btn.getAttribute('aria-label') || '',
                  note: (r.querySelector('.rd__note') || {}).getAttribute ? r.querySelector('.rd__note').getAttribute('data-i18n') : '',
                  noteText: (r.querySelector('.rd__note') || {}).innerText || '',
                  title: r.querySelector('.reel__h').innerText.trim() }; }""")
     report("goods_photo_card", goods_card)
-    check("goods_photo_card_ok", goods_card["photo"].startswith("assets/img/goods-engraving-case.jpg")
-          and goods_card["live"] is True and goods_card["plateGone"] is True
-          and goods_card["labelLive"] is True and goods_card["label"] == "실제 제작 사례"
-          and goods_card["src"].startswith("assets/img/goods-engraving-case.jpg")
-          and goods_card["loaded"] is True and goods_card["natural"] == [1024, 1024]
-          and goods_card["fit"] == "cover" and goods_card["fills"] is True
+    gcells = goods_card["cells"]
+    check("goods_photo_card_two", goods_card["count"] == 2
+          and gcells[0]["src"].startswith("assets/img/goods-engraving-case.jpg")
+          and gcells[1]["src"].startswith("assets/img/goods-engraving-packed.jpg")
+          and all(c["loaded"] is True and c["natural"] == [1024, 1024] for c in gcells)
+          and all(c["fit"] == "cover" and c["fills"] is True for c in gcells)
+          and gcells[0]["label"] == "goods.shot.full" and gcells[1]["label"] == "goods.shot.packed"
+          and all(c["alt"] for c in gcells))
+    check("goods_photo_card_crossfade", goods_card["swap"] is not None
+          and goods_card["swap"]["name"] == "reelPhotoSwap"
+          and goods_card["swap"]["dur"] == "6s"
+          and goods_card["swap"]["iter"] == "infinite"
+          and goods_card["swap"]["off"] < 0.05 and goods_card["swap"]["on"] > 0.95
+          and goods_card["dots"] == 2 and goods_card["dotsAnimated"] is True)
+    check("goods_photo_card_ok", goods_card["live"] is True and goods_card["plateGone"] is True
+          and goods_card["labelLive"] is True and goods_card["label"] == "실제 제작 사례 · 사진 2장"
           and goods_card["title"] == "굿즈 각인 · 소량 굿즈"
-          and "사진 열기" in goods_card["aria"] and goods_card["alt"] != "")
+          and "사진 2장" in goods_card["aria"])
+    # 움직임 줄이기(prefers-reduced-motion) 설정이면 사진은 바꾸지 않고 첫 장만 보여 준다
+    page.emulate_media(reduced_motion="reduce")
+    page.wait_for_timeout(300)
+    rm = page.evaluate("""() => { const r = document.querySelectorAll('.reel')[2];
+        const imgs = r.querySelectorAll('.reel__photo');
+        return { bOpacity: parseFloat(getComputedStyle(imgs[1]).opacity),
+                 bAnim: getComputedStyle(imgs[1]).animationName,
+                 aOpacity: parseFloat(getComputedStyle(imgs[0]).opacity),
+                 dots: Array.from(r.querySelectorAll('.reel__dots i')).map(d => getComputedStyle(d).animationName) }; }""")
+    report("goods_photo_reduced_motion", rm)
+    check("goods_photo_reduced_motion_ok", rm["bAnim"] == "none" and rm["bOpacity"] < 0.05
+          and rm["aOpacity"] > 0.95 and rm["dots"] == ["none", "none"])
+    page.emulate_media(reduced_motion="no-preference")
+    page.wait_for_timeout(250)
     check("goods_photo_note_actual", goods_card["note"] == "rd.note.goods"
           and "실제 납품" in goods_card["noteText"])
     # 2026-12-14: '받는 분이 먼저 보는 것' 영역은 카드·모달 모두에서 삭제됨
@@ -1488,6 +1541,65 @@ def run(pw):
             && r.querySelector('.reel__tag').innerText.trim() === 'Printing · made to order'
             && r.querySelectorAll('.reel__detail .rd__list li').length === 4
             && !!k6 && k6.innerText.indexOf('plaque') >= 0; }"""))
+    # 2026-12-15: 사진 두 장 갤러리 문구도 영문으로 (카드 라벨 · 모달 썸네일 구성 전체 / 포장 완료)
+    en_gallery_card = page.evaluate("""() => { const r = document.querySelectorAll('.reel')[2];
+        const imgs = Array.from(r.querySelectorAll('.reel__photo'));
+        return { label: r.querySelector('.reel__open').innerText.trim(),
+                 aria: r.querySelector('.reel__media').getAttribute('aria-label'),
+                 alts: imgs.map(i => i.getAttribute('alt')),
+                 hangul: (r.innerText.match(/[\uAC00-\uD7A3]/g) || []).length }; }""")
+    report("en_goods_gallery_card", en_gallery_card)
+    check("en_goods_gallery_card_ok", en_gallery_card["label"] == "Actual set · 2 photos"
+          and "two" in en_gallery_card["aria"]
+          and all(a and not re.search(r"[\uAC00-\uD7A3]", a) for a in en_gallery_card["alts"]))
+    page.click(".reel:nth-child(3) .reel__cta")
+    page.wait_for_timeout(500)
+    en_gallery_modal = page.evaluate("""() => {
+        const group = document.querySelector('#reelMedia .mgallery__thumbs');
+        const img = document.querySelector('#reelMedia .mmedia__photo');
+        return {
+          open: !document.getElementById('reelModal').hidden,
+          kicker: document.querySelector('#reelModal .modal__kicker').innerText.trim(),
+          labels: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.querySelector('span').innerText.trim()),
+          group: group ? group.getAttribute('aria-label') : '',
+          mainAlt: img ? img.getAttribute('alt') || '' : '',
+          hangul: (document.querySelector('#reelMedia').innerText.match(/[\uAC00-\uD7A3]/g) || []).length };
+    }""")
+    report("en_goods_gallery_modal", en_gallery_modal)
+    check("en_goods_gallery_modal_ok", en_gallery_modal["open"] is True
+          and en_gallery_modal["labels"] == ["Full set", "Packed box"]
+          and en_gallery_modal["kicker"] == "Delivered case"
+          and not re.search(r"[\uAC00-\uD7A3]", en_gallery_modal["mainAlt"] or "x"))
+    # 모달을 연 채로는 상단 언어 버튼이 가려지므로(배경막), 닫은 뒤 언어를 바꿔 모달 문구를 다시 본다
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+    page.click('.lang__btn[data-lang="ko"]')
+    page.wait_for_timeout(400)
+    page.click(".reel:nth-child(3) .reel__cta")
+    page.wait_for_timeout(500)
+    page.click('#reelMedia .mshot[data-shot="1"]')
+    page.wait_for_timeout(400)
+    switched = page.evaluate("""() => ({ labels: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.querySelector('span').innerText.trim()),
+        src: (document.querySelector('#reelMedia .mmedia__photo').src || '').split('?')[0].split('/').pop(),
+        pressed: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.getAttribute('aria-pressed')) })""")
+    report("gallery_reopen_ko", switched)
+    check("gallery_reopens_first_photo_ko", switched["labels"] == ["구성 전체", "포장 완료"]
+          and switched["src"] == "goods-engraving-packed.jpg"
+          and switched["pressed"] == ["false", "true"])
+    # 다시 열 때는 늘 첫 장(구성 전체)부터 보여 준다
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+    page.click(".reel:nth-child(3) .reel__cta")
+    page.wait_for_timeout(500)
+    reopened = page.evaluate("""() => ({ src: (document.querySelector('#reelMedia .mmedia__photo').src || '').split('?')[0].split('/').pop(),
+        pressed: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.getAttribute('aria-pressed')) })""")
+    report("gallery_reopen_first", reopened)
+    check("gallery_reopens_from_first", reopened["src"] == "goods-engraving-case.jpg"
+          and reopened["pressed"] == ["true", "false"])
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+    page.click('.lang__btn[data-lang="en"]')
+    page.wait_for_timeout(400)
     # 2026-12-14 사용자 요청: 7번째 '그 외 기타 문의' 영문 표기
     en_kind7 = page.evaluate("""() => { const k = document.querySelector('[data-i18n=\"f.kind7\"]');
         const inputs = Array.from(document.querySelectorAll('#quoteForm input[name=\"kind\"]'));
@@ -1758,7 +1870,7 @@ def run(pw):
         return { open: !modal.hidden,
                  photoClass: modal.classList.contains('modal--photo'),
                  videoClass: modal.classList.contains('modal--video'),
-                 src: img ? (img.currentSrc || img.src || '').split('/').pop() : '',
+                 src: img ? (img.currentSrc || img.src || '').split('/').pop().split('?')[0] : '',
                  natural: img ? [img.naturalWidth, img.naturalHeight] : null,
                  loaded: !!img && img.complete && img.naturalWidth > 0,
                  fit: img ? getComputedStyle(img).objectFit : '',
@@ -1767,11 +1879,19 @@ def run(pw):
                  drawn: drawn,
                  inside: drawn ? drawn[0] <= Math.round(media.width) + 1 && drawn[1] <= Math.round(media.height) + 1 : false,
                  video: !!v,
+                 thumbs: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => ({
+                   label: b.querySelector('span').innerText.trim(),
+                   pressed: b.getAttribute('aria-pressed'),
+                   src: (b.querySelector('img').getAttribute('src') || '').split('/').pop().split('?')[0],
+                   imgLoaded: b.querySelector('img').complete && b.querySelector('img').naturalWidth > 0 })),
+                 group: document.querySelector('#reelMedia .mgallery__thumbs')
+                        ? document.querySelector('#reelMedia .mgallery__thumbs').getAttribute('aria-label') : '',
+                 mainAlt: img ? img.getAttribute('alt') || '' : '',
                  note: (document.querySelector('#reelDetail .rd__note') || {}).innerText || '' }; }""")
     report("goods_modal", goods_modal)
     check("goods_modal_photo", goods_modal["open"] is True
           and goods_modal["photoClass"] is True and goods_modal["videoClass"] is False
-          and goods_modal["src"].startswith("goods-engraving-case.jpg")
+          and goods_modal["src"] == "goods-engraving-case.jpg"
           and goods_modal["loaded"] is True
           and goods_modal["natural"] == [1024, 1024]
           and goods_modal["fit"] == "contain"
@@ -1780,9 +1900,59 @@ def run(pw):
           and goods_modal["drawn"] is not None
           # 1:1 사진이므로 가로·세로가 같게 그려져야 한다 (비율 왜곡 없음)
           and abs(goods_modal["drawn"][0] - goods_modal["drawn"][1]) <= 1
-          and goods_modal["drawn"][0] >= 300)
+          and goods_modal["drawn"][0] >= 300
+          and "구성 전체" in goods_modal["mainAlt"])
+    check("goods_modal_thumbs", len(goods_modal["thumbs"]) == 2
+          and [x["label"] for x in goods_modal["thumbs"]] == ["구성 전체", "포장 완료"]
+          and [x["src"] for x in goods_modal["thumbs"]] == ["goods-engraving-case.jpg", "goods-engraving-packed.jpg"]
+          and all(x["imgLoaded"] for x in goods_modal["thumbs"])
+          and [x["pressed"] for x in goods_modal["thumbs"]] == ["true", "false"])
     check("goods_modal_note_actual", "실제 납품" in goods_modal["note"] and "구성 안내입니다" not in goods_modal["note"])
     page.screenshot(path=OUT + "/verify-showcase-modal-goods.png")
+    # 썸네일 두 번째(포장 완료)를 눌러 큰 사진이 바뀌는지
+    page.click('#reelMedia .mshot[data-shot="1"]')
+    page.wait_for_timeout(500)
+    goods_modal_2 = page.evaluate("""() => {
+        const img = document.querySelector('#reelMedia .mmedia__photo');
+        const media = document.getElementById('reelMedia').getBoundingClientRect();
+        const ib = img ? img.getBoundingClientRect() : null;
+        let drawn = null;
+        if (img && img.naturalWidth) {
+          const s = Math.min(ib.width / img.naturalWidth, ib.height / img.naturalHeight);
+          drawn = [Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s)];
+        }
+        const shots = Array.from(document.querySelectorAll('#reelMedia .mshot'));
+        return { open: !document.getElementById('reelModal').hidden,
+                 src: img ? (img.currentSrc || img.src || '').split('/').pop().split('?')[0] : '',
+                 loaded: !!img && img.complete && img.naturalWidth > 0,
+                 natural: img ? [img.naturalWidth, img.naturalHeight] : null,
+                 fit: img ? getComputedStyle(img).objectFit : '',
+                 drawn: drawn,
+                 media: [Math.round(media.width), Math.round(media.height)],
+                 pressed: shots.map(b => b.getAttribute('aria-pressed')),
+                 focus: document.activeElement ? document.activeElement.getAttribute('data-shot') : null,
+                 mainAlt: img ? img.getAttribute('alt') || '' : '',
+                 video: !!document.querySelector('#reelMedia video') }; }""")
+    report("goods_modal_second", goods_modal_2)
+    check("goods_modal_switch_packed", goods_modal_2["open"] is True
+          and goods_modal_2["src"] == "goods-engraving-packed.jpg"
+          and goods_modal_2["loaded"] is True and goods_modal_2["natural"] == [1024, 1024]
+          and goods_modal_2["fit"] == "contain" and goods_modal_2["video"] is False
+          and goods_modal_2["drawn"] is not None
+          and abs(goods_modal_2["drawn"][0] - goods_modal_2["drawn"][1]) <= 1
+          and goods_modal_2["drawn"][0] >= 300
+          and goods_modal_2["pressed"] == ["false", "true"]
+          and goods_modal_2["focus"] == "1"
+          and "포장 완료" in goods_modal_2["mainAlt"])
+    page.screenshot(path=OUT + "/verify-showcase-modal-goods-packed.png")
+    # 키보드 좌우 화살표로도 사진이 바뀌고, 한 바퀴 돌아 첫 장으로 돌아오는지
+    page.keyboard.press("ArrowRight")
+    page.wait_for_timeout(400)
+    back_first = page.evaluate("""() => ({ src: (document.querySelector('#reelMedia .mmedia__photo').src || '').split('/').pop().split('?')[0],
+        pressed: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.getAttribute('aria-pressed')) })""")
+    report("goods_modal_arrow", back_first)
+    check("goods_modal_arrow_cycles", back_first["src"] == "goods-engraving-case.jpg"
+          and back_first["pressed"] == ["true", "false"])
     page.keyboard.press("Escape")
     page.wait_for_timeout(300)
 
@@ -1991,6 +2161,57 @@ def run(pw):
     mp.click(".modal__x")
     mp.wait_for_timeout(300)
     report("mobile_modal_closed", mp.evaluate("() => document.getElementById('reelModal').hidden"))
+    # 모바일(390px) 굿즈 각인 모달: 두 장 썸네일이 한 줄에 들어가고, 눌러서 바로 전환되는지
+    mp.evaluate("() => document.querySelectorAll('.reel')[2].scrollIntoView({block: 'center', behavior: 'instant'})")
+    mp.wait_for_timeout(400)
+    mp.click(".reel:nth-child(3) .reel__cta")
+    mp.wait_for_timeout(600)
+    mgal = mp.evaluate("""() => {
+        const modal = document.getElementById('reelModal');
+        const img = document.querySelector('#reelMedia .mmedia__photo');
+        const media = document.getElementById('reelMedia').getBoundingClientRect();
+        const ib = img ? img.getBoundingClientRect() : null;
+        const shots = Array.from(document.querySelectorAll('#reelMedia .mshot'));
+        const panel = document.querySelector('.modal__panel').getBoundingClientRect();
+        const w = document.documentElement.clientWidth;
+        let drawn = null;
+        if (img && img.naturalWidth) {
+          const s = Math.min(ib.width / img.naturalWidth, ib.height / img.naturalHeight);
+          drawn = [Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s)];
+        }
+        return { open: !modal.hidden,
+                 photoClass: modal.classList.contains('modal--photo'),
+                 src: img ? (img.currentSrc || img.src || '').split('/').pop().split('?')[0] : '',
+                 loaded: !!img && img.complete && img.naturalWidth > 0,
+                 drawn: drawn,
+                 media: [Math.round(media.width), Math.round(media.height)],
+                 inMedia: drawn ? drawn[0] <= Math.round(media.width) + 1 && drawn[1] <= Math.round(media.height) + 1 : false,
+                 thumbs: shots.map(b => ({ label: b.querySelector('span').innerText.trim(),
+                                           right: Math.round(b.getBoundingClientRect().right) })),
+                 sameRow: shots.length === 2
+                          && Math.round(shots[0].getBoundingClientRect().top) == Math.round(shots[1].getBoundingClientRect().top),
+                 noOverflow: panel.right <= w + 1 && shots.every(b => b.getBoundingClientRect().right <= w + 1),
+                 panel: [Math.round(panel.width), Math.round(panel.height)] }; }""")
+    report("mobile_goods_gallery", mgal)
+    check("mobile_goods_gallery_ok", mgal["open"] is True and mgal["photoClass"] is True
+          and mgal["src"] == "goods-engraving-case.jpg" and mgal["loaded"] is True
+          and mgal["drawn"] is not None
+          and abs(mgal["drawn"][0] - mgal["drawn"][1]) <= 1
+          and mgal["inMedia"] is True
+          and [x["label"] for x in mgal["thumbs"]] == ["구성 전체", "포장 완료"]
+          and mgal["sameRow"] is True and mgal["noOverflow"] is True)
+    mp.screenshot(path=OUT + "/verify-showcase-modal-goods-390.png")
+    mp.tap('#reelMedia .mshot[data-shot="1"]')
+    mp.wait_for_timeout(500)
+    mgal2 = mp.evaluate("""() => ({ src: (document.querySelector('#reelMedia .mmedia__photo').src || '').split('/').pop().split('?')[0],
+        pressed: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.getAttribute('aria-pressed')),
+        loaded: (() => { const i = document.querySelector('#reelMedia .mmedia__photo'); return i.complete && i.naturalWidth > 0; })() })""")
+    report("mobile_goods_gallery_second", mgal2)
+    check("mobile_goods_gallery_switch", mgal2["src"] == "goods-engraving-packed.jpg"
+          and mgal2["pressed"] == ["false", "true"] and mgal2["loaded"] is True)
+    mp.screenshot(path=OUT + "/verify-showcase-modal-goods-packed-390.png")
+    mp.click(".modal__x")
+    mp.wait_for_timeout(300)
     mp.evaluate("() => window.scrollTo(0,0)")
     mp.wait_for_timeout(200)
     # 모바일 유니머니: 접힌 상태 · 탭으로 펼침

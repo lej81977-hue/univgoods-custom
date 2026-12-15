@@ -34,12 +34,12 @@
       "reel.pending": "촬영본 준비 중",
       "reel.open2": "구성 보기",
       "reel.live": "실제 제작 사례",
-      "reel.live.photo": "실제 제작 사례",
+      "reel.live.photo": "실제 제작 사례 · 사진 2장",
       "reel.case": "실제 납품 사례 보기",
       "reel.close": "구성 닫기",
       "reel.open.gown": "학사 · 석사 · 박사 학위복 구성 열기",
       "reel.open.jacket": "학교 점퍼 구성 열기",
-      "reel.open.goods": "굿즈 각인 실제 제작 사례 사진 열기",
+      "reel.open.goods": "굿즈 각인 실제 제작 사례 사진 2장 열기",
       "reel.open.cert": "상장케이스 · 학위기 · 상장내지 · 상패 구성 열기",
       "reel.open.gift": "행사 선물세트 실제 제작 사례 영상 열기",
       "reel.open.sanjini": "산지니 탈인형 대여 안내 영상 열기",
@@ -52,7 +52,11 @@
       "um.state": "학과 코드를 조회하면 이곳에 잔여 유니머니와 출고·차감 내역이 표시됩니다.",
       "rd.note.actual": "실제 납품·제작 사례 영상입니다.",
       "rd.note.goods": "실제 납품한 구성입니다. 자수 타월 · 각인 텀블러 · 전용 패키지 박스로 보내드렸습니다.",
-      "goods.photoAlt": "굿즈 각인 실제 제작 사례 — 자수 타월, 각인 텀블러, 전용 패키지 박스",
+      "goods.photoAlt": "굿즈 각인 실제 제작 사례 구성 전체 — 자수 타월, 각인 텀블러, 전용 패키지 박스",
+      "goods.photoAlt2": "굿즈 각인 실제 제작 사례 포장 완료 — 박스에 담아 포장을 마친 자수 타월과 각인 텀블러",
+      "goods.shot.full": "구성 전체",
+      "goods.shot.packed": "포장 완료",
+      "goods.shots": "사진 선택",
       "rd.caseKick": "실제 납품 사례",
       "rd.rentalKick": "탈인형 대여",
       "rd.rental": "대여 · 기부 안내",
@@ -249,13 +253,13 @@
       "reel.pending": "Footage in production",
       "reel.open2": "See what's in it",
       "reel.live": "Actual production footage",
-      "reel.live.photo": "Actual delivered set",
+      "reel.live.photo": "Actual set · 2 photos",
       "reel.case": "See delivery cases",
       "reel.close": "Close",
       "reel.open.gown": "Open the gown details",
       "reel.open.jacket": "Open the class jacket details",
       "reel.open.cert": "Open the certificate case and plaque details",
-      "reel.open.goods": "Open the engraved goods delivery case photo",
+      "reel.open.goods": "Open the two engraved goods delivery case photos",
       "reel.open.gift": "Open the event gift set production video",
       "reel.open.sanjini": "Open the Sanjini mascot rental guide video",
       "reel.live.sanjini": "Rental guide video",
@@ -267,7 +271,11 @@
       "um.state": "Enter a department code and the remaining UniMoney and deduction history appear here.",
       "rd.note.actual": "Actual production & delivery footage.",
       "rd.note.goods": "A set we actually delivered: an embroidered towel, an engraved tumbler and a custom package box.",
-      "goods.photoAlt": "Delivered engraved goods set — embroidered towel, engraved tumbler and custom package box",
+      "goods.photoAlt": "Delivered engraved goods, full set — embroidered towel, engraved tumbler and custom package box",
+      "goods.photoAlt2": "Delivered engraved goods, packed — the embroidered towel and engraved tumbler packed into the custom box",
+      "goods.shot.full": "Full set",
+      "goods.shot.packed": "Packed box",
+      "goods.shots": "Choose a photo",
       "rd.caseKick": "Delivered case",
       "rd.rentalKick": "Mascot rental",
       "rd.rental": "Rental & donation",
@@ -983,6 +991,8 @@
   var modalDetail = document.getElementById("reelDetail");
   var activeReel = null;
   var lastFocus = null;
+  /* 사진이 여러 장인 카드(굿즈 각인)에서 지금 크게 보는 사진 번호 */
+  var photoIndex = 0;
 
   function renderReel(card) {
     if (!card || !modal) return;
@@ -993,15 +1003,42 @@
     var plateNote = card.querySelector(".reel__plateS");
     var tTitle = title ? title.textContent : "";
     var videoSrc = card.getAttribute("data-video");
-    var photoSrc = card.getAttribute("data-photo");
-    var photoImg = card.querySelector(".reel__photo");
+    var shots = Array.prototype.slice.call(card.querySelectorAll(".reel__photo"));
+    var photoSrc = card.getAttribute("data-photo") || (shots.length ? shots[0].getAttribute("src") : "");
     modal.classList.remove("modal--video", "modal--photo");
 
     if (photoSrc) {
+      /* 사진 납품 사례: 메인 사진 아래에 썸네일 버튼을 두어 한 장씩 바로 바꿔 크게 본다 */
+      if (photoIndex >= shots.length) photoIndex = 0;
+      var mainShot = shots[photoIndex] || null;
+      var mainAlt = mainShot ? (mainShot.getAttribute("alt") || tTitle) : tTitle;
+      var mainSrc = mainShot ? mainShot.getAttribute("src") : photoSrc;
+      var shotBtns = "";
+      if (shots.length > 1) {
+        shotBtns = '<div class="mgallery__thumbs" role="group" aria-label="' + esc(t("goods.shots")) + '">' +
+          shots.map(function (im, i) {
+            var labelKey = im.getAttribute("data-label") || "";
+            return '<button class="mshot" type="button" data-shot="' + i + '"' +
+              ' aria-pressed="' + (i === photoIndex ? "true" : "false") + '">' +
+              '<img src="' + esc(im.getAttribute("src")) + '" width="64" height="64" alt=""' +
+              ' loading="lazy" decoding="async">' +
+              '<span>' + esc(labelKey ? t(labelKey) : "") + '</span></button>';
+          }).join("") + "</div>";
+      }
       modal.classList.add("modal--photo");
       modalMedia.innerHTML = '<div class="mmedia mmedia--photo">' +
-        '<img class="mmedia__photo" src="' + esc(photoSrc) + '" width="1024" height="1024"' +
-        ' alt="' + esc(photoImg ? photoImg.getAttribute("alt") || tTitle : tTitle) + '"></div>';
+        '<div class="mgallery__main"><img class="mmedia__photo" src="' + esc(mainSrc) + '"' +
+        ' width="1024" height="1024" alt="' + esc(mainAlt) + '"></div>' + shotBtns + "</div>";
+      Array.prototype.forEach.call(modalMedia.querySelectorAll(".mshot"), function (b) {
+        b.addEventListener("click", function () {
+          var i = parseInt(b.getAttribute("data-shot"), 10) || 0;
+          if (i === photoIndex) return;
+          photoIndex = i;
+          renderReel(activeReel);
+          var again = modalMedia.querySelector('.mshot[data-shot="' + i + '"]');
+          if (again) again.focus();
+        });
+      });
     } else if (videoSrc) {
       var poster = card.getAttribute("data-poster") || "";
       modal.classList.add("modal--video");
@@ -1042,6 +1079,7 @@
     if (!modal || !card) return;
     lastFocus = document.activeElement;
     activeReel = card;
+    photoIndex = 0;              /* 열 때는 늘 첫 장(구성 전체)부터 */
     renderReel(card);
     modal.hidden = false;
     document.body.classList.add("is-locked");
@@ -1108,6 +1146,18 @@
     document.addEventListener("keydown", function (e) {
       if (modal.hidden) return;
       if (e.key === "Escape") { closeReel(); return; }
+      /* 사진이 두 장 이상이면 좌우 화살표로도 사진을 바꿔 볼 수 있게 */
+      if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && modal.classList.contains("modal--photo")) {
+        var shots = modalMedia.querySelectorAll(".mshot");
+        if (shots.length > 1) {
+          e.preventDefault();
+          photoIndex = (photoIndex + (e.key === "ArrowRight" ? 1 : shots.length - 1)) % shots.length;
+          renderReel(activeReel);
+          var on = modalMedia.querySelector('.mshot[data-shot="' + photoIndex + '"]');
+          if (on) on.focus();
+          return;
+        }
+      }
       if (e.key !== "Tab") return;
       var focusables = modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
       if (!focusables.length) return;
