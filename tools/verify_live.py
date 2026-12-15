@@ -622,8 +622,17 @@ def run(pw):
           and lgate["kick"] == "기관 담당자 인증"
           and lgate["note"] == "부여받은 학과 코드와 비밀번호를 입력하시면 학과에서 이용 중인 항목만 열립니다."
           and lgate["hasUni"] is False)
-    page.locator("#unimoney .wrap").screenshot(path=ROOT + "/verify-live-unimoney-gate-1440.png")
-
+    # 접힌 바와 인증 게이트가 함께 보이도록 두 요소를 감싸는 구간을 문서 기준으로 잘라 담는다
+    page.evaluate("() => document.querySelector('#unimoney').scrollIntoView({block: 'start', behavior: 'instant'})")
+    page.wait_for_timeout(400)
+    gate_box = page.evaluate("""() => {
+        const bar = document.querySelector('#unimoney .umquiet__bar').getBoundingClientRect();
+        const gate = document.getElementById('umGate').getBoundingClientRect();
+        const y = bar.top + window.scrollY - 10;
+        return { x: 0, y: Math.round(y), width: document.documentElement.clientWidth,
+                 height: Math.round(gate.bottom + window.scrollY - y) + 32 };
+    }""")
+    page.screenshot(path=ROOT + "/verify-live-unimoney-gate-1440.png", clip=gate_box, full_page=True)
     chips = demo_chips(page)
     report("live_chips", {"shown": chips["shown"], "count": len(chips["chips"])})
     # 서버 모드에서는 CSS(body.is-server)로 숨기고 DOM 에는 남겨 둔다 — 화면에 보이지만 않으면 된다
