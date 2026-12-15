@@ -25,7 +25,7 @@ BASE = "https://sanjinimall.com/"
 CACHE_VERSION = "?v=20261214p"
 # 이번 배포(굿즈 각인 실제 제작 사례 사진 반영)에서 올린 캐시 버전
 CSS_VERSION = "20261215a"
-JS_VERSION = "20261215a"
+JS_VERSION = "20261215b"
 DEPT_CODE = os.environ.get("SJ_DEPT_CODE", "")
 DEPT_PW = os.environ.get("SJ_DEPT_PW", "")
 # 관리자 비밀번호는 저장소에 두지 않는다. 문의 내역 화면까지 라이브에서 확인할 때만 환경변수로 넘긴다.

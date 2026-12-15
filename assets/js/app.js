@@ -52,6 +52,7 @@
       "um.state": "학과 코드를 조회하면 이곳에 잔여 유니머니와 출고·차감 내역이 표시됩니다.",
       "rd.note.actual": "실제 납품·제작 사례 영상입니다.",
       "rd.note.goods": "실제 납품한 구성입니다. 자수 타월 · 각인 텀블러 · 전용 패키지 박스로 보내드렸습니다.",
+      "goods.photoAlt": "굿즈 각인 실제 제작 사례 — 자수 타월, 각인 텀블러, 전용 패키지 박스",
       "rd.caseKick": "실제 납품 사례",
       "rd.rentalKick": "탈인형 대여",
       "rd.rental": "대여 · 기부 안내",
@@ -266,6 +267,7 @@
       "um.state": "Enter a department code and the remaining UniMoney and deduction history appear here.",
       "rd.note.actual": "Actual production & delivery footage.",
       "rd.note.goods": "A set we actually delivered: an embroidered towel, an engraved tumbler and a custom package box.",
+      "goods.photoAlt": "Delivered engraved goods set — embroidered towel, engraved tumbler and custom package box",
       "rd.caseKick": "Delivered case",
       "rd.rentalKick": "Mascot rental",
       "rd.rental": "Rental & donation",
@@ -463,6 +465,10 @@
     document.querySelectorAll("[data-i18n-aria]").forEach(function (el) {
       var k = el.getAttribute("data-i18n-aria");
       if (dict[k] !== undefined) el.setAttribute("aria-label", dict[k]);
+    });
+    document.querySelectorAll("[data-i18n-alt]").forEach(function (el) {
+      var k = el.getAttribute("data-i18n-alt");
+      if (dict[k] !== undefined) el.setAttribute("alt", dict[k]);
     });
 
     document.documentElement.setAttribute("lang", lang);
