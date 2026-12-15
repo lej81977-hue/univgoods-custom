@@ -629,11 +629,10 @@ def run(pw):
         return lead.indexOf('학교 행사') >= 0 && lead.indexOf('학생들') < 0
             && c1.indexOf('학교 행사') >= 0 && c1.indexOf('동아리') < 0; }"""))
     # 2026-12-14 사용자 요청: 6번째 카드 '상장케이스 · 학위기 · 상장내지 · 상패'
+    # 2026-12-15: 카탈로그 플레이트('촬영본 준비 중')를 거두고 상패 실물 사진 두 장으로 바꿨다 (아래 cert_photo_card)
     cert = page.evaluate("""() => { const r = document.querySelectorAll('.reel')[5];
         const radio = document.querySelector('input[name=\"kind\"][value=\"상장케이스 · 학위기 · 상장내지 · 상패 제작\"]');
         return { title: r.querySelector('.reel__h').innerText.trim(),
-                 plate: r.querySelector('.reel__plateT').innerText.trim(),
-                 spec: r.querySelector('.reel__plateSpec').innerText.trim(),
                  tag: r.querySelector('.reel__tag').innerText.trim(),
                  lead: r.querySelector('.reel__lead').textContent.trim(),
                  flag: r.querySelector('.reel__flag').innerText.trim(),
@@ -642,9 +641,7 @@ def run(pw):
                  radio: !!radio }; }""")
     report("cert_card", cert)
     check("cert_card_ok", cert["title"] == "상장케이스 · 학위기 · 상장내지 · 상패"
-          and cert["plate"] == "상장케이스 · 학위기 · 상장내지 · 상패"
           and cert["tag"] == "인쇄 · 맞춤 제작"
-          and cert["spec"] == "일반 상장케이스 · 학위기 · 상장내지 · 상패"
           and cert["lead"] == "수여식과 학위수여식에 어울리는 품격 있는 맞춤 제작."
           and cert["flag"] == "학교 로고 금박 · 내지 인쇄"
           and len(cert["items"]) == 4
@@ -826,6 +823,105 @@ def run(pw):
     check("jacket_photo_note_actual", jacket_card["note"] == "rd.note.jacket"
           and "학교 점퍼" in jacket_card["noteText"]
           and "준비되는 대로" not in jacket_card["noteText"])
+    # 2026-12-15 사용자 요청: 6번째 카드 '상장케이스 · 학위기 · 상장내지 · 상패'에도 상패 실물 사진 두 장
+    # (크리스탈 감사패 plaque-crystal / 원목 추대패 plaque-wood)을 같은 구조(3초 교차 전환 · 점 표시 · 모달 썸네일)로.
+    cert_photo = page.evaluate("""() => {
+        const r = document.querySelectorAll('.reel')[5];
+        const imgs = Array.from(r.querySelectorAll('.reel__photo'));
+        const b = imgs[1] || null;
+        const btn = r.querySelector('.reel__media');
+        const media = btn.getBoundingClientRect();
+        const cells = imgs.map(img => {
+          const x = img.getBoundingClientRect();
+          return { src: (img.getAttribute('src') || '').split('?')[0],
+                   natural: [img.naturalWidth, img.naturalHeight],
+                   loaded: img.complete && img.naturalWidth > 0,
+                   fit: getComputedStyle(img).objectFit,
+                   label: img.getAttribute('data-label') || '',
+                   alt: img.getAttribute('alt') || '',
+                   i18nAlt: img.getAttribute('data-i18n-alt') || '',
+                   fills: Math.abs(x.width - media.width) <= 4 && Math.abs(x.height - media.height) <= 4 };
+        });
+        let swap = null;
+        if (b) {
+          const an = b.getAnimations();
+          if (an.length) {
+            const anim = an[0];
+            const ps = anim.playState;
+            anim.pause();
+            anim.currentTime = 200;
+            const off = parseFloat(getComputedStyle(b).opacity);
+            anim.currentTime = 3100;
+            const on = parseFloat(getComputedStyle(b).opacity);
+            if (ps === 'running') anim.play();
+            swap = { off: off, on: on,
+                     name: getComputedStyle(b).animationName,
+                     dur: getComputedStyle(b).animationDuration,
+                     iter: getComputedStyle(b).animationIterationCount };
+          }
+        }
+        const dots = r.querySelectorAll('.reel__dots i');
+        return { photo: r.getAttribute('data-photo') || '',
+                 orient: r.getAttribute('data-photo-orient') || '',
+                 live: r.classList.contains('reel--live'),
+                 photoCard: r.classList.contains('reel--photo'),
+                 kicker: r.getAttribute('data-kicker') || '',
+                 label: (r.querySelector('.reel__open') || {}).innerText || '',
+                 plateGone: r.querySelector('.reel__plate') === null,
+                 plateText: r.innerText.indexOf('촬영본 준비 중') >= 0 || r.innerText.indexOf('구성 보기') >= 0,
+                 count: imgs.length,
+                 cells: cells,
+                 swap: swap,
+                 dots: dots.length,
+                 dotsAnimated: dots.length === 2 && Array.from(dots).every(d => d.getAnimations().length > 0),
+                 aria: btn.getAttribute('aria-label') || '',
+                 note: (r.querySelector('.rd__note') || {}).getAttribute('data-i18n') || '',
+                 noteText: (r.querySelector('.rd__note') || {}).innerText || '',
+                 title: r.querySelector('.reel__h').innerText.trim() }; }""")
+    report("cert_photo_card", cert_photo)
+    ccells = cert_photo["cells"]
+    check("cert_photo_card_two", cert_photo["count"] == 2
+          and ccells[0]["src"] == "assets/img/plaque-crystal.jpg"
+          and ccells[1]["src"] == "assets/img/plaque-wood.jpg"
+          and all(c["loaded"] is True and c["natural"] == [1024, 1024] for c in ccells)
+          and all(c["fit"] == "cover" and c["fills"] is True for c in ccells)
+          and ccells[0]["label"] == "cert.shot.crystal" and ccells[1]["label"] == "cert.shot.wood"
+          and ccells[0]["i18nAlt"] == "cert.photoAlt" and ccells[1]["i18nAlt"] == "cert.photoAlt2"
+          and "크리스탈" in ccells[0]["alt"] and "원목" in ccells[1]["alt"])
+    # 사진 설명에 학교 고유 이름(부산대·PNU)은 쓰지 않는다 — 금지어 검사와 같은 기준
+    check("cert_photo_alt_plain", all(k not in c["alt"] for c in ccells for k in ("부산대", "PNU"))
+          and all(c["alt"].strip() for c in ccells))
+    check("cert_photo_card_crossfade", cert_photo["swap"] is not None
+          and cert_photo["swap"]["name"] == "reelPhotoSwap"
+          and cert_photo["swap"]["dur"] == "6s"
+          and cert_photo["swap"]["iter"] == "infinite"
+          and cert_photo["swap"]["off"] < 0.05 and cert_photo["swap"]["on"] > 0.95
+          and cert_photo["dots"] == 2 and cert_photo["dotsAnimated"] is True)
+    check("cert_photo_card_ok", cert_photo["live"] is True and cert_photo["photoCard"] is True
+          and cert_photo["plateGone"] is True and cert_photo["plateText"] is False
+          and cert_photo["kicker"] == "rd.caseKick"
+          and cert_photo["label"] == "실제 제작 사례 · 사진 2장"
+          and cert_photo["title"] == "상장케이스 · 학위기 · 상장내지 · 상패"
+          and cert_photo["photo"].startswith("assets/img/plaque-crystal.jpg")
+          and "사진 2장" in cert_photo["aria"])
+    check("cert_photo_note_actual", cert_photo["note"] == "rd.note.cert"
+          and "실제 제작" in cert_photo["noteText"]
+          and "크리스탈" in cert_photo["noteText"] and "원목" in cert_photo["noteText"]
+          and "준비되는 대로" not in cert_photo["noteText"]
+          and "구성 안내입니다" not in cert_photo["noteText"])
+    # 움직임 줄이기 설정이면 상패 사진도 첫 장만 고정
+    page.emulate_media(reduced_motion="reduce")
+    page.wait_for_timeout(300)
+    cert_rm = page.evaluate("""() => { const r = document.querySelectorAll('.reel')[5];
+        const imgs = r.querySelectorAll('.reel__photo');
+        return { bOpacity: parseFloat(getComputedStyle(imgs[1]).opacity),
+                 bAnim: getComputedStyle(imgs[1]).animationName,
+                 aOpacity: parseFloat(getComputedStyle(imgs[0]).opacity) }; }""")
+    report("cert_photo_reduced_motion", cert_rm)
+    check("cert_photo_reduced_motion_ok", cert_rm["bAnim"] == "none" and cert_rm["bOpacity"] < 0.05
+          and cert_rm["aOpacity"] > 0.95)
+    page.emulate_media(reduced_motion="no-preference")
+    page.wait_for_timeout(250)
     # 2026-12-14: '받는 분이 먼저 보는 것' 영역은 카드·모달 모두에서 삭제됨
     report("showcase_react_left", page.evaluate("""() => ({
         cards: document.querySelectorAll('.reel__pts, .reel__plabel').length,
@@ -1632,9 +1728,8 @@ def run(pw):
     report("en_cert_copy", page.evaluate("""() => { const r = document.querySelectorAll('.reel')[5];
         const k6 = document.querySelector('[data-i18n=\"f.kind6\"]');
         return { title: r.querySelector('.reel__h').innerText.trim(),
-                 plate: r.querySelector('.reel__plateT').innerText.trim(),
+                 label: (r.querySelector('.reel__open') || {}).innerText || '',
                  tag: r.querySelector('.reel__tag').innerText.trim(),
-                 spec: r.querySelector('.reel__plateSpec').innerText.trim(),
                  items: Array.from(r.querySelectorAll('.reel__detail .rd__list li')).map(li => li.textContent.trim()),
                  kind6: k6 ? k6.innerText.trim() : '' }; }"""))
     check("en_cert_copy_ok", page.evaluate("""() => { const r = document.querySelectorAll('.reel')[5];
@@ -1712,6 +1807,46 @@ def run(pw):
           and en_gallery_modal["labels"] == ["Full set", "Packed box"]
           and en_gallery_modal["kicker"] == "Delivered case"
           and not re.search(r"[\uAC00-\uD7A3]", en_gallery_modal["mainAlt"] or "x"))
+    # 2026-12-15: 상장·상패 카드의 상패 사진 두 장(크리스탈 · 원목)도 영문 라벨·사진 설명·안내 문구로
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+    en_cert_gallery = page.evaluate("""() => { const r = document.querySelectorAll('.reel')[5];
+        const imgs = Array.from(r.querySelectorAll('.reel__photo'));
+        return { label: r.querySelector('.reel__open').innerText.trim(),
+                 aria: r.querySelector('.reel__media').getAttribute('aria-label'),
+                 alts: imgs.map(i => i.getAttribute('alt')),
+                 note: (r.querySelector('.rd__note') || {}).innerText || '',
+                 hangul: (r.innerText.match(/[\uAC00-\uD7A3]/g) || []).length }; }""")
+    report("en_cert_gallery_card", en_cert_gallery)
+    check("en_cert_gallery_card_ok", en_cert_gallery["label"] == "Actual set · 2 photos"
+          and "two" in en_cert_gallery["aria"]
+          and len(en_cert_gallery["alts"]) == 2
+          and all(a and not re.search(r"[\uAC00-\uD7A3]", a) for a in en_cert_gallery["alts"])
+          and "plaque" in en_cert_gallery["note"].lower())
+    page.click(".reel:nth-child(6) .reel__cta")
+    page.wait_for_timeout(600)
+    en_cert_modal = page.evaluate("""() => {
+        const group = document.querySelector('#reelMedia .mgallery__thumbs');
+        const img = document.querySelector('#reelMedia .mmedia__photo');
+        return { open: !document.getElementById('reelModal').hidden,
+                 title: document.getElementById('reelTitle').innerText.trim(),
+                 kicker: document.querySelector('#reelModal .modal__kicker').innerText.trim(),
+                 labels: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.querySelector('span').innerText.trim()),
+                 group: group ? group.getAttribute('aria-label') : '',
+                 mainAlt: img ? img.getAttribute('alt') || '' : '',
+                 note: (document.querySelector('#reelDetail .rd__note') || {}).innerText || '',
+                 hangul: (document.querySelector('#reelMedia').innerText.match(/[\uAC00-\uD7A3]/g) || []).length };
+    }""")
+    report("en_cert_gallery_modal", en_cert_modal)
+    check("en_cert_gallery_modal_ok", en_cert_modal["open"] is True
+          and en_cert_modal["title"] == "Certificate case · diploma · inserts · plaques"
+          and en_cert_modal["labels"] == ["Crystal plaque", "Wooden plaque"]
+          and en_cert_modal["kicker"] == "Delivered case"
+          and en_cert_modal["group"] == "Choose a photo"
+          and en_cert_modal["hangul"] == 0
+          and not re.search(r"[\uAC00-\uD7A3]", en_cert_modal["mainAlt"] or "x"))
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
     # 모달을 연 채로는 상단 언어 버튼이 가려지므로(배경막), 닫은 뒤 언어를 바꿔 모달 문구를 다시 본다
     page.keyboard.press("Escape")
     page.wait_for_timeout(300)
@@ -1987,13 +2122,44 @@ def run(pw):
     page.wait_for_timeout(300)
 
     # 2026-12-14 상장케이스 · 학위기 · 상장내지 · 상패 모달
+    # 2026-12-15: 모달도 상패 실물 사진 두 장(크리스탈 · 원목)을 비율 그대로 보여 주고 썸네일로 바꿔 본다
     page.click(".reel:nth-child(6) .reel__media")
-    page.wait_for_timeout(400)
-    cert_modal = page.evaluate("""() => ({ open: !document.getElementById('reelModal').hidden,
-        title: document.getElementById('reelTitle').innerText.trim(),
-        tag: document.getElementById('reelTag').innerText.trim(),
-        items: Array.from(document.querySelectorAll('#reelDetail .rd__list li')).map(li => li.innerText.trim()),
-        plate: document.querySelector('#reelMedia .mmedia__plate') ? document.querySelector('#reelMedia .mmedia__plate').innerText.trim() : '' })""")
+    page.wait_for_timeout(500)
+    cert_modal = page.evaluate("""() => {
+        const modal = document.getElementById('reelModal');
+        const img = document.querySelector('#reelMedia .mmedia__photo');
+        const media = document.getElementById('reelMedia').getBoundingClientRect();
+        const ib = img ? img.getBoundingClientRect() : null;
+        let drawn = null;
+        if (img && img.naturalWidth) {
+          const s = Math.min(ib.width / img.naturalWidth, ib.height / img.naturalHeight);
+          drawn = [Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s)];
+        }
+        const shots = Array.from(document.querySelectorAll('#reelMedia .mshot'));
+        return { open: !modal.hidden,
+                 title: document.getElementById('reelTitle').innerText.trim(),
+                 tag: document.getElementById('reelTag').innerText.trim(),
+                 kicker: document.querySelector('#reelModal .modal__kicker').innerText.trim(),
+                 items: Array.from(document.querySelectorAll('#reelDetail .rd__list li')).map(li => li.innerText.trim()),
+                 plate: document.querySelector('#reelMedia .mmedia__plate') ? document.querySelector('#reelMedia .mmedia__plate').innerText.trim() : '',
+                 photoClass: modal.classList.contains('modal--photo'),
+                 videoClass: modal.classList.contains('modal--video'),
+                 video: !!document.querySelector('#reelMedia video'),
+                 src: img ? (img.currentSrc || img.src || '').split('/').pop().split('?')[0] : '',
+                 loaded: !!img && img.complete && img.naturalWidth > 0,
+                 natural: img ? [img.naturalWidth, img.naturalHeight] : null,
+                 fit: img ? getComputedStyle(img).objectFit : '',
+                 drawn: drawn,
+                 media: [Math.round(media.width), Math.round(media.height)],
+                 inside: drawn ? drawn[0] <= Math.round(media.width) + 1 && drawn[1] <= Math.round(media.height) + 1 : false,
+                 mainAlt: img ? img.getAttribute('alt') || '' : '',
+                 thumbs: shots.map(b => ({ label: b.querySelector('span').innerText.trim(),
+                                           pressed: b.getAttribute('aria-pressed'),
+                                           src: (b.querySelector('img').getAttribute('src') || '').split('/').pop().split('?')[0],
+                                           imgLoaded: b.querySelector('img').complete && b.querySelector('img').naturalWidth > 0 })),
+                 group: document.querySelector('#reelMedia .mgallery__thumbs')
+                        ? document.querySelector('#reelMedia .mgallery__thumbs').getAttribute('aria-label') : '',
+                 note: (document.querySelector('#reelDetail .rd__note') || {}).innerText || '' }; }""")
     report("cert_modal", cert_modal)
     check("cert_modal_ok", cert_modal["open"] is True
           and cert_modal["title"] == "상장케이스 · 학위기 · 상장내지 · 상패"
@@ -2001,7 +2167,62 @@ def run(pw):
           and len(cert_modal["items"]) == 4
           and "상장내지" in " ".join(cert_modal["items"])
           and "상패" in " ".join(cert_modal["items"]))
+    check("cert_modal_photo", cert_modal["photoClass"] is True
+          and cert_modal["videoClass"] is False and cert_modal["video"] is False
+          and cert_modal["plate"] == ""
+          and cert_modal["src"] == "plaque-crystal.jpg"
+          and cert_modal["loaded"] is True and cert_modal["natural"] == [1024, 1024]
+          and cert_modal["fit"] == "contain" and cert_modal["inside"] is True
+          and cert_modal["drawn"] is not None
+          and abs(cert_modal["drawn"][0] - cert_modal["drawn"][1]) <= 1
+          and cert_modal["drawn"][0] >= 300
+          and cert_modal["kicker"] == "실제 납품 사례"
+          and "크리스탈" in cert_modal["mainAlt"])
+    check("cert_modal_thumbs", len(cert_modal["thumbs"]) == 2
+          and [x["label"] for x in cert_modal["thumbs"]] == ["크리스탈 상패", "원목 추대패"]
+          and [x["src"] for x in cert_modal["thumbs"]] == ["plaque-crystal.jpg", "plaque-wood.jpg"]
+          and all(x["imgLoaded"] for x in cert_modal["thumbs"])
+          and [x["pressed"] for x in cert_modal["thumbs"]] == ["true", "false"]
+          and cert_modal["group"] == "사진 선택")
+    check("cert_modal_note_actual", "실제 제작" in cert_modal["note"]
+          and "크리스탈" in cert_modal["note"] and "원목" in cert_modal["note"]
+          and "구성 안내입니다" not in cert_modal["note"])
     page.screenshot(path=OUT + "/verify-showcase-modal-cert.png")
+    page.click('#reelMedia .mshot[data-shot="1"]')
+    page.wait_for_timeout(600)
+    cert_wood = page.evaluate("""() => {
+        const img = document.querySelector('#reelMedia .mmedia__photo');
+        const ib = img ? img.getBoundingClientRect() : null;
+        let drawn = null;
+        if (img && img.naturalWidth) {
+          const s = Math.min(ib.width / img.naturalWidth, ib.height / img.naturalHeight);
+          drawn = [Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s)];
+        }
+        const shots = Array.from(document.querySelectorAll('#reelMedia .mshot'));
+        return { open: !document.getElementById('reelModal').hidden,
+                 src: (img && (img.currentSrc || img.src) || '').split('/').pop().split('?')[0],
+                 loaded: !!img && img.complete && img.naturalWidth > 0,
+                 fit: img ? getComputedStyle(img).objectFit : '',
+                 drawn: drawn,
+                 pressed: shots.map(b => b.getAttribute('aria-pressed')),
+                 focus: document.activeElement ? document.activeElement.getAttribute('data-shot') : null,
+                 mainAlt: img ? img.getAttribute('alt') || '' : '' }; }""")
+    report("cert_modal_wood", cert_wood)
+    check("cert_modal_switch_wood", cert_wood["open"] is True
+          and cert_wood["src"] == "plaque-wood.jpg" and cert_wood["loaded"] is True
+          and cert_wood["fit"] == "contain" and cert_wood["drawn"] is not None
+          and abs(cert_wood["drawn"][0] - cert_wood["drawn"][1]) <= 1
+          and cert_wood["pressed"] == ["false", "true"] and cert_wood["focus"] == "1"
+          and "원목" in cert_wood["mainAlt"])
+    page.screenshot(path=OUT + "/verify-showcase-modal-cert-wood.png")
+    # 좌우 화살표로도 상패 사진이 바뀌고 한 바퀴 돌아 첫 장으로 돌아오는지
+    page.keyboard.press("ArrowRight")
+    page.wait_for_timeout(400)
+    cert_cycle = page.evaluate("""() => ({ src: (document.querySelector('#reelMedia .mmedia__photo').src || '').split('/').pop().split('?')[0],
+        pressed: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.getAttribute('aria-pressed')) })""")
+    report("cert_modal_arrow", cert_cycle)
+    check("cert_modal_arrow_cycles", cert_cycle["src"] == "plaque-crystal.jpg"
+          and cert_cycle["pressed"] == ["true", "false"])
     page.keyboard.press("Escape")
     page.wait_for_timeout(300)
     # 카드 하단 '실제 납품 사례 보기' · 해당 카드의 사례 모달이 열린다
@@ -2507,6 +2728,58 @@ def run(pw):
     check("mobile_jacket_gallery_switch", mj2["src"] == "jacket-back.jpg"
           and mj2["pressed"] == ["false", "true"] and mj2["loaded"] is True)
     mp.screenshot(path=OUT + "/verify-showcase-modal-jacket-back-390.png")
+    mp.click(".modal__x")
+    mp.wait_for_timeout(300)
+    # 모바일(390px) 상장·상패 모달: 크리스탈·원목 두 장 썸네일이 한 줄에 들어가고 사진이 칸을 넘지 않는지
+    mp.evaluate("() => document.querySelectorAll('.reel')[5].scrollIntoView({block: 'center', behavior: 'instant'})")
+    mp.wait_for_timeout(400)
+    mp.click(".reel:nth-child(6) .reel__cta")
+    mp.wait_for_timeout(700)
+    mc = mp.evaluate("""() => {
+        const modal = document.getElementById('reelModal');
+        const img = document.querySelector('#reelMedia .mmedia__photo');
+        const media = document.getElementById('reelMedia').getBoundingClientRect();
+        const ib = img ? img.getBoundingClientRect() : null;
+        const shots = Array.from(document.querySelectorAll('#reelMedia .mshot'));
+        const panel = document.querySelector('.modal__panel').getBoundingClientRect();
+        const w = document.documentElement.clientWidth;
+        let drawn = null;
+        if (img && img.naturalWidth) {
+          const s = Math.min(ib.width / img.naturalWidth, ib.height / img.naturalHeight);
+          drawn = [Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s)];
+        }
+        return { open: !modal.hidden,
+                 photoClass: modal.classList.contains('modal--photo'),
+                 src: img ? (img.currentSrc || img.src || '').split('/').pop().split('?')[0] : '',
+                 loaded: !!img && img.complete && img.naturalWidth > 0,
+                 drawn: drawn,
+                 media: [Math.round(media.width), Math.round(media.height)],
+                 inMedia: drawn ? drawn[0] <= Math.round(media.width) + 1 && drawn[1] <= Math.round(media.height) + 1 : false,
+                 thumbs: shots.map(b => ({ label: b.querySelector('span').innerText.trim(),
+                                           top: Math.round(b.getBoundingClientRect().top),
+                                           right: Math.round(b.getBoundingClientRect().right) })),
+                 photoBottom: ib ? Math.round(ib.bottom) : 0,
+                 sameRow: shots.length === 2
+                          && Math.round(shots[0].getBoundingClientRect().top) == Math.round(shots[1].getBoundingClientRect().top),
+                 noOverflow: panel.right <= w + 1 && shots.every(b => b.getBoundingClientRect().right <= w + 1) }; }""")
+    report("mobile_cert_gallery", mc)
+    check("mobile_cert_gallery_ok", mc["open"] is True and mc["photoClass"] is True
+          and mc["src"] == "plaque-crystal.jpg" and mc["loaded"] is True
+          and mc["drawn"] is not None and mc["inMedia"] is True
+          and abs(mc["drawn"][0] - mc["drawn"][1]) <= 1
+          and [x["label"] for x in mc["thumbs"]] == ["크리스탈 상패", "원목 추대패"]
+          and mc["sameRow"] is True and mc["noOverflow"] is True
+          and all(x["top"] >= mc["photoBottom"] - 1 for x in mc["thumbs"]))
+    mp.screenshot(path=OUT + "/verify-showcase-modal-cert-390.png")
+    mp.tap('#reelMedia .mshot[data-shot="1"]')
+    mp.wait_for_timeout(600)
+    mc2 = mp.evaluate("""() => ({ src: (document.querySelector('#reelMedia .mmedia__photo').src || '').split('/').pop().split('?')[0],
+        pressed: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.getAttribute('aria-pressed')),
+        loaded: (() => { const i = document.querySelector('#reelMedia .mmedia__photo'); return i.complete && i.naturalWidth > 0; })() })""")
+    report("mobile_cert_gallery_second", mc2)
+    check("mobile_cert_gallery_switch", mc2["src"] == "plaque-wood.jpg"
+          and mc2["pressed"] == ["false", "true"] and mc2["loaded"] is True)
+    mp.screenshot(path=OUT + "/verify-showcase-modal-cert-wood-390.png")
     mp.click(".modal__x")
     mp.wait_for_timeout(300)
     mp.evaluate("() => window.scrollTo(0,0)")

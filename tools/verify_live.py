@@ -23,9 +23,9 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://sanjinimall.com/"
 CACHE_VERSION = "?v=20261214p"
-# 이번 배포(학교 점퍼 착용 사진을 로고·글자 지운 무지본으로 교체)에서 올린 캐시 버전
-CSS_VERSION = "20261215e"
-JS_VERSION = "20261215e"
+# 이번 배포(상장·상패 카드에 상패 실물 사진 두 장)에서 올린 캐시 버전
+CSS_VERSION = "20261215f"
+JS_VERSION = "20261215f"
 DEPT_CODE = os.environ.get("SJ_DEPT_CODE", "")
 DEPT_PW = os.environ.get("SJ_DEPT_PW", "")
 # 관리자 비밀번호는 저장소에 두지 않는다. 문의 내역 화면까지 라이브에서 확인할 때만 환경변수로 넘긴다.
@@ -437,6 +437,138 @@ def run(pw):
     page.keyboard.press("Escape")
     page.wait_for_timeout(300)
 
+    # 2026-12-15 사용자 요청: 6번째 카드 '상장케이스 · 학위기 · 상장내지 · 상패'에 상패 실물 사진 두 장
+    # (크리스탈 감사패 · 원목 추대패) — 카탈로그 플레이트 대신 같은 구조(교차 전환 · 점 · 모달 썸네일)
+    page.locator(".reel:nth-child(6)").screenshot(path=ROOT + "/verify-live-cert-card-1440.png")
+    lcc = page.evaluate("""() => {
+        const r = document.querySelectorAll('.reel')[5];
+        if (!r) return null;
+        const imgs = Array.from(r.querySelectorAll('.reel__photo'));
+        const media = r.querySelector('.reel__media').getBoundingClientRect();
+        const b = imgs[1] || null;
+        let swap = null;
+        if (b) {
+          const an = b.getAnimations();
+          if (an.length) {
+            const anim = an[0];
+            const ps = anim.playState;
+            anim.pause();
+            anim.currentTime = 200;
+            const off = parseFloat(getComputedStyle(b).opacity);
+            anim.currentTime = 3100;
+            const on = parseFloat(getComputedStyle(b).opacity);
+            if (ps === 'running') anim.play();
+            swap = { off: off, on: on, name: getComputedStyle(b).animationName,
+                     dur: getComputedStyle(b).animationDuration };
+          }
+        }
+        return { title: r.querySelector('.reel__h').innerText.trim(),
+                 live: r.classList.contains('reel--live'),
+                 plateGone: r.querySelector('.reel__plate') === null,
+                 plateText: r.innerText.indexOf('촬영본 준비 중') >= 0 || r.innerText.indexOf('구성 보기') >= 0,
+                 label: (r.querySelector('.reel__open') || {}).innerText || '',
+                 aria: r.querySelector('.reel__media').getAttribute('aria-label') || '',
+                 count: imgs.length,
+                 cells: imgs.map(i => { const x = i.getBoundingClientRect();
+                   return { src: (i.currentSrc || i.src || '').split('?')[0].split('/').pop(),
+                            natural: [i.naturalWidth, i.naturalHeight],
+                            loaded: i.complete && i.naturalWidth > 0,
+                            fit: getComputedStyle(i).objectFit,
+                            label: i.getAttribute('data-label') || '',
+                            alt: i.getAttribute('alt') || '',
+                            fills: Math.abs(x.width - media.width) <= 4 && Math.abs(x.height - media.height) <= 4 }; }),
+                 swap: swap,
+                 dots: r.querySelectorAll('.reel__dots i').length,
+                 note: (r.querySelector('.rd__note') || {}).innerText || '' };
+    }""")
+    report("live_cert_card", lcc)
+    check("live_cert_card_ok", lcc is not None
+          and lcc["title"] == "상장케이스 · 학위기 · 상장내지 · 상패"
+          and lcc["live"] is True and lcc["plateGone"] is True and lcc["plateText"] is False
+          and lcc["label"] == "실제 제작 사례 · 사진 2장" and "사진 2장" in lcc["aria"]
+          and lcc["count"] == 2 and lcc["dots"] == 2
+          and lcc["cells"][0]["src"] == "plaque-crystal.jpg"
+          and lcc["cells"][1]["src"] == "plaque-wood.jpg"
+          and all(c["loaded"] is True and c["natural"] == [1024, 1024] for c in lcc["cells"])
+          and all(c["fit"] == "cover" and c["fills"] is True for c in lcc["cells"])
+          and lcc["cells"][0]["label"] == "cert.shot.crystal"
+          and lcc["cells"][1]["label"] == "cert.shot.wood"
+          and all(c["alt"] for c in lcc["cells"])
+          and lcc["swap"] is not None and lcc["swap"]["name"] == "reelPhotoSwap"
+          and lcc["swap"]["dur"] == "6s"
+          and lcc["swap"]["off"] < 0.05 and lcc["swap"]["on"] > 0.95
+          and "크리스탈" in lcc["note"] and "원목" in lcc["note"])
+    # 데스크톱(1440px) #items 전체 — 6장 카드가 모두 실제 사진·영상으로 채워진 화면
+    page.locator("#items").screenshot(path=ROOT + "/verify-live-items-1440.png")
+    page.locator("#showcase").screenshot(path=ROOT + "/verify-live-showcase-1440.png")
+    page.click(".reel:nth-child(6) .reel__cta")
+    page.wait_for_timeout(800)
+    lcm = page.evaluate("""() => {
+        const modal = document.getElementById('reelModal');
+        const img = document.querySelector('#reelMedia .mmedia__photo');
+        const media = document.getElementById('reelMedia').getBoundingClientRect();
+        const ib = img ? img.getBoundingClientRect() : null;
+        let drawn = null;
+        if (img && img.naturalWidth) {
+          const s = Math.min(ib.width / img.naturalWidth, ib.height / img.naturalHeight);
+          drawn = [Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s)];
+        }
+        const shots = Array.from(document.querySelectorAll('#reelMedia .mshot'));
+        return { open: !modal.hidden,
+                 photoClass: modal.classList.contains('modal--photo'),
+                 video: !!document.querySelector('#reelMedia video'),
+                 title: document.getElementById('reelTitle').innerText.trim(),
+                 loaded: !!img && img.complete && img.naturalWidth > 0,
+                 fit: img ? getComputedStyle(img).objectFit : '',
+                 drawn: drawn,
+                 media: [Math.round(media.width), Math.round(media.height)],
+                 inside: drawn ? drawn[0] <= Math.round(media.width) + 1 && drawn[1] <= Math.round(media.height) + 1 : false,
+                 src: (img && (img.currentSrc || img.src) || '').split('?')[0].split('/').pop(),
+                 labels: shots.map(b => b.querySelector('span').innerText.trim()),
+                 pressed: shots.map(b => b.getAttribute('aria-pressed')),
+                 loadedThumbs: shots.map(b => b.querySelector('img').complete && b.querySelector('img').naturalWidth > 0),
+                 note: (document.querySelector('#reelDetail .rd__note') || {}).innerText || '' };
+    }""")
+    report("live_cert_modal", lcm)
+    check("live_cert_modal_ok", lcm["open"] is True
+          and lcm["photoClass"] is True and lcm["video"] is False
+          and lcm["title"] == "상장케이스 · 학위기 · 상장내지 · 상패"
+          and lcm["loaded"] is True and lcm["fit"] == "contain" and lcm["inside"] is True
+          and lcm["drawn"] is not None and abs(lcm["drawn"][0] - lcm["drawn"][1]) <= 1
+          and lcm["drawn"][0] >= 300
+          and lcm["src"] == "plaque-crystal.jpg"
+          and lcm["labels"] == ["크리스탈 상패", "원목 추대패"]
+          and lcm["pressed"] == ["true", "false"]
+          and all(lcm["loadedThumbs"])
+          and "크리스탈" in lcm["note"] and "원목" in lcm["note"])
+    page.screenshot(path=ROOT + "/verify-live-cert-modal-1440.png")
+    page.click('#reelMedia .mshot[data-shot="1"]')
+    page.wait_for_timeout(700)
+    lcm2 = page.evaluate("""() => {
+        const img = document.querySelector('#reelMedia .mmedia__photo');
+        const ib = img ? img.getBoundingClientRect() : null;
+        let drawn = null;
+        if (img && img.naturalWidth) {
+          const s = Math.min(ib.width / img.naturalWidth, ib.height / img.naturalHeight);
+          drawn = [Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s)];
+        }
+        const shots = Array.from(document.querySelectorAll('#reelMedia .mshot'));
+        return { src: (img && (img.currentSrc || img.src) || '').split('?')[0].split('/').pop(),
+                 loaded: !!img && img.complete && img.naturalWidth > 0,
+                 drawn: drawn,
+                 pressed: shots.map(b => b.getAttribute('aria-pressed')),
+                 labels: shots.map(b => b.querySelector('span').innerText.trim()) };
+    }""")
+    report("live_cert_modal_wood", lcm2)
+    check("live_cert_modal_switch_wood", lcm2["src"] == "plaque-wood.jpg"
+          and lcm2["loaded"] is True and lcm2["drawn"] is not None
+          and abs(lcm2["drawn"][0] - lcm2["drawn"][1]) <= 1
+          and lcm2["pressed"] == ["false", "true"]
+          and lcm2["labels"] == ["크리스탈 상패", "원목 추대패"])
+    page.screenshot(path=ROOT + "/verify-live-cert-modal-wood-1440.png")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+
     # 라이브 모바일(390px): 굿즈 각인 모달에서 두 장 썸네일이 한 줄에 들어가고, 눈으로 바꿔 볼 수 있는지
     mctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2,
                                is_mobile=True, has_touch=True, locale="ko-KR")
@@ -538,6 +670,53 @@ def run(pw):
     check("live_mobile_jacket_switch", mjm2["src"] == "jacket-back.jpg"
           and mjm2["pressed"] == ["false", "true"] and mjm2["loaded"] is True)
     mob.screenshot(path=ROOT + "/verify-live-jacket-modal-back-390.png")
+    # 라이브 모바일(390px): 상장·상패 모달 — 크리스탈·원목 두 장이 한 줄에 들어가고 사진이 칸을 넘지 않는지
+    mob.click(".modal__x")
+    mob.wait_for_timeout(300)
+    mob.tap(".reel:nth-child(6) .reel__cta")
+    mob.wait_for_timeout(900)
+    mcm = mob.evaluate("""() => {
+        const modal = document.getElementById('reelModal');
+        const img = document.querySelector('#reelMedia .mmedia__photo');
+        const media = document.getElementById('reelMedia').getBoundingClientRect();
+        const ib = img ? img.getBoundingClientRect() : null;
+        const shots = Array.from(document.querySelectorAll('#reelMedia .mshot'));
+        const panel = document.querySelector('.modal__panel').getBoundingClientRect();
+        const w = document.documentElement.clientWidth;
+        let drawn = null;
+        if (img && img.naturalWidth) {
+          const s = Math.min(ib.width / img.naturalWidth, ib.height / img.naturalHeight);
+          drawn = [Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s)];
+        }
+        return { open: !modal.hidden,
+                 photoClass: modal.classList.contains('modal--photo'),
+                 src: (img && (img.currentSrc || img.src) || '').split('?')[0].split('/').pop(),
+                 loaded: !!img && img.complete && img.naturalWidth > 0,
+                 drawn: drawn,
+                 media: [Math.round(media.width), Math.round(media.height)],
+                 inMedia: drawn ? drawn[0] <= Math.round(media.width) + 1 && drawn[1] <= Math.round(media.height) + 1 : false,
+                 labels: shots.map(b => b.querySelector('span').innerText.trim()),
+                 sameRow: shots.length === 2
+                          && Math.round(shots[0].getBoundingClientRect().top) == Math.round(shots[1].getBoundingClientRect().top),
+                 noOverflow: panel.right <= w + 1 && shots.every(b => b.getBoundingClientRect().right <= w + 1) };
+    }""")
+    report("live_mobile_cert_gallery", mcm)
+    check("live_mobile_cert_gallery_ok", mcm["open"] is True and mcm["photoClass"] is True
+          and mcm["src"] == "plaque-crystal.jpg" and mcm["loaded"] is True
+          and mcm["drawn"] is not None and mcm["inMedia"] is True
+          and abs(mcm["drawn"][0] - mcm["drawn"][1]) <= 1
+          and mcm["labels"] == ["크리스탈 상패", "원목 추대패"]
+          and mcm["sameRow"] is True and mcm["noOverflow"] is True)
+    mob.screenshot(path=ROOT + "/verify-live-cert-modal-390.png")
+    mob.tap('#reelMedia .mshot[data-shot="1"]')
+    mob.wait_for_timeout(700)
+    mcm2 = mob.evaluate("""() => ({ src: (document.querySelector('#reelMedia .mmedia__photo').src || '').split('?')[0].split('/').pop(),
+        pressed: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.getAttribute('aria-pressed')),
+        loaded: (() => { const i = document.querySelector('#reelMedia .mmedia__photo'); return i.complete && i.naturalWidth > 0; })() })""")
+    report("live_mobile_cert_second", mcm2)
+    check("live_mobile_cert_switch", mcm2["src"] == "plaque-wood.jpg"
+          and mcm2["pressed"] == ["false", "true"] and mcm2["loaded"] is True)
+    mob.screenshot(path=ROOT + "/verify-live-cert-modal-wood-390.png")
     mctx.close()
 
     # 문의 표 '온라인 주문' — 상품 안내 바로가기와 같은 세 쇼핑몰 링크가 모두 걸려 있는지
