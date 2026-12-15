@@ -805,6 +805,11 @@ def run(pw):
           and jcells[0]["label"] == "jacket.shot.front" and jcells[1]["label"] == "jacket.shot.back"
           and jcells[0]["i18nAlt"] == "jacket.photoAlt" and jcells[1]["i18nAlt"] == "jacket.photoAlt2"
           and all("학교 점퍼" in c["alt"] for c in jcells))
+    # 2026-12-15 사용자 요청: 학교 로고·글자를 지운 무지 착용샷으로 교체 — 사진 설명도 실제 사진(무지)과 맞아야 한다.
+    check("jacket_photo_alt_plain", all(k not in c["alt"] for c in jcells
+                                        for k in ("PUSAN", "Since 1946", "P 패치"))
+          and "앞면" in jcells[0]["alt"] and "뒷면" in jcells[1]["alt"]
+          and "네이비" in jcells[0]["alt"] and "네이비" in jcells[1]["alt"])
     check("jacket_photo_card_crossfade", jacket_card["swap"] is not None
           and jacket_card["swap"]["name"] == "reelPhotoSwap"
           and jacket_card["swap"]["dur"] == "6s"
