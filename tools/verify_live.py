@@ -24,8 +24,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://sanjinimall.com/"
 CACHE_VERSION = "?v=20261214p"
 # 이번 배포(학교 점퍼 실제 제작 사진 8장 + 상패 문구 수정본)에서 올린 캐시 버전
-CSS_VERSION = "20261215h"   # 2026-12-15: 390px 썸네일 3열 보정
-JS_VERSION = "20261215g"
+CSS_VERSION = "20261216a"   # 2026-12-16: 모달 세부 제품 탭·보기 필터
+JS_VERSION = "20261216a"
 DEPT_CODE = os.environ.get("SJ_DEPT_CODE", "")
 DEPT_PW = os.environ.get("SJ_DEPT_PW", "")
 # 관리자 비밀번호는 저장소에 두지 않는다. 문의 내역 화면까지 라이브에서 확인할 때만 환경변수로 넘긴다.
@@ -524,6 +524,29 @@ def run(pw):
           and ljm3["pressed"] == ["false", "false", "true"] + ["false"] * 5
           and "자수" in ljm3["alt"])
     page.screenshot(path=ROOT + "/verify-live-jacket-modal-embroidery-1440.png")
+    # 2026-12-16: 모달 세부 제품 탭 — 간절기 야구복 점퍼 1탭 + 보기 필터 전체 (8) · 착용샷 (2) · 자수·디테일 (6)
+    ljt = page.evaluate("""() => ({
+        tabs: Array.from(document.querySelectorAll('#reelMedia .mgtab')).map(b => [b.innerText.trim(), b.getAttribute('aria-selected')]),
+        tablist: (document.querySelector('#reelMedia .mgallery__tabs') || {getAttribute: () => ''}).getAttribute('aria-label'),
+        filters: Array.from(document.querySelectorAll('#reelMedia .mfilter')).map(b => [b.innerText.trim(), b.getAttribute('aria-pressed')]),
+        cap: (document.querySelector('#reelMedia .mgallery__cap') || {}).innerText || '',
+        shots: document.querySelectorAll('#reelMedia .mshot').length })""")
+    report("live_jacket_gallery_tabs", ljt)
+    check("live_jacket_gallery_tabs_ok", ljt["tabs"] == [["간절기 야구복 점퍼", "true"]]
+          and ljt["tablist"] == "세부 제품"
+          and [x[0] for x in ljt["filters"]] == ["전체 (8)", "착용샷 (2)", "자수·디테일 (6)"]
+          and ljt["cap"] == "등판 자수" and ljt["shots"] == 8)
+    page.click('#reelMedia .mfilter[data-grp="1"]')
+    page.wait_for_timeout(600)
+    ljt2 = page.evaluate("""() => ({
+        src: (document.querySelector('#reelMedia .mmedia__photo').src || '').split('?')[0].split('/').pop(),
+        shots: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.querySelector('span').innerText.trim()),
+        pressed: Array.from(document.querySelectorAll('#reelMedia .mfilter')).map(b => b.getAttribute('aria-pressed')) })""")
+    report("live_jacket_gallery_worn", ljt2)
+    check("live_jacket_gallery_filter_worn", ljt2["shots"] == ["착용 앞면", "착용 뒷면"]
+          and ljt2["src"] == "jacket-front.jpg"
+          and ljt2["pressed"] == ["false", "true", "false"])
+    page.screenshot(path=ROOT + "/verify-live-jacket-modal-tabs-1440.png")
     page.keyboard.press("Escape")
     page.wait_for_timeout(300)
 
@@ -627,6 +650,10 @@ def run(pw):
                  labels: shots.map(b => b.querySelector('span').innerText.trim()),
                  pressed: shots.map(b => b.getAttribute('aria-pressed')),
                  loadedThumbs: shots.map(b => b.querySelector('img').complete && b.querySelector('img').naturalWidth > 0),
+                 tabs: Array.from(document.querySelectorAll('#reelMedia .mgtab')).map(b => [b.innerText.trim(), b.getAttribute('aria-selected')]),
+                 tablist: (document.querySelector('#reelMedia .mgallery__tabs') || {getAttribute: () => ''}).getAttribute('aria-label'),
+                 filters: document.querySelectorAll('#reelMedia .mfilter').length,
+                 cap: (document.querySelector('#reelMedia .mgallery__cap') || {}).innerText || '',
                  note: (document.querySelector('#reelDetail .rd__note') || {}).innerText || '' };
     }""")
     report("live_cert_modal", lcm)
@@ -637,12 +664,14 @@ def run(pw):
           and lcm["drawn"] is not None and abs(lcm["drawn"][0] - lcm["drawn"][1]) <= 1
           and lcm["drawn"][0] >= 300
           and lcm["src"] == "plaque-crystal.jpg"
-          and lcm["labels"] == ["크리스탈 상패", "원목 추대패"]
-          and lcm["pressed"] == ["true", "false"]
-          and all(lcm["loadedThumbs"])
+          # 2026-12-16: 상패는 '전체' 없이 제품 탭으로 나뉘었다(탭마다 사진 한 장 → 썸네일·필터 없음)
+          and [x[0] for x in lcm["tabs"]] == ["크리스탈 감사패", "원목 추대패"]
+          and [x[1] for x in lcm["tabs"]] == ["true", "false"]
+          and lcm["tablist"] == "세부 제품" and lcm["filters"] == 0
+          and lcm["labels"] == [] and lcm["cap"] == "크리스탈 상패"
           and "크리스탈" in lcm["note"] and "원목" in lcm["note"])
     page.screenshot(path=ROOT + "/verify-live-cert-modal-1440.png")
-    page.click('#reelMedia .mshot[data-shot="1"]')
+    page.click('#reelMedia .mgtab[data-prod="1"]')
     page.wait_for_timeout(700)
     lcm2 = page.evaluate("""() => {
         const img = document.querySelector('#reelMedia .mmedia__photo');
@@ -652,19 +681,18 @@ def run(pw):
           const s = Math.min(ib.width / img.naturalWidth, ib.height / img.naturalHeight);
           drawn = [Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s)];
         }
-        const shots = Array.from(document.querySelectorAll('#reelMedia .mshot'));
         return { src: (img && (img.currentSrc || img.src) || '').split('?')[0].split('/').pop(),
                  loaded: !!img && img.complete && img.naturalWidth > 0,
                  drawn: drawn,
-                 pressed: shots.map(b => b.getAttribute('aria-pressed')),
-                 labels: shots.map(b => b.querySelector('span').innerText.trim()) };
+                 tabs: Array.from(document.querySelectorAll('#reelMedia .mgtab')).map(b => b.getAttribute('aria-selected')),
+                 cap: (document.querySelector('#reelMedia .mgallery__cap') || {}).innerText || '' };
     }""")
     report("live_cert_modal_wood", lcm2)
     check("live_cert_modal_switch_wood", lcm2["src"] == "plaque-wood.jpg"
           and lcm2["loaded"] is True and lcm2["drawn"] is not None
           and abs(lcm2["drawn"][0] - lcm2["drawn"][1]) <= 1
-          and lcm2["pressed"] == ["false", "true"]
-          and lcm2["labels"] == ["크리스탈 상패", "원목 추대패"])
+          and lcm2["tabs"] == ["false", "true"]
+          and lcm2["cap"] == "원목 추대패")
     page.screenshot(path=ROOT + "/verify-live-cert-modal-wood-1440.png")
     page.keyboard.press("Escape")
     page.wait_for_timeout(300)
@@ -807,26 +835,31 @@ def run(pw):
                  media: [Math.round(media.width), Math.round(media.height)],
                  inMedia: drawn ? drawn[0] <= Math.round(media.width) + 1 && drawn[1] <= Math.round(media.height) + 1 : false,
                  labels: shots.map(b => b.querySelector('span').innerText.trim()),
-                 sameRow: shots.length === 2
-                          && Math.round(shots[0].getBoundingClientRect().top) == Math.round(shots[1].getBoundingClientRect().top),
-                 noOverflow: panel.right <= w + 1 && shots.every(b => b.getBoundingClientRect().right <= w + 1) };
+                 tabs: Array.from(document.querySelectorAll('#reelMedia .mgtab')).map(b => [b.innerText.trim(), b.getAttribute('aria-selected')]),
+                 cap: (document.querySelector('#reelMedia .mgallery__cap') || {}).innerText || '',
+                 noOverflow: panel.right <= w + 1
+                          && Array.from(document.querySelectorAll('#reelMedia .mgtab'))
+                               .every(b => b.getBoundingClientRect().right <= w + 1) };
     }""")
     report("live_mobile_cert_gallery", mcm)
     check("live_mobile_cert_gallery_ok", mcm["open"] is True and mcm["photoClass"] is True
           and mcm["src"] == "plaque-crystal.jpg" and mcm["loaded"] is True
           and mcm["drawn"] is not None and mcm["inMedia"] is True
           and abs(mcm["drawn"][0] - mcm["drawn"][1]) <= 1
-          and mcm["labels"] == ["크리스탈 상패", "원목 추대패"]
-          and mcm["sameRow"] is True and mcm["noOverflow"] is True)
+          and [x[0] for x in mcm["tabs"]] == ["크리스탈 감사패", "원목 추대패"]
+          and mcm["labels"] == [] and mcm["cap"] == "크리스탈 상패"
+          and mcm["noOverflow"] is True)
     mob.screenshot(path=ROOT + "/verify-live-cert-modal-390.png")
-    mob.tap('#reelMedia .mshot[data-shot="1"]')
+    mob.tap('#reelMedia .mgtab[data-prod="1"]')
     mob.wait_for_timeout(700)
     mcm2 = mob.evaluate("""() => ({ src: (document.querySelector('#reelMedia .mmedia__photo').src || '').split('?')[0].split('/').pop(),
-        pressed: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.getAttribute('aria-pressed')),
+        tabs: Array.from(document.querySelectorAll('#reelMedia .mgtab')).map(b => b.getAttribute('aria-selected')),
+        cap: (document.querySelector('#reelMedia .mgallery__cap') || {}).innerText || '',
         loaded: (() => { const i = document.querySelector('#reelMedia .mmedia__photo'); return i.complete && i.naturalWidth > 0; })() })""")
     report("live_mobile_cert_second", mcm2)
     check("live_mobile_cert_switch", mcm2["src"] == "plaque-wood.jpg"
-          and mcm2["pressed"] == ["false", "true"] and mcm2["loaded"] is True)
+          and mcm2["tabs"] == ["false", "true"]
+          and mcm2["cap"] == "원목 추대패" and mcm2["loaded"] is True)
     mob.screenshot(path=ROOT + "/verify-live-cert-modal-wood-390.png")
     mctx.close()
 

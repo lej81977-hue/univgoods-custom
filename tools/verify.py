@@ -1914,8 +1914,10 @@ def run(pw):
         return { open: !document.getElementById('reelModal').hidden,
                  title: document.getElementById('reelTitle').innerText.trim(),
                  kicker: document.querySelector('#reelModal .modal__kicker').innerText.trim(),
-                 labels: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.querySelector('span').innerText.trim()),
+                 labels: Array.from(document.querySelectorAll('#reelMedia .mgtab')).map(b => b.innerText.trim()),
                  group: group ? group.getAttribute('aria-label') : '',
+                 tablist: (document.querySelector('#reelMedia .mgallery__tabs') || {getAttribute: () => ''}).getAttribute('aria-label'),
+                 cap: (document.querySelector('#reelMedia .mgallery__cap') || {}).innerText || '',
                  mainAlt: img ? img.getAttribute('alt') || '' : '',
                  note: (document.querySelector('#reelDetail .rd__note') || {}).innerText || '',
                  hangul: (document.querySelector('#reelMedia').innerText.match(/[\uAC00-\uD7A3]/g) || []).length };
@@ -1923,9 +1925,12 @@ def run(pw):
     report("en_cert_gallery_modal", en_cert_modal)
     check("en_cert_gallery_modal_ok", en_cert_modal["open"] is True
           and en_cert_modal["title"] == "Certificate case · diploma · inserts · plaques"
+          # 2026-12-16: 상패는 제품 탭으로 나뉘어 탭 이름이 영문으로 나온다(탭마다 사진 한 장)
           and en_cert_modal["labels"] == ["Crystal plaque", "Wooden plaque"]
+          and en_cert_modal["tablist"] == "Products"
+          and en_cert_modal["cap"] == "Crystal plaque"
           and en_cert_modal["kicker"] == "Delivered case"
-          and en_cert_modal["group"] == "Choose a photo"
+          and en_cert_modal["group"] == ""
           and en_cert_modal["hangul"] == 0
           and not re.search(r"[\uAC00-\uD7A3]", en_cert_modal["mainAlt"] or "x"))
     page.keyboard.press("Escape")
@@ -2242,6 +2247,13 @@ def run(pw):
                                            imgLoaded: b.querySelector('img').complete && b.querySelector('img').naturalWidth > 0 })),
                  group: document.querySelector('#reelMedia .mgallery__thumbs')
                         ? document.querySelector('#reelMedia .mgallery__thumbs').getAttribute('aria-label') : '',
+                 tabs: Array.from(document.querySelectorAll('#reelMedia .mgtab')).map(b => ({
+                         label: b.innerText.trim(), sel: b.getAttribute('aria-selected'),
+                         role: b.getAttribute('role') })),
+                 tablist: (document.querySelector('#reelMedia .mgallery__tabs') || {getAttribute: () => ''})
+                        .getAttribute('aria-label'),
+                 filters: Array.from(document.querySelectorAll('#reelMedia .mfilter')).map(b => b.innerText.trim()),
+                 cap: (document.querySelector('#reelMedia .mgallery__cap') || {}).innerText || '',
                  note: (document.querySelector('#reelDetail .rd__note') || {}).innerText || '' }; }""")
     report("cert_modal", cert_modal)
     check("cert_modal_ok", cert_modal["open"] is True
@@ -2261,17 +2273,22 @@ def run(pw):
           and cert_modal["drawn"][0] >= 300
           and cert_modal["kicker"] == "실제 납품 사례"
           and "크리스탈" in cert_modal["mainAlt"])
-    check("cert_modal_thumbs", len(cert_modal["thumbs"]) == 2
-          and [x["label"] for x in cert_modal["thumbs"]] == ["크리스탈 상패", "원목 추대패"]
-          and [x["src"] for x in cert_modal["thumbs"]] == ["plaque-crystal.jpg", "plaque-wood.jpg"]
-          and all(x["imgLoaded"] for x in cert_modal["thumbs"])
-          and [x["pressed"] for x in cert_modal["thumbs"]] == ["true", "false"]
-          and cert_modal["group"] == "사진 선택")
+    # 2026-12-16 사용자 요청: 상장·상패는 '전체' 탭 없이 제품별로 — 크리스탈 감사패 · 원목 추대패 두 탭을
+    # 차례로 크게 보고, 탭마다 사진이 한 장이라 아래 썸네일과 보기 필터 없이 설명만 붙는다.
+    check("cert_modal_tabs", len(cert_modal["tabs"]) == 2
+          and [x["label"] for x in cert_modal["tabs"]] == ["크리스탈 감사패", "원목 추대패"]
+          and [x["sel"] for x in cert_modal["tabs"]] == ["true", "false"]
+          and all(x["role"] == "tab" for x in cert_modal["tabs"])
+          and cert_modal["tablist"] == "세부 제품"
+          # 전체 탭이 없다 — 탭 이름이 곧 제품
+          and not any("전체" in x["label"] for x in cert_modal["tabs"])
+          and cert_modal["thumbs"] == [] and cert_modal["filters"] == []
+          and cert_modal["cap"] == "크리스탈 상패")
     check("cert_modal_note_actual", "실제 제작" in cert_modal["note"]
           and "크리스탈" in cert_modal["note"] and "원목" in cert_modal["note"]
           and "구성 안내입니다" not in cert_modal["note"])
     page.screenshot(path=OUT + "/verify-showcase-modal-cert.png")
-    page.click('#reelMedia .mshot[data-shot="1"]')
+    page.click('#reelMedia .mgtab[data-prod="1"]')
     page.wait_for_timeout(600)
     cert_wood = page.evaluate("""() => {
         const img = document.querySelector('#reelMedia .mmedia__photo');
@@ -2281,31 +2298,33 @@ def run(pw):
           const s = Math.min(ib.width / img.naturalWidth, ib.height / img.naturalHeight);
           drawn = [Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s)];
         }
-        const shots = Array.from(document.querySelectorAll('#reelMedia .mshot'));
+        const tabs = Array.from(document.querySelectorAll('#reelMedia .mgtab'));
         return { open: !document.getElementById('reelModal').hidden,
                  src: (img && (img.currentSrc || img.src) || '').split('/').pop().split('?')[0],
                  loaded: !!img && img.complete && img.naturalWidth > 0,
                  fit: img ? getComputedStyle(img).objectFit : '',
                  drawn: drawn,
-                 pressed: shots.map(b => b.getAttribute('aria-pressed')),
-                 focus: document.activeElement ? document.activeElement.getAttribute('data-shot') : null,
+                 tabs: tabs.map(b => b.getAttribute('aria-selected')),
+                 cap: (document.querySelector('#reelMedia .mgallery__cap') || {}).innerText || '',
+                 focus: document.activeElement ? document.activeElement.getAttribute('data-prod') : null,
                  mainAlt: img ? img.getAttribute('alt') || '' : '' }; }""")
     report("cert_modal_wood", cert_wood)
     check("cert_modal_switch_wood", cert_wood["open"] is True
           and cert_wood["src"] == "plaque-wood.jpg" and cert_wood["loaded"] is True
           and cert_wood["fit"] == "contain" and cert_wood["drawn"] is not None
           and abs(cert_wood["drawn"][0] - cert_wood["drawn"][1]) <= 1
-          and cert_wood["pressed"] == ["false", "true"] and cert_wood["focus"] == "1"
+          and cert_wood["tabs"] == ["false", "true"] and cert_wood["focus"] == "1"
+          and cert_wood["cap"] == "원목 추대패"
           and "원목" in cert_wood["mainAlt"])
     page.screenshot(path=OUT + "/verify-showcase-modal-cert-wood.png")
-    # 좌우 화살표로도 상패 사진이 바뀌고 한 바퀴 돌아 첫 장으로 돌아오는지
+    # 탭마다 사진이 한 장이므로 좌우 화살표는 다른 제품 사진을 꺼내지 않고 그 탭 안에 머문다
     page.keyboard.press("ArrowRight")
     page.wait_for_timeout(400)
     cert_cycle = page.evaluate("""() => ({ src: (document.querySelector('#reelMedia .mmedia__photo').src || '').split('/').pop().split('?')[0],
-        pressed: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.getAttribute('aria-pressed')) })""")
+        tabs: Array.from(document.querySelectorAll('#reelMedia .mgtab')).map(b => b.getAttribute('aria-selected')) })""")
     report("cert_modal_arrow", cert_cycle)
-    check("cert_modal_arrow_cycles", cert_cycle["src"] == "plaque-crystal.jpg"
-          and cert_cycle["pressed"] == ["true", "false"])
+    check("cert_modal_arrow_stays_in_product", cert_cycle["src"] == "plaque-wood.jpg"
+          and cert_cycle["tabs"] == ["false", "true"])
     page.keyboard.press("Escape")
     page.wait_for_timeout(300)
     # 카드 하단 '실제 납품 사례 보기' · 해당 카드의 사례 모달이 열린다
@@ -2369,6 +2388,17 @@ def run(pw):
           and all(x["imgLoaded"] for x in goods_modal["thumbs"])
           and [x["pressed"] for x in goods_modal["thumbs"]] == ["true", "false"])
     check("goods_modal_note_actual", "실제 납품" in goods_modal["note"] and "구성 안내입니다" not in goods_modal["note"])
+    # 2026-12-16: 굿즈 각인은 한 제품(자수 타월 · 텀블러 세트)짜리 탭으로 구조화했다 —
+    # 새 각인 굿즈를 더하면 이 탭 옆에 새 탭이 붙는다(같은 묶음이 하나뿐이라 보기 필터는 없다).
+    gtab = page.evaluate("""() => ({ tabs: Array.from(document.querySelectorAll('#reelMedia .mgtab')).map(b => b.innerText.trim()),
+        sel: Array.from(document.querySelectorAll('#reelMedia .mgtab')).map(b => b.getAttribute('aria-selected')),
+        filters: document.querySelectorAll('#reelMedia .mfilter').length,
+        cap: (document.querySelector('#reelMedia .mgallery__cap') || {}).innerText || '',
+        tablist: (document.querySelector('#reelMedia .mgallery__tabs') || {getAttribute: () => ''}).getAttribute('aria-label') })""")
+    report("goods_modal_tabs", gtab)
+    check("goods_modal_single_product_tab", gtab["tabs"] == ["자수 타월 · 텀블러 세트"]
+          and gtab["sel"] == ["true"] and gtab["filters"] == 0
+          and gtab["cap"] == "구성 전체" and gtab["tablist"] == "세부 제품")
     page.screenshot(path=OUT + "/verify-showcase-modal-goods.png")
     # 썸네일 두 번째(포장 완료)를 눌러 큰 사진이 바뀌는지
     page.click('#reelMedia .mshot[data-shot="1"]')
@@ -2550,6 +2580,132 @@ def run(pw):
     check("jacket_modal_arrow_cycles", jacket_arrow["src"] == "jacket-open-front.jpg"
           and jacket_arrow["pressed"] == ["false", "false", "false", "true"] + ["false"] * 4)
     page.screenshot(path=OUT + "/verify-showcase-modal-jacket-back.png")
+
+    # 2026-12-16 사용자 요청: 한 상품 안을 세부 제품 탭으로 나누고, 같은 제품 안에서는
+    # 보기 필터(전체 8 · 착용샷 2 · 자수·디테일 6)로 골라 본다.
+    jgal = page.evaluate("""() => {
+        const img = document.querySelector('#reelMedia .mmedia__photo');
+        const tabs = Array.from(document.querySelectorAll('#reelMedia .mgtab'));
+        const filters = Array.from(document.querySelectorAll('#reelMedia .mfilter'));
+        const main = document.querySelector('#reelMedia .mgallery__main').getBoundingClientRect();
+        const cap = document.querySelector('#reelMedia .mgallery__cap');
+        return { tabs: tabs.map(b => [b.innerText.trim(), b.getAttribute('aria-selected')]),
+                 tablist: (document.querySelector('#reelMedia .mgallery__tabs') || {getAttribute: () => ''}).getAttribute('aria-label'),
+                 tabsAbove: tabs.length > 0 && Math.round(tabs[0].getBoundingClientRect().bottom) <= Math.round(main.top) + 1,
+                 filters: filters.map(b => [b.innerText.trim(), b.getAttribute('aria-pressed')]),
+                 filterGroup: (document.querySelector('#reelMedia .mgallery__filters') || {getAttribute: () => ''}).getAttribute('aria-label'),
+                 cap: cap ? cap.innerText.trim() : '',
+                 src: img ? (img.src || '').split('/').pop().split('?')[0] : '',
+                 shots: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.querySelector('span').innerText.trim()) }; }""")
+    report("jacket_gallery_tabs", jgal)
+    check("jacket_gallery_tabs", [x[0] for x in jgal["tabs"]] == ["간절기 야구복 점퍼"]
+          and jgal["tabs"][0][1] == "true" and jgal["tablist"] == "세부 제품"
+          and jgal["tabsAbove"] is True and jgal["cap"] == "앞면 상세"
+          and jgal["filterGroup"] == "보기"
+          and [x[0] for x in jgal["filters"]] == ["전체 (8)", "착용샷 (2)", "자수·디테일 (6)"]
+          and [x[1] for x in jgal["filters"]] == ["true", "false", "false"])
+    page.click('#reelMedia .mfilter[data-grp="1"]')
+    page.wait_for_timeout(500)
+    worn = page.evaluate("""() => ({ src: (document.querySelector('#reelMedia .mmedia__photo').src || '').split('/').pop().split('?')[0],
+        shots: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.querySelector('span').innerText.trim()),
+        pressed: Array.from(document.querySelectorAll('#reelMedia .mfilter')).map(b => b.getAttribute('aria-pressed')),
+        cap: (document.querySelector('#reelMedia .mgallery__cap') || {}).innerText || '',
+        group: (document.querySelector('#reelMedia .mgallery__thumbs') || {getAttribute: () => ''}).getAttribute('aria-label') }) """)
+    report("jacket_gallery_worn", worn)
+    check("jacket_gallery_filter_worn", worn["shots"] == ["착용 앞면", "착용 뒷면"]
+          and worn["src"] == "jacket-front.jpg" and worn["cap"] == "착용 앞면"
+          and worn["pressed"] == ["false", "true", "false"] and worn["group"] == "사진 선택")
+    # 필터로 걸러 본 상태에서도 좌우 화살표는 그 묶음 안에서만 돈다
+    page.keyboard.press("ArrowRight")
+    page.wait_for_timeout(400)
+    worn2 = page.evaluate("""() => ({ src: (document.querySelector('#reelMedia .mmedia__photo').src || '').split('/').pop().split('?')[0],
+        pressed: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.getAttribute('aria-pressed')) })""")
+    report("jacket_gallery_worn_arrow", worn2)
+    check("jacket_gallery_arrow_within_filter", worn2["src"] == "jacket-back.jpg"
+          and worn2["pressed"] == ["false", "true"])
+    page.keyboard.press("ArrowRight")
+    page.wait_for_timeout(400)
+    worn3 = page.evaluate("""() => ({ src: (document.querySelector('#reelMedia .mmedia__photo').src || '').split('/').pop().split('?')[0],
+        pressed: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.getAttribute('aria-pressed')) })""")
+    check("jacket_gallery_arrow_wraps_in_filter", worn3["src"] == "jacket-front.jpg"
+          and worn3["pressed"] == ["true", "false"])
+    page.click('#reelMedia .mfilter[data-grp="2"]')
+    page.wait_for_timeout(500)
+    emb = page.evaluate("""() => ({ shots: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.querySelector('span').innerText.trim()),
+        src: (document.querySelector('#reelMedia .mmedia__photo').src || '').split('/').pop().split('?')[0],
+        pressed: Array.from(document.querySelectorAll('#reelMedia .mfilter')).map(b => b.getAttribute('aria-pressed')),
+        rows: Array.from(new Set(Array.from(document.querySelectorAll('#reelMedia .mshot'))
+              .map(b => Math.round(b.getBoundingClientRect().top)))).length }) """)
+    report("jacket_gallery_detail", emb)
+    check("jacket_gallery_filter_detail", emb["shots"] == ["등판 자수", "앞면 상세", "가슴 와펜", "소매 엠블럼", "소매 자수", "안감 마감"]
+          and emb["src"] == "jacket-embroidery.jpg"
+          and emb["pressed"] == ["false", "false", "true"] and emb["rows"] <= 2)
+    page.click('#reelMedia .mfilter[data-grp="0"]')
+    page.wait_for_timeout(400)
+    allagain = page.evaluate("""() => ({ n: document.querySelectorAll('#reelMedia .mshot').length,
+        cap: (document.querySelector('#reelMedia .mgallery__cap') || {}).innerText || '',
+        group: (document.querySelector('#reelMedia .mgallery__thumbs') || {getAttribute: () => ''}).getAttribute('aria-label') }) """)
+    report("jacket_gallery_all_back", allagain)
+    check("jacket_gallery_back_to_all", allagain["n"] == 8 and allagain["cap"] == "착용 앞면"
+          and allagain["group"] == "사진 8장 중 선택")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+
+    # 제품이 늘어나고 영상(.mp4)을 넣을 때도 같은 구조로 붙는지 — 카드에 항목을 잠시 더해 본다.
+    page.evaluate("""() => {
+        const card = document.querySelectorAll('.reel')[1];
+        const box = document.createElement('div');
+        box.className = 'reel__clips';
+        box.hidden = true;
+        const im = card.querySelector('.reel__photo').cloneNode(true);
+        im.setAttribute('data-product', '바람막이');
+        im.setAttribute('data-product-en', 'Windbreaker');
+        im.setAttribute('data-label', 'jacket.shot.front');
+        im.removeAttribute('data-group');
+        const vid = document.createElement('video');
+        vid.className = 'reel__clip';
+        vid.setAttribute('data-src', 'assets/video/gift-set.mp4');
+        vid.setAttribute('data-poster', 'assets/img/gift-set-poster.jpg');
+        vid.setAttribute('width', '720'); vid.setAttribute('height', '1280');
+        vid.setAttribute('data-product', '바람막이');
+        vid.setAttribute('data-product-en', 'Windbreaker');
+        vid.setAttribute('data-label', 'gal.clip');
+        box.appendChild(im); box.appendChild(vid);
+        card.appendChild(box);
+    }""")
+    page.evaluate("() => document.querySelectorAll('.reel')[1].scrollIntoView({block: 'center', behavior: 'instant'})")
+    page.wait_for_timeout(300)
+    page.click(".reel:nth-child(2) .reel__cta")
+    page.wait_for_timeout(600)
+    future = page.evaluate("""() => ({ tabs: Array.from(document.querySelectorAll('#reelMedia .mgtab')).map(b => b.innerText.trim()),
+        sel: Array.from(document.querySelectorAll('#reelMedia .mgtab')).map(b => b.getAttribute('aria-selected')),
+        shots: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.querySelector('span').innerText.trim()) })""")
+    report("gallery_extra_product", future)
+    check("gallery_new_product_tab", future["tabs"] == ["간절기 야구복 점퍼", "바람막이"]
+          and future["sel"] == ["true", "false"] and len(future["shots"]) == 8)
+    page.click('#reelMedia .mgtab[data-prod="1"]')
+    page.wait_for_timeout(500)
+    future0 = page.evaluate("""() => ({ tabs: Array.from(document.querySelectorAll('#reelMedia .mgtab')).map(b => b.getAttribute('aria-selected')),
+        shots: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.querySelector('span').innerText.trim()),
+        kinds: Array.from(document.querySelectorAll('#reelMedia .mshot__kind')).map(e => e.innerText.trim()),
+        cap: (document.querySelector('#reelMedia .mgallery__cap') || {}).innerText || '',
+        src: (document.querySelector('#reelMedia .mmedia__photo') || {}).src || '' })""")
+    report("gallery_clip_product", future0)
+    check("gallery_clip_product_tab", future0["tabs"] == ["false", "true"]
+          and future0["shots"] == ["착용 앞면", "영상"] and future0["kinds"] == ["영상"]
+          and future0["cap"] == "착용 앞면")
+    page.click('#reelMedia .mshot[data-shot="1"]')
+    page.wait_for_timeout(900)
+    future2 = page.evaluate("""() => {
+        const v = document.querySelector('#reelMedia .mgallery__clip');
+        const im = document.querySelector('#reelMedia .mmedia__photo');
+        return { clip: !!v, ready: v ? v.readyState : -1, paused: v ? v.paused : null,
+                 imgGone: !im,
+                 pressed: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.getAttribute('aria-pressed')),
+                 cap: (document.querySelector('#reelMedia .mgallery__cap') || {}).innerText || '' }; }""")
+    report("gallery_clip_playing", future2)
+    check("gallery_clip_in_tab", future2["clip"] is True and future2["imgGone"] is True
+          and future2["ready"] >= 2 and future2["pressed"] == ["false", "true"])
     page.keyboard.press("Escape")
     page.wait_for_timeout(300)
 
@@ -2874,7 +3030,7 @@ def run(pw):
     mp.screenshot(path=OUT + "/verify-showcase-modal-jacket-back-390.png")
     mp.click(".modal__x")
     mp.wait_for_timeout(300)
-    # 모바일(390px) 상장·상패 모달: 크리스탈·원목 두 장 썸네일이 한 줄에 들어가고 사진이 칸을 넘지 않는지
+    # 모바일(390px) 상장·상패 모달: 제품 탭 두 개가 한 줄에 들어가고, 탭을 누르면 그 제품 사진만 크게 바뀌는지
     mp.evaluate("() => document.querySelectorAll('.reel')[5].scrollIntoView({block: 'center', behavior: 'instant'})")
     mp.wait_for_timeout(400)
     mp.click(".reel:nth-child(6) .reel__cta")
@@ -2885,6 +3041,7 @@ def run(pw):
         const media = document.getElementById('reelMedia').getBoundingClientRect();
         const ib = img ? img.getBoundingClientRect() : null;
         const shots = Array.from(document.querySelectorAll('#reelMedia .mshot'));
+        const tabs = Array.from(document.querySelectorAll('#reelMedia .mgtab'));
         const panel = document.querySelector('.modal__panel').getBoundingClientRect();
         const w = document.documentElement.clientWidth;
         let drawn = null;
@@ -2899,30 +3056,37 @@ def run(pw):
                  drawn: drawn,
                  media: [Math.round(media.width), Math.round(media.height)],
                  inMedia: drawn ? drawn[0] <= Math.round(media.width) + 1 && drawn[1] <= Math.round(media.height) + 1 : false,
-                 thumbs: shots.map(b => ({ label: b.querySelector('span').innerText.trim(),
-                                           top: Math.round(b.getBoundingClientRect().top),
-                                           right: Math.round(b.getBoundingClientRect().right) })),
+                 tabs: tabs.map(b => ({ label: b.innerText.trim(), sel: b.getAttribute('aria-selected'),
+                                        top: Math.round(b.getBoundingClientRect().top),
+                                        right: Math.round(b.getBoundingClientRect().right) })),
+                 thumbs: shots.length,
+                 cap: (document.querySelector('#reelMedia .mgallery__cap') || {}).innerText || '',
                  photoBottom: ib ? Math.round(ib.bottom) : 0,
-                 sameRow: shots.length === 2
-                          && Math.round(shots[0].getBoundingClientRect().top) == Math.round(shots[1].getBoundingClientRect().top),
-                 noOverflow: panel.right <= w + 1 && shots.every(b => b.getBoundingClientRect().right <= w + 1) }; }""")
+                 noOverflow: panel.right <= w + 1
+                          && tabs.every(b => b.getBoundingClientRect().right <= w + 1),
+                 tabsAbovePhoto: tabs.length > 0 && Math.round(tabs[0].getBoundingClientRect().bottom) <= (ib ? Math.round(ib.top) : 0) + 1 }; }""")
     report("mobile_cert_gallery", mc)
     check("mobile_cert_gallery_ok", mc["open"] is True and mc["photoClass"] is True
           and mc["src"] == "plaque-crystal.jpg" and mc["loaded"] is True
           and mc["drawn"] is not None and mc["inMedia"] is True
           and abs(mc["drawn"][0] - mc["drawn"][1]) <= 1
-          and [x["label"] for x in mc["thumbs"]] == ["크리스탈 상패", "원목 추대패"]
-          and mc["sameRow"] is True and mc["noOverflow"] is True
-          and all(x["top"] >= mc["photoBottom"] - 1 for x in mc["thumbs"]))
+          and [x["label"] for x in mc["tabs"]] == ["크리스탈 감사패", "원목 추대패"]
+          and [x["sel"] for x in mc["tabs"]] == ["true", "false"]
+          and len(set(x["top"] for x in mc["tabs"])) == 1
+          and mc["tabsAbovePhoto"] is True and mc["thumbs"] == 0
+          and mc["cap"] == "크리스탈 상패"
+          and mc["noOverflow"] is True)
     mp.screenshot(path=OUT + "/verify-showcase-modal-cert-390.png")
-    mp.tap('#reelMedia .mshot[data-shot="1"]')
+    mp.tap('#reelMedia .mgtab[data-prod="1"]')
     mp.wait_for_timeout(600)
     mc2 = mp.evaluate("""() => ({ src: (document.querySelector('#reelMedia .mmedia__photo').src || '').split('/').pop().split('?')[0],
-        pressed: Array.from(document.querySelectorAll('#reelMedia .mshot')).map(b => b.getAttribute('aria-pressed')),
+        tabs: Array.from(document.querySelectorAll('#reelMedia .mgtab')).map(b => b.getAttribute('aria-selected')),
+        cap: (document.querySelector('#reelMedia .mgallery__cap') || {}).innerText || '',
         loaded: (() => { const i = document.querySelector('#reelMedia .mmedia__photo'); return i.complete && i.naturalWidth > 0; })() })""")
     report("mobile_cert_gallery_second", mc2)
     check("mobile_cert_gallery_switch", mc2["src"] == "plaque-wood.jpg"
-          and mc2["pressed"] == ["false", "true"] and mc2["loaded"] is True)
+          and mc2["tabs"] == ["false", "true"] and mc2["cap"] == "원목 추대패"
+          and mc2["loaded"] is True)
     mp.screenshot(path=OUT + "/verify-showcase-modal-cert-wood-390.png")
     mp.click(".modal__x")
     mp.wait_for_timeout(300)

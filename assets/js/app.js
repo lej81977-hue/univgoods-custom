@@ -81,6 +81,10 @@
       "rd.note.cert": "실제 제작·납품한 상패 사례입니다. 크리스탈 패·원목 추대패 외에도 일반 상장케이스·학위기·상장내지를 학교 양식에 맞춰 제작합니다.",
       "photo.shots": "사진 선택",
       "photo.shots8": "사진 8장 중 선택",
+      "gal.products": "세부 제품",
+      "gal.view": "보기",
+      "gal.all": "전체",
+      "gal.clip": "영상",
       "rd.caseKick": "실제 납품 사례",
       "rd.rentalKick": "탈인형 대여",
       "rd.rental": "대여 · 기부 안내",
@@ -326,6 +330,10 @@
       "rd.note.cert": "These are plaques we actually produced and delivered. Beyond crystal and wooden plaques, we also make certificate cases, diploma covers and certificate inserts to your school's format.",
       "photo.shots": "Choose a photo",
       "photo.shots8": "Choose one of 8 photos",
+      "gal.products": "Products",
+      "gal.view": "View",
+      "gal.all": "All",
+      "gal.clip": "Video",
       "rd.caseKick": "Delivered case",
       "rd.rentalKick": "Mascot rental",
       "rd.rental": "Rental & donation",
@@ -1045,6 +1053,72 @@
   var lastFocus = null;
   /* 사진이 여러 장인 카드에서 지금 크게 보는 사진 번호 */
   var photoIndex = 0;
+  /* 세부 제품 탭에서 고른 제품 · 같은 제품 안에서 고른 묶음(보기 필터) */
+  var prodIndex = 0;
+  var groupKey = "";
+
+  /* ------------------------------------------------- 세부 제품 탭 (모달 갤러리) */
+  /* 카드의 미디어 항목은 .reel__photo(사진) 또는 .reel__clip(영상) 이고,
+     각 항목에 data-product / data-product-en 으로 세부 제품을,
+     data-group / data-group-en 으로 같은 제품 안의 묶음(착용샷 · 자수·디테일 등)을 적는다.
+     제품이 하나라도 적힌 카드는 모달 위쪽에 제품 탭이 생기고, 탭을 고르면
+     그 제품의 사진·영상만 크게 보이며 썸네일 · 화살표 · 설명이 함께 바뀐다. */
+  function reelItems(card) {
+    return Array.prototype.slice.call(card.querySelectorAll(".reel__photo, .reel__clip"))
+      .map(function (el) {
+        return {
+          video: el.tagName === "VIDEO",
+          src: el.getAttribute("src") || el.getAttribute("data-src") || "",
+          poster: el.getAttribute("data-poster") || "",
+          w: el.getAttribute("width") || "1024",
+          h: el.getAttribute("height") || "1024",
+          alt: el.getAttribute("alt") || "",
+          labelKey: el.getAttribute("data-label") || "",
+          product: el.getAttribute("data-product") || "",
+          productEn: el.getAttribute("data-product-en") || "",
+          group: el.getAttribute("data-group") || "",
+          groupEn: el.getAttribute("data-group-en") || ""
+        };
+      })
+      .filter(function (it) { return !!it.src; });
+  }
+
+  function reelName(ko, en) { return lang === "en" ? (en || ko) : ko; }
+
+  /* 세부 제품 목록 (카드에 적힌 차례대로) — 제품 표기가 없는 사진은 첫 제품에 담는다 */
+  function reelProducts(items) {
+    var list = [];
+    items.forEach(function (it) {
+      if (!it.product) return;
+      var found = null;
+      list.forEach(function (p) { if (p.name === it.product) found = p; });
+      if (!found) {
+        found = { name: it.product, nameEn: it.productEn || it.product, items: [] };
+        list.push(found);
+      }
+      found.items.push(it);
+    });
+    if (list.length) {
+      items.forEach(function (it) { if (!it.product) list[0].items.push(it); });
+    }
+    return list;
+  }
+
+  /* 한 제품 안의 묶음 목록 (착용샷 · 자수·디테일 등) */
+  function reelGroups(pool) {
+    var list = [];
+    pool.forEach(function (it) {
+      if (!it.group) return;
+      var found = null;
+      list.forEach(function (g) { if (g.name === it.group) found = g; });
+      if (!found) {
+        found = { name: it.group, nameEn: it.groupEn || it.group, items: [] };
+        list.push(found);
+      }
+      found.items.push(it);
+    });
+    return list;
+  }
 
   function renderReel(card) {
     if (!card || !modal) return;
@@ -1055,38 +1129,123 @@
     var plateNote = card.querySelector(".reel__plateS");
     var tTitle = title ? title.textContent : "";
     var videoSrc = card.getAttribute("data-video");
-    var shots = Array.prototype.slice.call(card.querySelectorAll(".reel__photo"));
-    var photoSrc = card.getAttribute("data-photo") || (shots.length ? shots[0].getAttribute("src") : "");
-    modal.classList.remove("modal--video", "modal--photo", "modal--photo-vert");
+    var items = reelItems(card);
+    var photoSrc = card.getAttribute("data-photo") || (items.length ? items[0].src : "");
+    modal.classList.remove("modal--video", "modal--photo", "modal--photo-vert", "modal--has-tabs");
 
-    if (photoSrc) {
-      /* 사진 납품 사례: 메인 사진 아래에 썸네일 버튼을 두어 한 장씩 바로 바꿔 크게 본다.
-         카드마다 사진 장수·크기·라벨이 다르므로 카드에 적힌 값만 읽어 쓴다(하드코딩 없음). */
-      if (photoIndex >= shots.length) photoIndex = 0;
-      var mainShot = shots[photoIndex] || null;
-      var mainAlt = mainShot ? (mainShot.getAttribute("alt") || tTitle) : tTitle;
-      var mainSrc = mainShot ? mainShot.getAttribute("src") : photoSrc;
-      var mainW = (mainShot && mainShot.getAttribute("width")) || "1024";
-      var mainH = (mainShot && mainShot.getAttribute("height")) || "1024";
-      /* 세로 사진(인물 착용 등)은 모달 사진 칸을 조금 넒게 열어 작게 보이지 않게 한다 */
+    if (photoSrc && items.length) {
+      /* 사진 납품 사례: 세부 제품 탭 → 그 제품의 사진만 크게 보고, 아래 썸네일 · 좌우 화살표 · 설명으로 넘긴다.
+         카드마다 제품·묶음·장수·라벨이 다르므로 카드에 적힌 값만 읽어 쓴다(하드코딩 없음). */
+      var prods = reelProducts(items);
+      if (prodIndex >= prods.length) prodIndex = 0;
+      var pool = prods.length ? prods[prodIndex].items : items;
+      var groups = reelGroups(pool);
+      var keepGroup = false;
+      groups.forEach(function (g) { if (g.name === groupKey) keepGroup = true; });
+      if (groupKey && !keepGroup) groupKey = "";
+      var view = pool;
+      if (groupKey) {
+        var only = pool.filter(function (it) { return it.group === groupKey; });
+        if (only.length) view = only;
+      }
+      if (photoIndex >= view.length) photoIndex = 0;
+      var cur = view[photoIndex];
+      /* 세로 사진(인물 착용 등)은 모달 사진 칸을 조금 넓게 열어 작게 보이지 않게 한다 */
       if (card.getAttribute("data-photo-orient") === "portrait") modal.classList.add("modal--photo-vert");
-      var shotsKey = card.getAttribute("data-shots-label") || "photo.shots";
-      var shotBtns = "";
-      if (shots.length > 1) {
-        shotBtns = '<div class="mgallery__thumbs' + (shots.length > 4 ? ' mgallery__thumbs--many' : '') + '" role="group" aria-label="' + esc(t(shotsKey)) + '">' +
-          shots.map(function (im, i) {
-            var labelKey = im.getAttribute("data-label") || "";
-            return '<button class="mshot" type="button" data-shot="' + i + '"' +
-              ' aria-pressed="' + (i === photoIndex ? "true" : "false") + '">' +
-              '<img src="' + esc(im.getAttribute("src")) + '" width="64" height="64" alt=""' +
-              ' loading="lazy" decoding="async">' +
-              '<span>' + esc(labelKey ? t(labelKey) : "") + '</span></button>';
+      modal.classList.add("modal--photo");
+      if (prods.length) modal.classList.add("modal--has-tabs");
+
+      /* 제품 탭 — 제품이 하나라도 적혀 있으면 보인다(추후 제품을 더하면 옆에 붙는다) */
+      var tabsHtml = "";
+      if (prods.length) {
+        tabsHtml = '<div class="mgallery__tabs" role="tablist" aria-label="' + esc(t("gal.products")) + '">' +
+          prods.map(function (p, i) {
+            return '<button class="mgtab" type="button" role="tab" data-prod="' + i + '"' +
+              ' aria-selected="' + (i === prodIndex ? "true" : "false") + '">' +
+              esc(reelName(p.name, p.nameEn)) + '</button>';
           }).join("") + "</div>";
       }
-      modal.classList.add("modal--photo");
-      modalMedia.innerHTML = '<div class="mmedia mmedia--photo">' +
-        '<div class="mgallery__main"><img class="mmedia__photo" src="' + esc(mainSrc) + '"' +
-        ' width="' + esc(String(mainW)) + '" height="' + esc(String(mainH)) + '" alt="' + esc(mainAlt) + '"></div>' + shotBtns + "</div>";
+
+      /* 보기 필터 — 한 제품 안에 묶음이 둘 이상일 때만 (예: 전체 (8) · 착용샷 (2) · 자수·디테일 (6)) */
+      var filtersHtml = "";
+      if (groups.length > 1) {
+        var chips = '<button class="mfilter" type="button" data-grp="0" aria-pressed="' +
+          (groupKey === "" ? "true" : "false") + '">' + esc(t("gal.all")) + " (" + pool.length + ")</button>";
+        groups.forEach(function (g, i) {
+          chips += '<button class="mfilter" type="button" data-grp="' + (i + 1) + '" aria-pressed="' +
+            (groupKey === g.name ? "true" : "false") + '">' +
+            esc(reelName(g.name, g.nameEn)) + " (" + g.items.length + ")</button>";
+        });
+        filtersHtml = '<div class="mgallery__filters" role="group" aria-label="' + esc(t("gal.view")) + '">' + chips + "</div>";
+      }
+
+      /* 큰 사진(또는 영상)과 그 설명 — 설명은 지금 보는 항목의 라벨로 바뀐다 */
+      var mainHtml = cur.video
+        ? '<video class="mgallery__clip" src="' + esc(cur.src) + '"' +
+          (cur.poster ? ' poster="' + esc(cur.poster) + '"' : "") +
+          ' width="' + esc(String(cur.w)) + '" height="' + esc(String(cur.h)) + '"' +
+          ' controls muted loop playsinline preload="auto"' +
+          ' aria-label="' + esc(cur.labelKey ? t(cur.labelKey) : tTitle) + '"></video>'
+        : '<img class="mmedia__photo" src="' + esc(cur.src) + '"' +
+          ' width="' + esc(String(cur.w)) + '" height="' + esc(String(cur.h)) + '"' +
+          ' alt="' + esc(cur.alt || tTitle) + '">';
+      var capText = cur.labelKey ? t(cur.labelKey)
+        : (prods.length ? reelName(prods[prodIndex].name, prods[prodIndex].nameEn) : "");
+
+      var shotBtns = "";
+      if (view.length > 1) {
+        var shotsKey = card.getAttribute("data-shots-label") || "photo.shots";
+        /* 묶음으로 걸러 보는 중에는 장수가 달라지므로 일반 문구를 쓴다 */
+        var groupLabel = view.length === pool.length ? t(shotsKey) : t("photo.shots");
+        shotBtns = '<div class="mgallery__thumbs' + (view.length > 4 ? ' mgallery__thumbs--many' : '') + '" role="group" aria-label="' + esc(groupLabel) + '">' +
+          view.map(function (it, i) {
+            var thumbSrc = it.video ? it.poster : it.src;
+            return '<button class="mshot" type="button" data-shot="' + i + '"' +
+              ' aria-pressed="' + (i === photoIndex ? "true" : "false") + '">' +
+              (thumbSrc ? '<img src="' + esc(thumbSrc) + '" width="64" height="64" alt=""' +
+                ' loading="lazy" decoding="async">' : "") +
+              '<span>' + esc(it.labelKey ? t(it.labelKey) : "") + '</span>' +
+              (it.video ? '<em class="mshot__kind">' + esc(t("gal.clip")) + "</em>" : "") +
+              '</button>';
+          }).join("") + "</div>";
+      }
+
+      modalMedia.innerHTML = '<div class="mmedia mmedia--photo">' + tabsHtml +
+        '<div class="mgallery__main">' + mainHtml + "</div>" +
+        (capText ? '<p class="mgallery__cap">' + esc(capText) + "</p>" : "") +
+        filtersHtml + shotBtns + "</div>";
+
+      /* 영상 항목이 크게 보이면 바로 재생 */
+      var clip = modalMedia.querySelector(".mgallery__clip");
+      if (clip) {
+        var cp = clip.play();
+        if (cp && cp.catch) cp.catch(function () {});
+      }
+
+      Array.prototype.forEach.call(modalMedia.querySelectorAll(".mgtab"), function (b) {
+        b.addEventListener("click", function () {
+          var i = parseInt(b.getAttribute("data-prod"), 10) || 0;
+          if (i === prodIndex) return;
+          prodIndex = i;
+          groupKey = "";
+          photoIndex = 0;
+          renderReel(activeReel);
+          var again = modalMedia.querySelector('.mgtab[data-prod="' + i + '"]');
+          if (again) again.focus();
+        });
+      });
+      Array.prototype.forEach.call(modalMedia.querySelectorAll(".mfilter"), function (b) {
+        b.addEventListener("click", function () {
+          var k = b.getAttribute("data-grp");
+          var name = k === "0" ? "" : groups[parseInt(k, 10) - 1].name;
+          if (name === groupKey) return;
+          groupKey = name;
+          photoIndex = 0;
+          renderReel(activeReel);
+          var again = modalMedia.querySelector('.mfilter[data-grp="' + k + '"]');
+          if (again) again.focus();
+        });
+      });
       Array.prototype.forEach.call(modalMedia.querySelectorAll(".mshot"), function (b) {
         b.addEventListener("click", function () {
           var i = parseInt(b.getAttribute("data-shot"), 10) || 0;
@@ -1138,6 +1297,8 @@
     lastFocus = document.activeElement;
     activeReel = card;
     photoIndex = 0;              /* 열 때는 늘 첫 장부터 */
+    prodIndex = 0;               /* 세부 제품도 늘 첫 제품부터 */
+    groupKey = "";
     renderReel(card);
     modal.hidden = false;
     document.body.classList.add("is-locked");
@@ -1148,7 +1309,7 @@
   function closeReel() {
     if (!modal || modal.hidden) return;
     modal.hidden = true;
-    modal.classList.remove("modal--video", "modal--photo", "modal--photo-vert");
+    modal.classList.remove("modal--video", "modal--photo", "modal--photo-vert", "modal--has-tabs");
     document.body.classList.remove("is-locked");
     if (modalMedia) {
       Array.prototype.forEach.call(modalMedia.querySelectorAll("video"), function (v) { v.pause(); });

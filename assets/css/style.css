@@ -927,22 +927,69 @@ body.is-locked { overflow: hidden; }
 
 /* 사진 납품 사례 모달 — 사진을 비율 그대로(object-fit: contain) 크게 보여 준다.
    2026-12-15: 사진이 두 장이면 메인 사진 아래에 썸네일 버튼(구성 전체 / 포장 완료)을
-   두어, 열자마자 두 장이 있다는 걸 보고 클릭 한 번으로 바꿔 크게 볼 수 있게 한다. */
-.modal.modal--photo .modal__panel { grid-template-columns: min(380px, 40vw) minmax(0, 1fr); }
+   두어, 열자마자 두 장이 있다는 걸 보고 클릭 한 번으로 바꿔 크게 볼 수 있게 한다.
+   2026-12-16: 한 상품 안을 세부 제품 탭(.mgallery__tabs)으로 나누고, 탭 안에서
+   다시 보기 필터(.mgallery__filters)와 썸네일로 골라 크게 본다. */
+.modal.modal--photo .modal__panel { grid-template-columns: min(380px, 40vw) minmax(0, 1fr); max-height: min(92dvh, 880px); }
+/* 제품 탭·설명이 사진 위아래로 한 줄씩 늘어도 큰 사진이 작아지지 않도록 사진 칸을 넉넉히 */
+.modal.modal--photo.modal--has-tabs .modal__panel { min-height: min(70dvh, 560px); }
 /* 세로 사진(인물 착용 등) 모달 — 사진 칸을 조금 넓고 높게 열어 작게 보이지 않게 한다.
    어떤 카드인지는 index.html 의 data-photo-orient="portrait" 로만 정해진다.
-   2026-12-15: 사진이 8장이 되어 썸네일 두 줄이 아래를 차지하므로, 큰 사진이 줄지 않도록 패널을 조금 높인다. */
+   2026-12-15: 사진이 8장이 되어 썸네일 두 줄이 아래를 차지하므로, 큰 사진이 줄지 않도록 패널을 조금 높인다.
+   2026-12-16: 제품 탭·설명·보기 필터가 위아래로 한 줄씩 늘어 그만큼 더 높인다. */
 .modal.modal--photo-vert .modal__panel {
   grid-template-columns: min(420px, 44vw) minmax(0, 1fr);
-  min-height: min(78dvh, 720px);
+  min-height: min(80dvh, 740px);
+}
+.modal.modal--photo-vert.modal--has-tabs .modal__panel {
+  min-height: min(88dvh, 830px);
 }
 .mmedia--photo {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: stretch; gap: 10px;
-  padding: 12px; background: #f1f2ee;
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: stretch; gap: 8px;
+  padding: 10px; background: #f1f2ee;
+}
+/* 세부 제품 탭 — 상품 하나 안의 제품을 이름표처럼 나눈다(제품이 늘면 옆에 붙는다).
+   보기 필터(.mfilter)가 둥근 알약이라 헷갈리지 않도록, 탭은 밑줄로 고른 자리를 보인다. */
+.mgallery__tabs {
+  flex: 0 0 auto; display: flex; align-items: flex-end; gap: 16px;
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  border-bottom: 1px solid var(--line-2); padding: 0 2px;
+}
+.mgallery__tabs::-webkit-scrollbar { display: none; }
+.mgtab {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  min-height: 32px; padding: 5px 1px 6px; margin-bottom: -1px; white-space: nowrap;
+  background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+  color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: -.01em;
+  cursor: pointer; transition: color .16s, border-color .16s;
+}
+.mgtab:hover { color: var(--mint-ink); }
+.mgtab[aria-selected="true"] { color: var(--mint-ink); border-bottom-color: var(--mint); }
+.mgtab:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+/* 보기 필터 — 한 제품 안의 묶음(착용샷 / 자수·디테일)을 골라 본다. */
+.mgallery__filters { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 5px; }
+.mfilter {
+  min-height: 26px; padding: 3px 10px;
+  background: var(--white); border: 1px solid var(--line-2); border-radius: 999px;
+  color: var(--muted); font-size: 11px; font-weight: 600;
+  cursor: pointer; transition: background .16s, border-color .16s, color .16s;
+}
+.mfilter:hover { border-color: var(--mint); color: var(--mint-ink); }
+.mfilter[aria-pressed="true"] { background: var(--mint-100); border-color: var(--mint); color: var(--mint-ink); }
+.mfilter:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+/* 큰 사진 아래 한 줄 설명 — 지금 보는 항목의 이름으로 바뀐다. */
+.mgallery__cap {
+  flex: 0 0 auto; text-align: center; font-size: 11.5px; line-height: 1.3;
+  font-weight: 700; letter-spacing: .02em; color: var(--mint-ink);
+  min-height: 15px;
 }
 .mgallery__main { position: relative; flex: 1 1 auto; min-height: 0; display: grid; place-items: center; }
 /* 사진은 칸에 정확하게 맞춰 넣는다(object-fit: contain) — 세로 사진도 칸을 넘치지 않게. */
 .mmedia__photo { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+/* 세부 제품 탭 안의 영상(.reel__clip)도 큰 사진과 같은 칸에서 비율 그대로 */
+.mgallery__clip { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; background: #0f1514; }
+/* 카드 안에 영상 항목을 적어 둘 때 쓰는 숨김 상자 — 화면에는 모달에서만 보인다 */
+.reel__clips { display: none; }
 .mgallery__thumbs { flex: 0 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 /* 사진이 많은 카드(4장 초과) — 썸네일을 4열로 접어 라벨까지 한눈에 들어오게 한다. */
 .mgallery__thumbs--many { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -956,6 +1003,11 @@ body.is-locked { overflow: hidden; }
 }
 .mshot img { width: 34px; height: 34px; flex: 0 0 auto; border-radius: var(--radius-xs); object-fit: cover; }
 .mshot span { font-size: 11.5px; line-height: 1.35; font-weight: 600; color: var(--ink); }
+.mshot__kind {
+  flex: 0 0 auto; font-style: normal; font-size: 9.5px; font-weight: 700; letter-spacing: .04em;
+  color: var(--mint-ink); border: 1px solid var(--mint-200); background: var(--mint-50);
+  border-radius: 4px; padding: 1px 4px;
+}
 .mshot:hover { border-color: var(--mint); }
 .mshot[aria-pressed="true"] { border-color: var(--mint); box-shadow: 0 0 0 2px var(--mint-100); }
 .mshot:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
@@ -1048,7 +1100,17 @@ body.is-locked { overflow: hidden; }
   .modal.modal--photo .modal__media { height: min(48dvh, 400px); }
   .modal.modal--photo-vert .modal__panel { grid-template-columns: 1fr; min-height: 0; }
   .modal.modal--photo-vert .modal__media { height: min(56dvh, 460px); }
-  .mmedia--photo { padding: 8px; }
+  /* 좁은 화면에서도 제품 탭 · 설명 · 보기 필터가 사진을 너무 줄이지 않도록 사진 칸을 더 연다 */
+  .modal.modal--photo.modal--has-tabs .modal__media { height: min(54dvh, 440px); }
+  .modal.modal--photo-vert.modal--has-tabs .modal__media { height: min(68dvh, 580px); }
+  /* 좁은 화면에서는 사진 칸 높이로만 자리를 잡고, 패널 최소 높이는 데스크톱 규칙을 물리친다 */
+  .modal.modal--photo.modal--has-tabs .modal__panel,
+  .modal.modal--photo-vert.modal--has-tabs .modal__panel { min-height: 0; }
+  .mmedia--photo { padding: 8px; gap: 6px; }
+  .mgtab { min-height: 30px; padding: 4px 1px 5px; font-size: 11.5px; }
+  .mgallery__tabs { gap: 12px; }
+  .mfilter { min-height: 24px; padding: 2px 8px; font-size: 10.5px; }
+  .mgallery__cap { font-size: 10.5px; }
   /* 좁은 화면: 썸네일 8장을 3열로 접고, 그림과 라벨을 한 줄에 붙여 높이를 잡는다.
      (4열이면 영문 'Back embroidery' 같은 단어가 칸 중간에서 끊긴다) */
   .mgallery__thumbs--many { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
