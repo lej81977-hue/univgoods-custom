@@ -724,7 +724,7 @@
     if (el.delPicked) { el.delPicked.hidden = true; el.delPicked.textContent = ""; }
     delProgress(null);
     el.delForm.hidden = false;
-    if (el.delForm.scrollIntoView) el.delForm.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (el.delForm.scrollIntoView) el.delForm.scrollIntoView({ block: "start", behavior: "auto" });
     if (el.dTitle) el.dTitle.focus();
   }
 
