@@ -22,10 +22,10 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://sanjinimall.com/"
-CACHE_VERSION = "?v=20261214p"
-# 이번 배포(학교 점퍼 실제 제작 사진 8장 + 상패 문구 수정본)에서 올린 캐시 버전
-CSS_VERSION = "20261216a"   # 2026-12-16: 모달 세부 제품 탭·보기 필터
-JS_VERSION = "20261216a"
+CACHE_VERSION = "?v=20261217a"
+# 이번 배포(굿즈 각인 카드에 아이리버 칫솔 살균기 회전 영상 탭 추가)에서 올린 캐시 버전
+CSS_VERSION = "20261217b"   # 2026-12-16: 모달 세부 제품 탭·보기 필터 / 2026-12-17: 굿즈 각인 영상 탭
+JS_VERSION = "20261217b"
 DEPT_CODE = os.environ.get("SJ_DEPT_CODE", "")
 DEPT_PW = os.environ.get("SJ_DEPT_PW", "")
 # 관리자 비밀번호는 저장소에 두지 않는다. 문의 내역 화면까지 라이브에서 확인할 때만 환경변수로 넘긴다.
@@ -272,7 +272,7 @@ def run(pw):
     lgcells = lgp["cells"] if lgp else []
     check("live_goods_photo_card_ok", lgp is not None
           and lgp["live"] is True and lgp["plateGone"] is True
-          and lgp["label"] == "실제 제작 사례 · 사진 2장"
+          and lgp["label"] == "실제 제작 사례 · 사진 2장 · 영상 1건"
           and lgp["title"] == "굿즈 각인 · 소량 굿즈"
           and lgp["count"] == 2
           and lgcells[0]["src"] == "goods-engraving-case.jpg"
@@ -284,7 +284,7 @@ def run(pw):
           and lgp["swap"]["dur"] == "6s" and lgp["swap"]["iter"] == "infinite"
           and lgp["swap"]["off"] < 0.05 and lgp["swap"]["on"] > 0.95
           and lgp["dots"] == 2 and lgp["dotsAnimated"] is True
-          and "사진 2장" in lgp["aria"]
+          and "사진 2장" in lgp["aria"] and "영상 1건" in lgp["aria"]
           and "실제 납품" in lgp["note"])
     page.evaluate("() => document.getElementById('items').scrollIntoView({block: 'start', behavior: 'instant'})")
     page.wait_for_timeout(500)

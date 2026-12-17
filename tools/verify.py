@@ -754,9 +754,10 @@ def run(pw):
           and goods_card["swap"]["off"] < 0.05 and goods_card["swap"]["on"] > 0.95
           and goods_card["dots"] == 2 and goods_card["dotsAnimated"] is True)
     check("goods_photo_card_ok", goods_card["live"] is True and goods_card["plateGone"] is True
-          and goods_card["labelLive"] is True and goods_card["label"] == "실제 제작 사례 · 사진 2장"
+          and goods_card["labelLive"] is True
+          and goods_card["label"] == "실제 제작 사례 · 사진 2장 · 영상 1건"
           and goods_card["title"] == "굿즈 각인 · 소량 굿즈"
-          and "사진 2장" in goods_card["aria"])
+          and "사진 2장" in goods_card["aria"] and "영상 1건" in goods_card["aria"])
     # 움직임 줄이기(prefers-reduced-motion) 설정이면 사진은 바꾸지 않고 첫 장만 보여 준다
     page.emulate_media(reduced_motion="reduce")
     page.wait_for_timeout(300)
@@ -773,6 +774,32 @@ def run(pw):
     page.wait_for_timeout(250)
     check("goods_photo_note_actual", goods_card["note"] == "rd.note.goods"
           and "실제 납품" in goods_card["noteText"])
+    # 2026-12-17 사용자 요청: '굿즈 각인' 카드에 아이리버 칫솔 살균기 회전 영상을 두 번째 세부 제품으로 추가했다.
+    # 영상은 카드 안 숨김 상자(.reel__clips)에만 두어 썸네일 위에 겹치지 않고, 모달에서만 보인다.
+    goods_clip = page.evaluate("""() => {
+        const r = document.querySelectorAll('.reel')[2];
+        const v = r.querySelector('.reel__clips .reel__clip');
+        if (!v) return null;
+        const wrap = v.closest('.reel__clips');
+        const box = v.getBoundingClientRect();
+        return { src: v.getAttribute('data-src') || '',
+                 poster: v.getAttribute('data-poster') || '',
+                 product: v.getAttribute('data-product') || '',
+                 productEn: v.getAttribute('data-product-en') || '',
+                 label: v.getAttribute('data-label') || '',
+                 w: v.getAttribute('width'), h: v.getAttribute('height'),
+                 wrapHidden: getComputedStyle(wrap).display === 'none',
+                 inThumb: !!v.closest('.reel__media'),
+                 cardBox: [Math.round(box.width), Math.round(box.height)] }; }""")
+    report("goods_card_clip", goods_clip)
+    check("goods_card_clip_ok", goods_clip is not None
+          and goods_clip["src"].startswith("assets/video/goods-iriver-sterilizer.mp4")
+          and goods_clip["poster"].startswith("assets/img/goods-iriver-sterilizer-poster.jpg")
+          and goods_clip["product"] == "아이리버 칫솔 살균기"
+          and goods_clip["productEn"] == "IRIVER toothbrush sterilizer"
+          and goods_clip["label"] == "goods.shot.sterilizer"
+          and goods_clip["w"] == "1280" and goods_clip["h"] == "1280"
+          and goods_clip["wrapHidden"] is True and goods_clip["inThumb"] is False)
     # 2026-12-15 사용자 요청: 2번째 카드 '학교 점퍼'의 실제 제작 사진을 8장으로 늘렸다
     # (무지 착용 앞·뒷면 + 등판 자수 · 앞면 상세 · 가슴 와펜 · 소매 엠블럼 · 소매 자수 · 안감 마감).
     # 두 장짜리 카드의 CSS 교차 전환 대신 app.js 가 3초마다 다음 사진으로 넘기고 점도 같이 따라간다.
@@ -1824,8 +1851,8 @@ def run(pw):
                  alts: imgs.map(i => i.getAttribute('alt')),
                  hangul: (r.innerText.match(/[\uAC00-\uD7A3]/g) || []).length }; }""")
     report("en_goods_gallery_card", en_gallery_card)
-    check("en_goods_gallery_card_ok", en_gallery_card["label"] == "Actual set · 2 photos"
-          and "two" in en_gallery_card["aria"]
+    check("en_goods_gallery_card_ok", en_gallery_card["label"] == "Actual set · 2 photos · 1 video"
+          and "two" in en_gallery_card["aria"] and "video" in en_gallery_card["aria"]
           and all(a and not re.search(r"[\uAC00-\uD7A3]", a) for a in en_gallery_card["alts"]))
     # 2026-12-15: 학교 점퍼 실제 제작 사진 8장도 영문 라벨·사진 설명·안내 문구로
     en_jacket_gallery = page.evaluate("""() => { const r = document.querySelectorAll('.reel')[1];
@@ -2388,16 +2415,16 @@ def run(pw):
           and all(x["imgLoaded"] for x in goods_modal["thumbs"])
           and [x["pressed"] for x in goods_modal["thumbs"]] == ["true", "false"])
     check("goods_modal_note_actual", "실제 납품" in goods_modal["note"] and "구성 안내입니다" not in goods_modal["note"])
-    # 2026-12-16: 굿즈 각인은 한 제품(자수 타월 · 텀블러 세트)짜리 탭으로 구조화했다 —
-    # 새 각인 굿즈를 더하면 이 탭 옆에 새 탭이 붙는다(같은 묶음이 하나뿐이라 보기 필터는 없다).
+    # 2026-12-16: 굿즈 각인은 제품별 탭으로 구조화했다 —
+    # 2026-12-17: 둘째 탭 '아이리버 칫솔 살균기'가 회전 영상 1건으로 붙었다(묶음이 하나뿐이라 보기 필터는 없다).
     gtab = page.evaluate("""() => ({ tabs: Array.from(document.querySelectorAll('#reelMedia .mgtab')).map(b => b.innerText.trim()),
         sel: Array.from(document.querySelectorAll('#reelMedia .mgtab')).map(b => b.getAttribute('aria-selected')),
         filters: document.querySelectorAll('#reelMedia .mfilter').length,
         cap: (document.querySelector('#reelMedia .mgallery__cap') || {}).innerText || '',
         tablist: (document.querySelector('#reelMedia .mgallery__tabs') || {getAttribute: () => ''}).getAttribute('aria-label') })""")
     report("goods_modal_tabs", gtab)
-    check("goods_modal_single_product_tab", gtab["tabs"] == ["자수 타월 · 텀블러 세트"]
-          and gtab["sel"] == ["true"] and gtab["filters"] == 0
+    check("goods_modal_product_tabs", gtab["tabs"] == ["자수 타월 · 텀블러 세트", "아이리버 칫솔 살균기"]
+          and gtab["sel"] == ["true", "false"] and gtab["filters"] == 0
           and gtab["cap"] == "구성 전체" and gtab["tablist"] == "세부 제품")
     page.screenshot(path=OUT + "/verify-showcase-modal-goods.png")
     # 썸네일 두 번째(포장 완료)를 눌러 큰 사진이 바뀌는지
@@ -2436,6 +2463,50 @@ def run(pw):
           and goods_modal_2["focus"] == "1"
           and "포장 완료" in goods_modal_2["mainAlt"])
     page.screenshot(path=OUT + "/verify-showcase-modal-goods-packed.png")
+    # 2026-12-17: 둘째 탭 '아이리버 칫솔 살균기' — 회전 영상이 비율 그대로, 컨트롤과 함께 재생되는지
+    page.click('#reelMedia .mgtab[data-prod="1"]')
+    page.wait_for_timeout(900)
+    goods_video = page.evaluate("""() => {
+        const v = document.querySelector('#reelMedia .mgallery__clip');
+        const media = document.getElementById('reelMedia').getBoundingClientRect();
+        const vb = v ? v.getBoundingClientRect() : null;
+        let drawn = null;
+        if (v && v.videoWidth) {
+          const s = Math.min(vb.width / v.videoWidth, vb.height / v.videoHeight);
+          drawn = [Math.round(v.videoWidth * s), Math.round(v.videoHeight * s)];
+        }
+        return { src: v ? (v.getAttribute('src') || '').split('/').pop().split('?')[0] : '',
+                 poster: v ? (v.getAttribute('poster') || '').split('/').pop().split('?')[0] : '',
+                 controls: v ? v.controls : false,
+                 loop: v ? v.loop : false,
+                 muted: v ? v.muted : false,
+                 paused: v ? v.paused : null,
+                 size: v ? [v.videoWidth, v.videoHeight] : null,
+                 drawn: drawn,
+                 media: [Math.round(media.width), Math.round(media.height)],
+                 fit: v ? getComputedStyle(v).objectFit : '',
+                 photoGone: document.querySelector('#reelMedia .mmedia__photo') === null,
+                 cap: (document.querySelector('#reelMedia .mgallery__cap') || {}).innerText || '',
+                 thumbs: document.querySelectorAll('#reelMedia .mshot').length,
+                 tabs: Array.from(document.querySelectorAll('#reelMedia .mgtab')).map(b => b.getAttribute('aria-selected')) }; }""")
+    report("goods_modal_video", goods_video)
+    check("goods_modal_sterilizer_video", goods_video["src"] == "goods-iriver-sterilizer.mp4"
+          and goods_video["poster"] == "goods-iriver-sterilizer-poster.jpg"
+          and goods_video["controls"] is True and goods_video["loop"] is True
+          and goods_video["muted"] is True and goods_video["paused"] is False
+          and goods_video["size"] == [1280, 1280]
+          and goods_video["fit"] == "contain" and goods_video["photoGone"] is True
+          and goods_video["cap"] == "회전 영상" and goods_video["thumbs"] == 0
+          and goods_video["tabs"] == ["false", "true"]
+          and goods_video["drawn"] is not None
+          and abs(goods_video["drawn"][0] - goods_video["drawn"][1]) <= 1
+          and goods_video["drawn"][0] >= 300)
+    page.screenshot(path=OUT + "/verify-showcase-modal-goods-sterilizer.png")
+    # 첫 탭 · 둘째 사진(포장 완료)으로 되돌려 사진 전환·화살표 검사가 이어지게 한다
+    page.click('#reelMedia .mgtab[data-prod="0"]')
+    page.wait_for_timeout(400)
+    page.click('#reelMedia .mshot[data-shot="1"]')
+    page.wait_for_timeout(500)
     # 키보드 좌우 화살표로도 사진이 바뀌고, 한 바퀴 돌아 첫 장으로 돌아오는지
     page.keyboard.press("ArrowRight")
     page.wait_for_timeout(400)
