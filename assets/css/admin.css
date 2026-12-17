@@ -396,6 +396,7 @@ button.adm-link:hover { color: var(--mint-ink); background: none; }
   border: 1px solid var(--line); border-left: 3px solid var(--mint);
   border-radius: var(--radius); background: var(--white);
   padding: 16px 18px 14px; margin-bottom: 14px;
+  scroll-margin-top: 84px;   /* 수정으로 열 때 붙박이 상단 바에 가리지 않게 */
 }
 .admd-form[hidden] { display: none; }
 .admd-form__head { margin-bottom: 14px; }
