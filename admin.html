@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="favicon.ico">
 <link rel="stylesheet" href="assets/css/style.css?v=20261217a">
-<link rel="stylesheet" href="assets/css/admin.css?v=20261217a">
+<link rel="stylesheet" href="assets/css/admin.css?v=20261217c">
 </head>
 <body class="adm">
 <a class="adm-skip" href="#admApp">관리자 화면으로 바로가기</a>
@@ -126,7 +126,8 @@
     <div class="admd-form" id="admDelForm" hidden aria-labelledby="admDelFormH">
       <div class="admd-form__head">
         <h3 class="admd-form__h" id="admDelFormH">납품 자료 올리기</h3>
-        <p class="admd-form__d">학과 담당자가 코드·비밀번호로 들어왔을 때만 보입니다. 올린 때부터 정한 기간이 지나면 담당자 화면에서는 자동으로 사라지고, 이 관리자 화면에만 남습니다.</p>
+        <p class="admd-form__d" id="admDelFormD">학과 담당자가 코드·비밀번호로 들어왔을 때만 보입니다. 올린 때부터 정한 기간이 지나면 담당자 화면에서는 자동으로 사라지고, 이 관리자 화면에만 남습니다.</p>
+        <p class="admd-form__target" id="admDelTarget" hidden></p>
       </div>
       <div class="admd-form__grid">
         <label class="adm-field">
@@ -145,21 +146,21 @@
           <span class="adm-field__label">주문일 (선택)</span>
           <input class="adm-in" id="dOrderDate" type="date">
         </label>
-        <label class="adm-field">
+        <label class="adm-field" id="admDelDaysField">
           <span class="adm-field__label">공개 기간</span>
           <input class="adm-in adm-in--num" id="dDays" type="number" min="1" max="365" step="1" value="7">
           <span class="adm-field__hint">올린 때부터 7일 (기본)</span>
         </label>
         <label class="adm-field adm-field--wide">
-          <span class="adm-field__label">사진 (여러 장)</span>
+          <span class="adm-field__label" id="dPhotosH">사진 (여러 장)</span>
           <input class="adm-in adm-in--file" id="dPhotos" type="file" accept="image/*" multiple>
         </label>
         <label class="adm-field adm-field--wide">
-          <span class="adm-field__label">납품서 (사진 또는 PDF · 여러 개)</span>
+          <span class="adm-field__label" id="dNotesH">납품서 (사진 또는 PDF · 여러 개)</span>
           <input class="adm-in adm-in--file" id="dNotes" type="file" accept="image/*,application/pdf" multiple>
         </label>
         <label class="adm-field adm-field--wide">
-          <span class="adm-field__label">영상 (여러 개)</span>
+          <span class="adm-field__label" id="dVideosH">영상 (여러 개)</span>
           <input class="adm-in adm-in--file" id="dVideos" type="file" accept="video/*" multiple>
         </label>
       </div>
@@ -183,6 +184,6 @@
 <script src="assets/js/config.js?v=20261217a"></script>
 <script src="assets/js/seed-data.js?v=20261214b"></script>
 <script src="assets/js/store.js?v=20261217a"></script>
-<script src="assets/js/admin.js?v=20261217a"></script>
+<script src="assets/js/admin.js?v=20261217c"></script>
 </body>
 </html>

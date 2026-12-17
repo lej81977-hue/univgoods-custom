@@ -28,6 +28,7 @@
     view: "dept",      // "dept" | "inquiry" | "del"
     inquiries: [],      // 접수된 상담 문의 (관리자만)
     deliveries: [],     // 납품 자료 (관리자만)
+    delEdit: null,      // 지금 수정 중인 납품 자료 id (추가 모드면 null)
     delLoaded: false    // 납품 자료 탭을 한 번이라도 불러왔는지
   };
 
@@ -157,6 +158,7 @@
     if (el.delList) el.delList.innerHTML = "";
     if (el.delCount) el.delCount.textContent = "";
     if (el.delForm) el.delForm.hidden = true;
+    delFormMode(false);
     S.list = []; S.orig = null; S.draft = null; S.isNew = false;
     S.inquiries = []; S.deliveries = []; S.delLoaded = false; S.view = "dept";
     markTabs("dept");
@@ -296,6 +298,8 @@
 
   function setView(view) {
     var v = view === "inquiry" ? "inquiry" : (view === "del" ? "del" : "dept");
+    /* 납품 자료 탭을 떠나면 수정 상태를 깨끗이 정리 — 다시 들어오면 추가 모드로 시작합니다. */
+    if (v !== "del" && S.delEdit) delFormClose(true);
     markTabs(v);
     if (el.app) el.app.hidden = v !== "dept";
     if (el.inq) el.inq.hidden = v !== "inquiry";
@@ -517,6 +521,7 @@
       '<div class="admd-media" hidden>' + delMediaHtml(d) + "</div>" +
       '<p class="admd-media__hint" hidden>관리자 미리보기로 열었습니다. 10분 뒤에는 새로 열어야 합니다.</p>' +
       '<div class="admd-card__acts">' +
+        '<button class="btn btn--line" type="button" data-act="del-edit" data-id="' + esc(d.id) + '">수정</button>' +
         (off
           ? '<button class="btn btn--line" type="button" data-act="del-preview" data-id="' + esc(d.id) + '">관리자 미리보기</button>'
           : '<button class="btn btn--line" type="button" data-act="del-view" data-id="' + esc(d.id) + '">파일 보기</button>') +
@@ -631,10 +636,41 @@
     el.delProg.textContent = msg;
     el.delProg.hidden = false;
   }
+  /* 저장 버튼 글자 — 추가 모드면 "올리기", 수정 모드면 "수정 저장". */
+  function delSaveLabel() { return S.delEdit ? "수정 저장" : "올리기"; }
+
+  /* 폼을 추가용으로 쓸지, 카드의 한 자료를 고치는 데 쓸지 정합니다.
+     수정 모드에서는 공개 기간 칸을 숨기고(수정으로는 안 바뀜), 고치는 자료를 폼 위에 밝힙니다. */
+  function delFormMode(editing, d) {
+    S.delEdit = editing && d && d.id ? d.id : null;
+    var isEdit = !!S.delEdit;
+    if (el.delFormH) el.delFormH.textContent = isEdit ? "납품 자료 수정" : "납품 자료 올리기";
+    if (el.delFormD) {
+      el.delFormD.textContent = isEdit
+        ? "제목·메모·주문일·학과를 고칩니다. 새로 고른 파일은 기존 파일 뒤에 더해집니다(기존 파일 빼기는 아직 안 됩니다). 공개 기간은 그대로 남습니다."
+        : "학과 담당자가 코드·비밀번호로 들어왔을 때만 보입니다. 올린 때부터 정한 기간이 지나면 담당자 화면에서는 자동으로 사라지고, 이 관리자 화면에만 남습니다.";
+    }
+    if (el.delTarget) {
+      if (isEdit) {
+        el.delTarget.textContent = "수정 중 · " + (d.title || "(제목 없음)") + " (" + d.dept_code + ")";
+        el.delTarget.hidden = false;
+      } else {
+        el.delTarget.textContent = "";
+        el.delTarget.hidden = true;
+      }
+    }
+    if (el.delDaysField) el.delDaysField.hidden = isEdit;
+    if (el.delForm) el.delForm.classList.toggle("is-edit", isEdit);
+    if (el.dPhotosH) el.dPhotosH.textContent = isEdit ? "사진 (새로 더할 때만 고르기 · 여러 장)" : "사진 (여러 장)";
+    if (el.dNotesH) el.dNotesH.textContent = isEdit ? "납품서 (새로 더할 때만 고르기 · 사진 또는 PDF)" : "납품서 (사진 또는 PDF · 여러 개)";
+    if (el.dVideosH) el.dVideosH.textContent = isEdit ? "영상 (새로 더할 때만 고르기 · 여러 개)" : "영상 (여러 개)";
+    if (el.delSave && !el.delSave.disabled) el.delSave.textContent = delSaveLabel();
+  }
+
   function delBusy(on) {
     if (el.delSave) {
       el.delSave.disabled = !!on;
-      el.delSave.textContent = on ? "올리는 중…" : "올리기";
+      el.delSave.textContent = on ? (S.delEdit ? "저장 중…" : "올리는 중…") : delSaveLabel();
       if (on) el.delSave.setAttribute("aria-busy", "true");
       else el.delSave.removeAttribute("aria-busy");
     }
@@ -647,6 +683,7 @@
   function delFormOpen() {
     if (!el.delForm) return;
     fillDeptOptions();
+    delFormMode(false);
     el.delForm.hidden = false;
     if (el.delErr) el.delErr.hidden = true;
     delProgress(null);
@@ -660,6 +697,7 @@
     el.delForm.hidden = true;
     delProgress(null);
     if (el.delErr) el.delErr.hidden = true;
+    delFormMode(false);
     if (!clear) return;
     [el.dTitle, el.dMemo, el.dOrderDate, el.dPhotos, el.dNotes, el.dVideos].forEach(function (n) {
       if (n) n.value = "";
@@ -667,6 +705,27 @@
     if (el.dDays) el.dDays.value = "7";
     if (el.dDept) el.dDept.value = "";
     if (el.delPicked) { el.delPicked.hidden = true; el.delPicked.textContent = ""; }
+  }
+
+  /* 카드의 `수정` — 같은 폼을 수정 모드로 열고 그 자료 값을 채웁니다. */
+  function delEditStart(id) {
+    if (!el.delForm) return;
+    var hit = null;
+    (S.deliveries || []).forEach(function (d) { if (String(d.id) === String(id)) hit = d; });
+    if (!hit) { toast("수정할 자료를 찾지 못했습니다. 새로고침해 주세요.", 2800); return; }
+    fillDeptOptions();
+    delFormMode(true, hit);
+    if (el.dDept) el.dDept.value = hit.dept_code || "";
+    if (el.dTitle) el.dTitle.value = hit.title || "";
+    if (el.dMemo) el.dMemo.value = hit.memo || "";
+    if (el.dOrderDate) el.dOrderDate.value = hit.order_date || "";
+    [el.dPhotos, el.dNotes, el.dVideos].forEach(function (n) { if (n) n.value = ""; });
+    if (el.delErr) el.delErr.hidden = true;
+    if (el.delPicked) { el.delPicked.hidden = true; el.delPicked.textContent = ""; }
+    delProgress(null);
+    el.delForm.hidden = false;
+    if (el.delForm.scrollIntoView) el.delForm.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (el.dTitle) el.dTitle.focus();
   }
 
   function filesOf(input) {
@@ -739,6 +798,7 @@
 
   function delSave() {
     if (!Store || !el.dDept) return;
+    if (S.delEdit) return delSaveEdit();
     var dept = (el.dDept.value || "").trim();
     var title = (el.dTitle && el.dTitle.value || "").trim();
     var memo = (el.dMemo && el.dMemo.value || "").trim();
@@ -806,6 +866,71 @@
         msg += " (만들어지던 자료는 지웠습니다.)";
       }
       delFormError(msg);
+    });
+  }
+
+  /* 수정 저장 — 제목·메모·주문일·학과. 새로 고른 파일이 있으면 기존 파일 뒤에 더해서 한 번에 저장합니다.
+     실패해도 자료를 지우지 않습니다(추가 모드의 롤백은 여기서 타지 않음). */
+  function delSaveEdit() {
+    var id = S.delEdit;
+    var hit = null;
+    (S.deliveries || []).forEach(function (d) { if (String(d.id) === String(id)) hit = d; });
+    if (!hit) { delFormError("수정할 자료를 찾지 못했습니다. 폼을 닫고 새로고침해 주세요."); return; }
+    var dept = (el.dDept.value || "").trim();
+    var title = (el.dTitle && el.dTitle.value || "").trim();
+    var memo = (el.dMemo && el.dMemo.value || "").trim();
+    var orderDate = (el.dOrderDate && el.dOrderDate.value || "").trim();
+    if (!dept) { delFormError("학과를 골라 주세요."); return; }
+    if (!title) { delFormError("제목을 적어 주세요."); if (el.dTitle) el.dTitle.focus(); return; }
+
+    var photos = filesOf(el.dPhotos), notes = filesOf(el.dNotes), videos = filesOf(el.dVideos);
+    var all = photos.concat(notes, videos);
+    for (var i = 0; i < all.length; i++) {
+      if ((all[i].size || 0) > DEL_MAX) {
+        delFormError("‘" + (all[i].name || "파일") + "’이 100MB를 넘어 올릴 수 없습니다. 파일을 줄여 주세요.");
+        return;
+      }
+    }
+    /* 지금 달린 파일 — 서버에 그대로 넘겨 목록이 유지되게 합니다. */
+    var old = (hit.files || []).map(function (f, k) {
+      return { kind: f.kind, storage_path: f.storage_path, orig_name: f.orig_name, mime: f.mime, size: f.size, sort: k };
+    });
+
+    if (el.delErr) el.delErr.hidden = true;
+    delBusy(true);
+    delProgress("수정 내용을 저장하는 중…");
+
+    (all.length
+      ? delUpload(hit.id, dept, [
+          { kind: "photo", list: photos },
+          { kind: "note", list: notes },
+          { kind: "video", list: videos }
+        ]).then(function (metas) {
+          metas.forEach(function (m, j) { m.sort = old.length + j; });
+          delProgress("수정 내용을 저장하는 중…");
+          return Store.adminDeliverySave({
+            id: hit.id, dept_code: dept, title: title, memo: memo, order_date: orderDate,
+            files: old.concat(metas)
+          });
+        })
+      : Store.adminDeliverySave({
+          id: hit.id, dept_code: dept, title: title, memo: memo, order_date: orderDate
+        })
+    ).then(function () {
+      delBusy(false);
+      delProgress(null);
+      delFormClose(true);
+      toast("납품 자료를 수정했어요.", 2600);
+      return loadDeliveries();
+    }).catch(function (e) {
+      delBusy(false);
+      delProgress(null);
+      delFormError(e && e.code === "AUTH"
+        ? "관리자 인증이 만료되었습니다. 잠갔다가 다시 열어 주세요."
+        : (e && e.code === "NETWORK"
+          ? "저장하는 중에 연결이 끊겼습니다. 인터넷 연결을 확인하고 다시 시도해 주세요."
+          : (e && e.code === "UPLOAD" ? "파일을 올리지 못했습니다(서버가 거절했습니다). 다시 시도해 주세요."
+            : "수정 내용을 저장하지 못했습니다. 다시 시도해 주세요.")));
     });
   }
 
@@ -1549,7 +1674,10 @@
       el.delReload.addEventListener("click", function () { loadDeliveries(); });
     }
     if (el.delAdd) el.delAdd.addEventListener("click", delFormOpen);
-    if (el.delCancel) el.delCancel.addEventListener("click", function () { delFormClose(false); });
+    if (el.delCancel) el.delCancel.addEventListener("click", function () {
+      /* 수정 중에 취소하면 그 자료 값이 추가 폼에 남지 않게 함께 비웁니다. */
+      delFormClose(!!S.delEdit);
+    });
     if (el.delSave) el.delSave.addEventListener("click", delSave);
     [el.dPhotos, el.dNotes, el.dVideos].forEach(function (n) {
       if (n) n.addEventListener("change", delPicked);
@@ -1562,6 +1690,7 @@
         var id = b.getAttribute("data-id");
         if (act === "del-preview") return delPreview(id, b);
         if (act === "del-view") return delView(id);
+        if (act === "del-edit") return delEditStart(id);
         if (act === "del-extend") return delExtend(id);
         if (act === "del-del") return delDelete(id);
       });
@@ -1676,6 +1805,8 @@
       del: $("admDel"), delList: $("admDelList"), delCount: $("admDelCount"), delReload: $("admDelReload"),
       delAdd: $("admDelAdd"), delForm: $("admDelForm"), dDept: $("dDept"), dTitle: $("dTitle"), dMemo: $("dMemo"),
       dOrderDate: $("dOrderDate"), dDays: $("dDays"), dPhotos: $("dPhotos"), dNotes: $("dNotes"), dVideos: $("dVideos"),
+      delFormH: $("admDelFormH"), delFormD: $("admDelFormD"), delTarget: $("admDelTarget"), delDaysField: $("admDelDaysField"),
+      dPhotosH: $("dPhotosH"), dNotesH: $("dNotesH"), dVideosH: $("dVideosH"),
       delPicked: $("admDelPicked"), delProg: $("admDelProg"), delErr: $("admDelErr"),
       delSave: $("admDelSave"), delCancel: $("admDelCancel"),
       add: $("admAdd"), backup: $("admBackup"), restore: $("admRestore"), restoreFile: $("admRestoreFile")

@@ -401,8 +401,12 @@ button.adm-link:hover { color: var(--mint-ink); background: none; }
 .admd-form__head { margin-bottom: 14px; }
 .admd-form__h { font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
 .admd-form__d { margin-top: 5px; font-size: 12.5px; line-height: 1.7; color: var(--muted); }
+.admd-form__target { margin-top: 8px; font-size: 12.5px; font-weight: 700; color: var(--mint-ink); }
+.admd-form__target[hidden] { display: none; }
+.admd-form.is-edit { border-left-color: #d97706; }
 .admd-form__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 14px; }
 .admd-form .adm-field { display: grid; gap: 5px; }
+.admd-form .adm-field[hidden] { display: none; }
 .admd-form select.adm-in { appearance: auto; }
 .adm-in--file {
   padding: 7px 9px; font-size: 12.5px; background: var(--bg-mint);
