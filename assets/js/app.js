@@ -215,6 +215,16 @@
       "um.acc.label": "석사 후드 · 모자 수량",
       "um.acc.hoodOrange": "후드(주황)", "um.acc.hoodYellow": "후드(노랑)", "um.acc.cap": "모자",
 
+      /* 학과별 납품 자료 — 관리자가 올린 사진·납품서·영상, 올린 날부터 7일만 공개 */
+      "um.deliverT": "📦 납품 자료",
+      "um.deliverD": "올린 날부터 7일 동안만 보이는 자료예요.",
+      "um.deliverOrder": "주문일",
+      "um.deliverPhoto": "사진",
+      "um.deliverNote": "납품서",
+      "um.deliverVideo": "영상",
+      "um.deliverFail": "열람 시간이 지났어요. 새로고침해 주세요.",
+      "um.deliverErr": "납품 자료를 불러오지 못했어요.",
+
       "ct.kicker": "상담 · 문의",
       "ct.title": "행사 준비,<br>편하게 문의하세요",
       "ct.lead": "학위복·학교 점퍼·굿즈 각인·행사 선물세트·상장케이스·상패 모두 아래로 문의하시면 담당자가 확인 후 연락드립니다. 로고 파일과 수량, 사용 날짜를 함께 적어 주시면 더 빠르게 안내드릴 수 있습니다. 결제와 행정 서류는 학교 절차에 맞춰 준비해 드립니다.",
@@ -462,6 +472,16 @@
       "um.g.ok": "Available", "um.g.out": "Unavailable",
       "um.acc.label": "Master's hood and cap counts",
       "um.acc.hoodOrange": "Hood (Orange)", "um.acc.hoodYellow": "Hood (Yellow)", "um.acc.cap": "Cap",
+
+      /* Delivery materials per department — photos, delivery note, video, visible for 7 days */
+      "um.deliverT": "📦 Delivery materials",
+      "um.deliverD": "These are visible for 7 days from the day they were posted.",
+      "um.deliverOrder": "Order date",
+      "um.deliverPhoto": "Photo",
+      "um.deliverNote": "Delivery note",
+      "um.deliverVideo": "Video",
+      "um.deliverFail": "This file's viewing time has passed. Please refresh.",
+      "um.deliverErr": "Could not load the delivery materials.",
 
       "ct.kicker": "Contact",
       "ct.title": "Planning an event?<br>Just ask us",
@@ -850,6 +870,7 @@
     if (umGate) umGate.hidden = false;
     if (umOutNode) umOutNode.innerHTML = "";
     if (umGownGridNode) umGownGridNode.innerHTML = "";
+    umDelClear();
     var who = document.getElementById("umGownWho");
     if (who) { who.innerHTML = ""; who.hidden = true; }
     if (reset) {
@@ -879,6 +900,7 @@
       /* 새로고침이 다시 인증을 요청할 수 있게 방금 통한 코드·비밀번호만 담아 둔다 */
       currentAuthCode = code;
       currentAuthPw = pw;
+      umDeliveriesLoad(code, pw);
     }).catch(function () {
       umLock(false);
       umShowError(true);
@@ -974,6 +996,7 @@
       umSetFeatures(feats);
       umSetTitle(feats);
       umRender(code);
+      umDeliveriesLoad(code, pw);
       umMsg("um.refreshed", false, " · " + umClock());
     }).catch(function () {
       /* 연결이 잠깐 끊긴 경우에는 보던 내용을 지우지 않고 안내만 남긴다 */
@@ -985,6 +1008,127 @@
   }
 
   if (umRefreshBtn) umRefreshBtn.addEventListener("click", umRefresh);
+
+  /* ------------------------------------ 납품 자료 (학과별 · 올린 날부터 7일)
+     관리자가 올린 사진·납품서·영상은 서버가 공개 기간이 남은 것만 내려 줍니다.
+     파일은 비공개 보관함에 있고, 1시간짜리 서명 주소로만 열립니다. */
+  var umDelNode = document.getElementById("umDeliveries");
+  var umDelList = document.getElementById("umDeliveriesList");
+  var umDelSeq = 0;   /* 잠그거나 다시 불러올 때 이전 요청 결과를 버리는 번호 */
+
+  function umDelClear() {
+    umDelSeq++;
+    if (umDelList) umDelList.innerHTML = "";
+    if (umDelNode) umDelNode.hidden = true;
+  }
+
+  function umDelDate(v) {
+    var d = new Date(String(v == null ? "" : v));
+    if (isNaN(d.getTime())) return "";
+    function p(n) { return n < 10 ? "0" + n : "" + n; }
+    return d.getFullYear() + "." + p(d.getMonth() + 1) + "." + p(d.getDate());
+  }
+
+  /* 남은 기간 — 올린 때부터 7일이면 D-7 부터 내려갑니다. */
+  function umDelDay(until) {
+    var t = new Date(String(until == null ? "" : until)).getTime();
+    if (!isFinite(t)) return "";
+    var n = Math.ceil((t - Date.now()) / 86400000);
+    return n <= 0 ? "오늘까지" : "D-" + n;
+  }
+
+  function umDelCard(d) {
+    var photos = [], notes = [], videos = [];
+    (d.files || []).forEach(function (f) {
+      if (f.kind === "photo") photos.push(f);
+      else if (f.kind === "note") notes.push(f);
+      else videos.push(f);
+    });
+    var day = umDelDay(d.visible_until);
+    var html = '<article class="umdeliver__card">' +
+      '<div class="umdeliver__top">' +
+        '<h4 class="umdeliver__t">' + esc(d.title || "(제목 없음)") + "</h4>" +
+        '<span class="umdeliver__badge">' + esc(umDelDate(d.visible_until)) + "까지" +
+          (day ? " · " + esc(day) : "") + "</span>" +
+      "</div>" +
+      (d.order_date ? '<p class="umdeliver__meta">' + esc(t("um.deliverOrder")) + " · " + esc(d.order_date) + "</p>" : "") +
+      (d.memo ? '<p class="umdeliver__memo">' + esc(d.memo) + "</p>" : "");
+
+    if (photos.length) {
+      html += '<div class="umdeliver__shots">' + photos.map(function (f, i) {
+        return '<a class="umdeliver__shot" data-path="' + esc(f.storage_path) + '" data-kind="photo" target="_blank" rel="noopener">' +
+          '<img alt="' + esc(t("um.deliverPhoto") + " " + (i + 1)) + '"></a>';
+      }).join("") + "</div>";
+    }
+    if (videos.length) {
+      html += '<div class="umdeliver__videos">' + videos.map(function (f) {
+        return '<div class="umdeliver__vwrap">' +
+          '<video class="umdeliver__video" controls playsinline preload="metadata" data-path="' +
+            esc(f.storage_path) + '" data-kind="video"></video>' +
+          (f.orig_name ? '<p class="umdeliver__vname">' + esc(t("um.deliverVideo")) + " · " + esc(f.orig_name) + "</p>" : "") +
+          "</div>";
+      }).join("") + "</div>";
+    }
+    if (notes.length) {
+      html += '<ul class="umdeliver__notes">' + notes.map(function (f) {
+        return '<li><a class="umdeliver__note" data-path="' + esc(f.storage_path) + '" data-kind="note" target="_blank" rel="noopener">' +
+          esc(t("um.deliverNote")) + " · " + esc(f.orig_name || "") + "</a></li>";
+      }).join("") + "</ul>";
+    }
+    return html + "</article>";
+  }
+
+  /* 서명 주소는 파일마다 따로 받아 오고, 실패한 파일만 안내 문구로 바꿉니다. */
+  function umDelResolve(scope) {
+    if (!scope || !store) return;
+    Array.prototype.forEach.call(scope.querySelectorAll("[data-path]"), function (node) {
+      var path = node.getAttribute("data-path");
+      var kind = node.getAttribute("data-kind");
+      store.deliverySignedUrl(path, 3600).then(function (url) {
+        if (!node.isConnected) return;
+        if (kind === "video") { node.src = url; return; }
+        node.setAttribute("href", url);
+        node.classList.add("is-on");
+        if (kind === "photo") {
+          var img = node.querySelector("img");
+          if (img) img.src = url;
+        }
+      }).catch(function () {
+        if (!node.isConnected) return;
+        var fail = document.createElement("p");
+        fail.className = "umdeliver__fail";
+        fail.textContent = t("um.deliverFail");
+        if (kind === "video") {
+          if (node.parentNode) node.parentNode.insertBefore(fail, node);
+          node.parentNode.removeChild(node);
+        } else {
+          node.removeAttribute("href");
+          node.classList.add("is-x");
+          var img = node.querySelector("img");
+          if (img) img.parentNode.removeChild(img);
+          node.textContent = t("um.deliverFail");
+        }
+      });
+    });
+  }
+
+  function umDeliveriesLoad(code, pw) {
+    if (!store || !umDelNode || !umDelList) return;
+    var seq = ++umDelSeq;
+    store.deptDeliveries(code, pw).then(function (list) {
+      if (seq !== umDelSeq) return;
+      var rows = list || [];
+      if (!rows.length) { umDelList.innerHTML = ""; umDelNode.hidden = true; return; }
+      umDelList.innerHTML = rows.map(umDelCard).join("");
+      umDelNode.hidden = false;
+      umDelResolve(umDelList);
+    }).catch(function () {
+      if (seq !== umDelSeq) return;
+      umDelList.innerHTML = "";
+      umDelNode.hidden = true;
+      umMsg("um.deliverErr", true);
+    });
+  }
 
   /* ------------------------------------------- unimoney (quiet, folded by default) */
   var umSec = document.getElementById("unimoney");

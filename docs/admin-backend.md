@@ -856,3 +856,63 @@ LD_LIBRARY_PATH=/workspace/tools-libs python3 tools/verify_admin.py
 확인 항목: 잠금 전 자료 비노출, 비밀번호 오류/성공, 유니머니·학위복 계산, 저장 지속,
 권한별 영역 분리, 담당자 화면 반영, 서버 모드(fetch) 동작, 모바일 가로 스크롤 없음.
 스크린샷은 `verify-admin-*.png` 로 저장됩니다.
+
+---
+
+## 11. 학과별 납품 자료 (2026-12-17 추가)
+
+관리자가 학과별 **납품 사진·납품서·영상**을 올리고, 그 학과 담당자가 학과 코드·비밀번호로 들어왔을 때만
+**올린 날부터 7일** 동안 봅니다. 기간이 지나면 담당자 화면에서는 자동으로 사라지고 관리자 화면에만 남아
+연장·미리보기·삭제할 수 있습니다.
+
+### 11-1. 서버 자원
+
+적용한 SQL 원문: [`docs/sql/deliveries_setup.sql`](sql/deliveries_setup.sql) (Supabase SQL Editor 에서 한 번 실행)
+
+| 자원 | 이름 | 설명 |
+| --- | --- | --- |
+| 표 | `public.sj_deliveries` | 납품 자료 한 건(학과 코드 · 제목 · 메모 · 주문일 · 공개 기간) |
+| 표 | `public.sj_delivery_files` | 그 건의 파일(photo·note·video / 저장 경로·원본 이름·크기) |
+| 표 | `public.sj_upload_tickets` | 업로드 허가증(30분) |
+| 표 | `public.sj_admin_views` | 기간 지난 자료의 관리자 열람 허가(10분) |
+| 버킷 | `sj-deliveries` | **비공개** · 파일 하나 100MB |
+
+### 11-2. API (RPC)
+
+```
+POST {API_URL}/rpc/<함수>   + apikey 헤더
+```
+
+| 함수 | 인자 | 돌려주는 값 |
+| --- | --- | --- |
+| `admin_delivery_list` | token | `{ok, deliveries[]}` 관리자 — 기간 지난 것 포함 |
+| `admin_delivery_save` | token, delivery | `{ok, delivery}` 새로 만들기(`dept_code,title,memo,order_date,visible_days`) / 고치기(`id,...`), `files` 를 주면 파일 목록을 통째로 교체 |
+| `admin_delivery_delete` | token, id | `{ok}` |
+| `admin_delivery_extend` | token, id, days | `{ok, delivery}` 지났으면 지금부터 N일, 남았으면 그 뒤로 N일 추가 |
+| `admin_delivery_preview` | token, id | `{ok, delivery}` 그 파일들에 10분 열람 허가 |
+| `admin_upload_ticket` | token, path | `{ok}` 이 경로에 30분간 업로드 허가 (없으면 RLS 로 403) |
+| `dept_deliveries` | code, pw | `{ok, deliveries[]}` 담당자 — 공개 기간이 남은 것만, 비밀번호가 틀리면 `{ok:false}` |
+
+### 11-3. 파일 올리기·읽기
+
+```js
+// 올리기 (허가증 → 업로드)
+POST {HOST}/storage/v1/object/sj-deliveries/{path}     // body = 파일(Blob)
+// 읽기 (서명 주소, 1시간)
+POST {HOST}/storage/v1/object/sign/sj-deliveries/{path} // body {"expiresIn":3600}
+```
+
+* `path` 규칙: `{학과코드}/{납품자료 id}/{랜덤}.{확장자}` — 영문·숫자만. 원본 파일명은 `orig_name` 에만 담습니다.
+* 서명 주소는 **공개 기간 중이거나 관리자 미리보기 중일 때만** 발급됩니다.
+* 화면 쪽 구현은 `assets/js/store.js` 의 `deptDeliveries` · `adminDelivery*` · `uploadDeliveryFile` · `deliverySignedUrl` 입니다.
+
+### 11-4. 화면
+
+* 관리자 `admin.html` → `📦 납품 자료` 탭: 목록(공개 중 / 기간 만료 · D-n 표시) · `+ 납품 자료 추가` · `기간 연장 +7일` · `관리자 미리보기` · `삭제`
+* 담당자 `index.html` → `#unimoney` 인증 후 `📦 납품 자료` 블록: 사진 그리드 · 영상 재생 · 납품서 링크, `새로고침` 때 함께 갱신
+
+### 11-5. 주의
+
+* 서명 주소는 1시간이면 만료됩니다 — 화면에서 안내하고 `새로고침`으로 다시 받습니다.
+* 납품 자료를 지워도 Storage 안의 파일은 남습니다(표만 지웁니다).
+* 삭제·연장은 되돌릴 수 없습니다.

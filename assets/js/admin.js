@@ -25,8 +25,10 @@
     draft: null,     // 편집 중인 사본
     isNew: false,
     filter: "",
-    view: "dept",      // "dept" | "inquiry"
-    inquiries: []      // 접수된 상담 문의 (관리자만)
+    view: "dept",      // "dept" | "inquiry" | "del"
+    inquiries: [],      // 접수된 상담 문의 (관리자만)
+    deliveries: [],     // 납품 자료 (관리자만)
+    delLoaded: false    // 납품 자료 탭을 한 번이라도 불러왔는지
   };
 
   /* ------------------------------------------------------------- helpers */
@@ -141,6 +143,7 @@
     if (el.lock) el.lock.hidden = true;
     if (el.tabs) el.tabs.hidden = true;
     if (el.inq) el.inq.hidden = true;
+    if (el.del) el.del.hidden = true;
     document.body.classList.remove("is-unlocked");
     /* 잠그면 화면에 만들어진 자료를 모두 지웁니다. */
     if (el.list) el.list.innerHTML = "";
@@ -150,8 +153,12 @@
     if (el.inqList) el.inqList.innerHTML = "";
     if (el.inqCount) el.inqCount.textContent = "";
     if (el.inqBadge) { el.inqBadge.hidden = true; el.inqBadge.textContent = "0"; }
+    /* 납품 자료도 지웁니다 — 파일 썸네일·제목이 흔적으로 남지 않게. */
+    if (el.delList) el.delList.innerHTML = "";
+    if (el.delCount) el.delCount.textContent = "";
+    if (el.delForm) el.delForm.hidden = true;
     S.list = []; S.orig = null; S.draft = null; S.isNew = false;
-    S.inquiries = []; S.view = "dept";
+    S.inquiries = []; S.deliveries = []; S.delLoaded = false; S.view = "dept";
     markTabs("dept");
     if (el.pw) { el.pw.value = ""; if (focus) el.pw.focus(); }
   }
@@ -277,8 +284,8 @@
   /* --------------------------------------------------- 화면 전환 · 문의 내역 */
   /* 학과 관리 ↔ 문의 내역. 두 화면은 같은 잠금 안에서만 오갑니다. */
   function markTabs(view) {
-    S.view = view === "inquiry" ? "inquiry" : "dept";
-    [[el.tabDept, "dept"], [el.tabInq, "inquiry"]].forEach(function (pair) {
+    S.view = view === "inquiry" ? "inquiry" : (view === "del" ? "del" : "dept");
+    [[el.tabDept, "dept"], [el.tabInq, "inquiry"], [el.tabDel, "del"]].forEach(function (pair) {
       var b = pair[0];
       if (!b) return;
       var on = pair[1] === S.view;
@@ -288,11 +295,14 @@
   }
 
   function setView(view) {
-    var v = view === "inquiry" ? "inquiry" : "dept";
+    var v = view === "inquiry" ? "inquiry" : (view === "del" ? "del" : "dept");
     markTabs(v);
     if (el.app) el.app.hidden = v !== "dept";
     if (el.inq) el.inq.hidden = v !== "inquiry";
+    if (el.del) el.del.hidden = v !== "del";
     if (v === "inquiry") loadInquiries();
+    /* 납품 자료는 탭을 처음 열 때 불러옵니다(로그인 직후에는 숨어 있음). */
+    if (v === "del" && !S.delLoaded) loadDeliveries();
   }
 
   /* 접수일시 — 서버는 ISO(UTC), 로컬은 ISO 문자열입니다. 이 브라우저 시간대로 보여 줍니다. */
@@ -418,6 +428,438 @@
     }).catch(function (e) {
       toast(e && e.code === "AUTH" ? "관리자 인증이 만료되었습니다. 다시 열어 주세요." : "삭제하지 못했습니다.", 2600);
     });
+  }
+
+  /* ------------------------------------------------ 납품 자료 (학과별 · 7일)
+     관리자는 전체(기간 지난 것까지) 보고, 담당자는 올린 날부터 공개 기간이 남은 것만 봅니다.
+     파일은 비공개 버킷에 있고, 볼 때만 1시간짜리 서명 주소를 받습니다. */
+  var DEL_KIND = { photo: "사진", note: "납품서", video: "영상" };
+  var DEL_MAX = 100 * 1024 * 1024;   /* 버킷 한도 100MB */
+
+  function delDeptName(code) {
+    var hit = null;
+    S.list.forEach(function (d) { if (d.code === code) hit = d; });
+    return hit ? (hit.name.ko || hit.code) : "";
+  }
+
+  /* 남은 날 — 올린 때부터 7일이면 D-7 부터 내려갑니다. */
+  function delDays(until) {
+    var t = new Date(String(until == null ? "" : until)).getTime();
+    if (!isFinite(t)) return null;
+    return Math.ceil((t - Date.now()) / 86400000);
+  }
+  function delDayLabel(n) {
+    if (n === null) return "";
+    return n <= 0 ? "오늘까지" : "D-" + n;
+  }
+  function delExpired(d) {
+    if (!d) return true;
+    if (d.expired) return true;
+    var t = new Date(String(d.visible_until)).getTime();
+    return isFinite(t) && t <= Date.now();
+  }
+
+  function delChips(d) {
+    var n = { photo: 0, note: 0, video: 0 };
+    (d.files || []).forEach(function (f) { if (n[f.kind] !== undefined) n[f.kind]++; });
+    var out = [];
+    ["photo", "note", "video"].forEach(function (k) {
+      if (n[k]) out.push('<span class="admd-chip">' + DEL_KIND[k] + " " + n[k] + "</span>");
+    });
+    return out.length ? out.join("") : '<span class="admd-chip is-off">파일 없음</span>';
+  }
+
+  /* 카드 안의 파일 영역 — 사진은 작은 썸네일, 영상·납품서는 링크.
+     서명 주소는 renderDeliveries 뒤에 resolveMedia 가 목록마다 병렬로 받아 옵니다. */
+  function delMediaHtml(d) {
+    var photos = [], others = [];
+    (d.files || []).forEach(function (f) {
+      if (f.kind === "photo") photos.push(f); else others.push(f);
+    });
+    var html = "";
+    if (photos.length) {
+      html += '<div class="admd-thumbs">' + photos.slice(0, 12).map(function (f, i) {
+        return '<a class="admd-thumb" data-path="' + esc(f.storage_path) + '" data-kind="photo" target="_blank" rel="noopener">' +
+          '<img alt="사진 ' + (i + 1) + '"></a>';
+      }).join("") +
+        (photos.length > 12 ? '<span class="admd-thumbs__more">외 ' + (photos.length - 12) + "장</span>" : "") + "</div>";
+    }
+    if (others.length) {
+      html += '<div class="admd-files">' + others.map(function (f) {
+        var label = f.kind === "video" ? "▶ " : "📄 ";
+        return '<a class="admd-filelink" data-path="' + esc(f.storage_path) + '" data-kind="' + esc(f.kind) + '" target="_blank" rel="noopener">' +
+          label + esc(DEL_KIND[f.kind] || "파일") + " · " + esc(f.orig_name || "이름 없음") + "</a>";
+      }).join("") + "</div>";
+    }
+    return html || '<p class="admd-media__none">올린 파일이 없습니다.</p>';
+  }
+
+  function delCard(d) {
+    var off = delExpired(d);
+    var days = delDays(d.visible_until);
+    var name = delDeptName(d.dept_code);
+    var when = off
+      ? '<span class="admd-st is-off">기간 만료</span>'
+      : '<span class="admd-st is-live">공개 중 · ' + esc(stamp(d.visible_until)) + "까지" +
+        (days === null ? "" : " (" + esc(delDayLabel(days)) + ")") + "</span>";
+    return '<article class="admd-card' + (off ? " is-off" : "") + '" data-del="' + esc(d.id) + '">' +
+      '<div class="admd-card__top">' +
+        '<span class="admd-card__dept">' + esc(name || d.dept_code) +
+          ' <code>' + esc(d.dept_code) + "</code></span>" + when +
+        '<time class="admd-card__date">올림 ' + esc(stamp(d.created_at)) + "</time>" +
+      "</div>" +
+      '<h3 class="admd-card__h">' + esc(d.title || "(제목 없음)") + "</h3>" +
+      (d.memo ? '<p class="admd-card__memo">' + esc(d.memo) + "</p>" : "") +
+      '<dl class="admd-meta">' +
+        (d.order_date ? '<div class="admd-meta__row"><dt>주문일</dt><dd>' + esc(d.order_date) + "</dd></div>" : "") +
+        '<div class="admd-meta__row"><dt>파일</dt><dd>' + delChips(d) + "</dd></div>" +
+      "</dl>" +
+      '<div class="admd-media" hidden>' + delMediaHtml(d) + "</div>" +
+      '<p class="admd-media__hint" hidden>관리자 미리보기로 열었습니다. 10분 뒤에는 새로 열어야 합니다.</p>' +
+      '<div class="admd-card__acts">' +
+        (off
+          ? '<button class="btn btn--line" type="button" data-act="del-preview" data-id="' + esc(d.id) + '">관리자 미리보기</button>'
+          : '<button class="btn btn--line" type="button" data-act="del-view" data-id="' + esc(d.id) + '">파일 보기</button>') +
+        '<button class="btn btn--line" type="button" data-act="del-extend" data-id="' + esc(d.id) + '">기간 연장 +7일</button>' +
+        '<button class="btn btn--line btn--danger-line" type="button" data-act="del-del" data-id="' + esc(d.id) + '">삭제</button>' +
+      "</div></article>";
+  }
+
+  function renderDeliveries() {
+    if (!el.delList) return;
+    var list = S.deliveries || [];
+    if (!list.length) {
+      el.delList.innerHTML = '<div class="adm-empty"><b>아직 올린 납품 자료가 없습니다</b>' +
+        (Store && Store.isLocal()
+          ? "시연 모드에서는 납품 자료를 서버에 올리지 않습니다. 실서버(sanjinimall.com)에서 올려 주세요."
+          : "위 <strong>+ 납품 자료 추가</strong>로 첫 자료를 올리면, 그 학과 담당자 화면에 바로 나타납니다.<br>" +
+            "학과 담당자에게는 올린 때부터 정한 기간(기본 7일) 동안만 보입니다.") + "</div>";
+    } else {
+      el.delList.innerHTML = list.map(delCard).join("");
+      /* 공개 중인 자료는 카드를 그리자마자 썸네일·링크를 채웁니다. */
+      Array.prototype.forEach.call(el.delList.querySelectorAll(".admd-card"), function (card) {
+        var id = card.getAttribute("data-del");
+        var d = null;
+        list.forEach(function (x) { if (x.id === id) d = x; });
+        if (!d || delExpired(d)) return;
+        var media = card.querySelector(".admd-media");
+        if (media) media.hidden = false;
+        resolveMedia(card);
+      });
+    }
+    if (el.delCount) {
+      var live = list.filter(function (d) { return !delExpired(d); }).length;
+      el.delCount.textContent = list.length
+        ? "납품 자료 " + list.length + "건 · 공개 중 " + live + "건" + (Store && Store.isLocal() ? " · 시연 모드" : "")
+        : "올린 납품 자료가 없습니다";
+    }
+  }
+
+  /* 서명 주소를 받아 파일을 채웁니다. 실패한 파일은 “열람 시간이 지났어요” 로 남깁니다. */
+  function resolveMedia(scope) {
+    if (!scope || !Store) return;
+    Array.prototype.forEach.call(scope.querySelectorAll("[data-path]"), function (node) {
+      if (node.getAttribute("data-loaded") === "1") return;
+      node.setAttribute("data-loaded", "1");
+      var path = node.getAttribute("data-path");
+      var kind = node.getAttribute("data-kind");
+      Store.deliverySignedUrl(path, 3600).then(function (url) {
+        if (!node.isConnected) return;
+        node.setAttribute("href", url);
+        node.classList.add("is-on");
+        if (kind === "photo") {
+          var img = node.querySelector("img");
+          if (img) img.src = url;
+        }
+      }).catch(function () {
+        if (!node.isConnected) return;
+        node.classList.add("is-x");
+        node.removeAttribute("href");
+        var img = node.querySelector("img");
+        if (img) img.parentNode.removeChild(img);
+        node.textContent = "열람 시간이 지났어요. 새로고침해 주세요.";
+      });
+    });
+  }
+
+  function loadDeliveries() {
+    if (!Store) return Promise.resolve(false);
+    if (el.delCount) el.delCount.textContent = "불러오는 중…";
+    return Store.adminDeliveryList().then(function (list) {
+      S.deliveries = list || [];
+      S.delLoaded = true;
+      renderDeliveries();
+      return true;
+    }).catch(function (e) {
+      S.deliveries = [];
+      S.delLoaded = true;
+      renderDeliveries();
+      if (el.delCount) el.delCount.textContent = "납품 자료를 불러오지 못했습니다.";
+      if (el.delList) {
+        el.delList.innerHTML = '<div class="adm-empty"><b>납품 자료를 불러오지 못했습니다</b>' +
+          (e && e.code === "AUTH"
+            ? "관리자 인증이 만료되었습니다. 오른쪽 위 <strong>잠그기</strong>를 누르고 다시 열어 주세요."
+            : "서버에 연결하지 못했습니다. <strong>새로고침</strong>을 눌러 주세요.") + "</div>";
+      }
+      return false;
+    });
+  }
+
+  /* ---------------------------------------------------- 납품 자료 추가 폼 */
+  function fillDeptOptions() {
+    if (!el.dDept) return;
+    var keep = el.dDept.value || "";
+    var list = S.list || [];
+    if (!list.length) {
+      el.dDept.innerHTML = '<option value="">학과를 불러오는 중…</option>';
+      return;
+    }
+    el.dDept.innerHTML = '<option value="">학과를 고르세요</option>' + list.map(function (d) {
+      return '<option value="' + esc(d.code) + '">' + esc(d.name.ko || "(이름 없음)") + " (" + esc(d.code) + ")</option>";
+    }).join("");
+    if (keep) el.dDept.value = keep;
+  }
+
+  function delFormError(msg) {
+    if (!el.delErr) return;
+    el.delErr.textContent = msg;
+    el.delErr.hidden = false;
+  }
+  function delProgress(msg) {
+    if (!el.delProg) return;
+    if (!msg) { el.delProg.hidden = true; el.delProg.textContent = ""; return; }
+    el.delProg.textContent = msg;
+    el.delProg.hidden = false;
+  }
+  function delBusy(on) {
+    if (el.delSave) {
+      el.delSave.disabled = !!on;
+      el.delSave.textContent = on ? "올리는 중…" : "올리기";
+      if (on) el.delSave.setAttribute("aria-busy", "true");
+      else el.delSave.removeAttribute("aria-busy");
+    }
+    if (el.delCancel) el.delCancel.disabled = !!on;
+    [el.dDept, el.dTitle, el.dMemo, el.dOrderDate, el.dDays, el.dPhotos, el.dNotes, el.dVideos].forEach(function (n) {
+      if (n) n.disabled = !!on;
+    });
+  }
+
+  function delFormOpen() {
+    if (!el.delForm) return;
+    fillDeptOptions();
+    el.delForm.hidden = false;
+    if (el.delErr) el.delErr.hidden = true;
+    delProgress(null);
+    if (el.delPicked) { el.delPicked.hidden = true; el.delPicked.textContent = ""; }
+    if (el.dDept && !el.dDept.value) el.dDept.focus();
+    else if (el.dTitle) el.dTitle.focus();
+  }
+
+  function delFormClose(clear) {
+    if (!el.delForm) return;
+    el.delForm.hidden = true;
+    delProgress(null);
+    if (el.delErr) el.delErr.hidden = true;
+    if (!clear) return;
+    [el.dTitle, el.dMemo, el.dOrderDate, el.dPhotos, el.dNotes, el.dVideos].forEach(function (n) {
+      if (n) n.value = "";
+    });
+    if (el.dDays) el.dDays.value = "7";
+    if (el.dDept) el.dDept.value = "";
+    if (el.delPicked) { el.delPicked.hidden = true; el.delPicked.textContent = ""; }
+  }
+
+  function filesOf(input) {
+    var out = [];
+    if (!input || !input.files) return out;
+    for (var i = 0; i < input.files.length; i++) out.push(input.files[i]);
+    return out;
+  }
+
+  /* 고른 파일을 폼 아래에 한 줄로 보여 줍니다 — 올리기 전에 무엇이 들어가는지 확인. */
+  function delPicked() {
+    if (!el.delPicked) return;
+    var photos = filesOf(el.dPhotos), notes = filesOf(el.dNotes), videos = filesOf(el.dVideos);
+    var parts = [];
+    if (photos.length) parts.push("사진 " + photos.length + "장");
+    if (notes.length) parts.push("납품서 " + notes.length + "개");
+    if (videos.length) parts.push("영상 " + videos.length + "개");
+    if (!parts.length) { el.delPicked.hidden = true; el.delPicked.textContent = ""; return; }
+    el.delPicked.textContent = "올릴 파일 · " + parts.join(" · ");
+    el.delPicked.hidden = false;
+  }
+
+  function delExt(f) {
+    var n = String((f && f.name) || "");
+    var m = /\.([A-Za-z0-9]{1,6})$/.exec(n);
+    if (m) return m[1].toLowerCase();
+    var t = String((f && f.type) || "");
+    if (t === "image/jpeg") return "jpg";
+    if (t === "image/png") return "png";
+    if (t === "application/pdf") return "pdf";
+    if (t.indexOf("video/") === 0) return "mp4";
+    return "bin";
+  }
+  /* Storage 경로 — 영문·숫자만. 원본 파일명은 orig_name 에만 담니다. */
+  function delPath(dept, id, file) {
+    var chars = "abcdefghijklmnopqrstuvwxyz0123456789", s = "";
+    var arr = new Uint32Array(8);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(arr);
+    else for (var k = 0; k < 8; k++) arr[k] = Math.floor(Math.random() * 1e6);
+    for (var i = 0; i < 8; i++) s += chars.charAt(arr[i] % chars.length);
+    return Store.upperCode(dept) + "/" + id + "/" + s + Date.now().toString(36) + "." + delExt(file);
+  }
+
+  /* 파일을 한 개씩 올립니다(큰 영상이 있어 동시에 올리지 않음). 진행 문구도 여기서 넘깁니다. */
+  function delUpload(id, dept, groups) {
+    var tasks = [];
+    groups.forEach(function (g) {
+      g.list.forEach(function (file) { tasks.push({ kind: g.kind, file: file }); });
+    });
+    if (!tasks.length) return Promise.resolve([]);
+    var totals = { photo: 0, note: 0, video: 0 }, seen = { photo: 0, note: 0, video: 0 };
+    tasks.forEach(function (t) { totals[t.kind]++; });
+    var metas = [];
+    return tasks.reduce(function (p, t, i) {
+      return p.then(function () {
+        var path = delPath(dept, id, t.file);
+        seen[t.kind]++;
+        delProgress((DEL_KIND[t.kind] || "파일") + " " + seen[t.kind] + "/" + totals[t.kind] + " 올리는 중…");
+        return Store.adminUploadTicket(path).then(function () {
+          return Store.uploadDeliveryFile(path, t.file);
+        }).then(function () {
+          metas.push({
+            kind: t.kind, storage_path: path, orig_name: String(t.file.name || ""),
+            mime: String(t.file.type || ""), size: t.file.size || 0, sort: i
+          });
+        });
+      });
+    }, Promise.resolve()).then(function () { return metas; });
+  }
+
+  function delSave() {
+    if (!Store || !el.dDept) return;
+    var dept = (el.dDept.value || "").trim();
+    var title = (el.dTitle && el.dTitle.value || "").trim();
+    var memo = (el.dMemo && el.dMemo.value || "").trim();
+    var orderDate = (el.dOrderDate && el.dOrderDate.value || "").trim();
+    var days = intVal(el.dDays && el.dDays.value) || 7;
+    if (days < 1) days = 1;
+    if (days > 365) days = 365;
+    if (!dept) { delFormError("학과를 골라 주세요."); return; }
+    if (!title) { delFormError("제목을 적어 주세요."); if (el.dTitle) el.dTitle.focus(); return; }
+
+    var photos = filesOf(el.dPhotos), notes = filesOf(el.dNotes), videos = filesOf(el.dVideos);
+    var all = photos.concat(notes, videos);
+    for (var i = 0; i < all.length; i++) {
+      if ((all[i].size || 0) > DEL_MAX) {
+        delFormError("‘" + (all[i].name || "파일") + "’이 100MB를 넘어 올릴 수 없습니다. 파일을 줄여 주세요.");
+        return;
+      }
+    }
+
+    if (el.delErr) el.delErr.hidden = true;
+    delBusy(true);
+    delProgress("자료를 만드는 중…");
+    var made = null;
+    var filesSaved = false;
+
+    Store.adminDeliverySave({
+      dept_code: dept, title: title, memo: memo, order_date: orderDate, visible_days: days
+    }).then(function (d) {
+      made = d;
+      if (!made || !made.id) {
+        var e = new Error("자료 번호를 받지 못했습니다.");
+        e.code = "SAVE";
+        throw e;
+      }
+      return delUpload(made.id, dept, [
+        { kind: "photo", list: photos },
+        { kind: "note", list: notes },
+        { kind: "video", list: videos }
+      ]);
+    }).then(function (metas) {
+      if (!metas.length) { filesSaved = true; return made; }
+      delProgress("파일 목록을 저장하는 중…");
+      return Store.adminDeliverySave({ id: made.id, files: metas }).then(function () {
+        filesSaved = true;
+        return made;
+      });
+    }).then(function () {
+      delBusy(false);
+      delProgress(null);
+      delFormClose(true);
+      toast("납품 자료를 올렸어요.", 2600);
+      return loadDeliveries();
+    }).catch(function (e) {
+      delBusy(false);
+      delProgress(null);
+      var msg = e && e.code === "AUTH"
+        ? "관리자 인증이 만료되었습니다. 잠갔다가 다시 열어 주세요."
+        : (e && e.code === "NETWORK"
+          ? "올리는 중에 연결이 끊겼습니다. 인터넷 연결을 확인하고 다시 시도해 주세요."
+          : (e && e.code === "UPLOAD" ? "파일을 올리지 못했습니다(서버가 거절했습니다). 다시 시도해 주세요."
+            : "납품 자료를 저장하지 못했습니다. 다시 시도해 주세요."));
+      /* 자료만 만들어지고 파일이 비었으면 지워 둡니다 — 다시 올릴 때 겹치지 않게. */
+      if (made && made.id && !filesSaved) {
+        Store.adminDeliveryDelete(made.id).catch(function () {});
+        msg += " (만들어지던 자료는 지웠습니다.)";
+      }
+      delFormError(msg);
+    });
+  }
+
+  function delExtend(id) {
+    return Store.adminDeliveryExtend(id, 7).then(function () {
+      toast("공개 기간을 7일 늘렸습니다.", 2400);
+      return loadDeliveries();
+    }).catch(function (e) {
+      toast(e && e.code === "AUTH" ? "관리자 인증이 만료되었습니다. 다시 열어 주세요." : "기간을 늘리지 못했습니다.", 2800);
+    });
+  }
+
+  function delDelete(id) {
+    var hit = null;
+    S.deliveries.forEach(function (d) { if (d.id === id) hit = d; });
+    var label = hit ? ((hit.title || "납품 자료") + " (" + hit.dept_code + ")") : "이 납품 자료";
+    if (!window.confirm("‘" + label + "’를 지울까요?\n지운 자료는 담당자 화면에서도 바로 사라지고 되살릴 수 없습니다.")) return;
+    Store.adminDeliveryDelete(id).then(function () {
+      S.deliveries = S.deliveries.filter(function (d) { return d.id !== id; });
+      renderDeliveries();
+      toast("납품 자료를 삭제했습니다.", 2200);
+    }).catch(function (e) {
+      toast(e && e.code === "AUTH" ? "관리자 인증이 만료되었습니다. 다시 열어 주세요." : "삭제하지 못했습니다.", 2800);
+    });
+  }
+
+  /* 기간이 지난 자료: 10분짜리 관리자 열람 허가를 받고 그때만 서명 주소를 받습니다. */
+  function delPreview(id, btn) {
+    if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); }
+    Store.adminDeliveryPreview(id).then(function () {
+      var card = el.delList && el.delList.querySelector('[data-del="' + id + '"]');
+      if (card) {
+        var media = card.querySelector(".admd-media");
+        if (media) media.hidden = false;
+        var hint = card.querySelector(".admd-media__hint");
+        if (hint) hint.hidden = false;
+        resolveMedia(card);
+      }
+      toast("10분 동안만 열람할 수 있습니다.", 2800);
+    }).catch(function (e) {
+      toast(e && e.code === "AUTH" ? "관리자 인증이 만료되었습니다. 다시 열어 주세요." : "미리보기를 열지 못했습니다.", 2800);
+    }).then(function () {
+      if (btn) { btn.disabled = false; btn.removeAttribute("aria-busy"); }
+    });
+  }
+
+  /* 공개 중인 자료의 파일 보기 — 카드 안의 파일 영역을 펼칩니다. */
+  function delView(id) {
+    var card = el.delList && el.delList.querySelector('[data-del="' + id + '"]');
+    if (!card) return;
+    var media = card.querySelector(".admd-media");
+    if (!media) return;
+    media.hidden = !media.hidden;
+    if (!media.hidden) resolveMedia(card);
   }
 
   /* ------------------------------------------------------------- 편집기 */
@@ -1103,6 +1545,27 @@
     if (el.inqReload) {
       el.inqReload.addEventListener("click", function () { loadInquiries(); });
     }
+    if (el.delReload) {
+      el.delReload.addEventListener("click", function () { loadDeliveries(); });
+    }
+    if (el.delAdd) el.delAdd.addEventListener("click", delFormOpen);
+    if (el.delCancel) el.delCancel.addEventListener("click", function () { delFormClose(false); });
+    if (el.delSave) el.delSave.addEventListener("click", delSave);
+    [el.dPhotos, el.dNotes, el.dVideos].forEach(function (n) {
+      if (n) n.addEventListener("change", delPicked);
+    });
+    if (el.delList) {
+      el.delList.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-act]");
+        if (!b) return;
+        var act = b.getAttribute("data-act");
+        var id = b.getAttribute("data-id");
+        if (act === "del-preview") return delPreview(id, b);
+        if (act === "del-view") return delView(id);
+        if (act === "del-extend") return delExtend(id);
+        if (act === "del-del") return delDelete(id);
+      });
+    }
     if (el.inqList) {
       el.inqList.addEventListener("click", function (e) {
         var b = e.target.closest("[data-act]");
@@ -1208,8 +1671,13 @@
       app: $("admApp"), lock: $("admLock"), mode: $("admMode"), toast: $("admToast"),
       list: $("admList"), listFoot: $("admListFoot"), search: $("admSearch"),
       edit: $("admEdit"), count: $("admCount"),
-      tabs: $("admTabs"), tabDept: $("admTabDept"), tabInq: $("admTabInq"), inqBadge: $("admInqBadge"),
+      tabs: $("admTabs"), tabDept: $("admTabDept"), tabInq: $("admTabInq"), tabDel: $("admTabDel"), inqBadge: $("admInqBadge"),
       inq: $("admInq"), inqList: $("admInqList"), inqCount: $("admInqCount"), inqReload: $("admInqReload"),
+      del: $("admDel"), delList: $("admDelList"), delCount: $("admDelCount"), delReload: $("admDelReload"),
+      delAdd: $("admDelAdd"), delForm: $("admDelForm"), dDept: $("dDept"), dTitle: $("dTitle"), dMemo: $("dMemo"),
+      dOrderDate: $("dOrderDate"), dDays: $("dDays"), dPhotos: $("dPhotos"), dNotes: $("dNotes"), dVideos: $("dVideos"),
+      delPicked: $("admDelPicked"), delProg: $("admDelProg"), delErr: $("admDelErr"),
+      delSave: $("admDelSave"), delCancel: $("admDelCancel"),
       add: $("admAdd"), backup: $("admBackup"), restore: $("admRestore"), restoreFile: $("admRestoreFile")
     };
     fillMode();

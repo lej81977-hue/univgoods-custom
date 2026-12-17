@@ -9,7 +9,7 @@
 
 ```
 index.html                     단일 페이지 (KO/EN 전환, 앵커 섹션)
-admin.html                     관리자 화면 (학과·유니머니·학위복 관리, 비밀번호 잠금)
+admin.html                     관리자 화면 (학과·유니머니·학위복·납품 자료 관리, 비밀번호 잠금)
 assets/css/style.css           디자인 시스템·레이아웃·반응형
 assets/css/admin.css           관리자 화면 전용 스타일
 assets/js/config.js            설정 — API_URL 을 채우면 실서버 모드 (docs/admin-backend.md)
@@ -102,6 +102,15 @@ verify-*.png                   검증 스크린샷
 - 접수된 문의는 `admin.html` → **`📩 문의 내역`** 탭에서 보고, `확인 완료` 표시나 `삭제`를 할 수 있습니다(미확인 건수는 탭 옆 배지).
 - 서버 없이(로컬 모드) 열면 문의는 그 브라우저의 `localStorage('sanjinimall.inquiries.v1')` 에만 쌓입니다.
 - **메일 사본**은 FormSubmit이 보내는 활성화 메일에서 **최초 1회** 링크를 눌러야 실제 전달됩니다(저장은 그와 무관).
+
+## 학과별 납품 자료 (2026-12-17)
+
+- 관리자가 학과별 **납품 사진 · 납품서 · 영상**을 올리고, 그 학과 담당자가 코드·비밀번호로 들어왔을 때만 보입니다.
+- **올린 때부터 7일**(기본값, 1~365일로 바꿀 수 있음)이 지나면 담당자 화면에서는 자동으로 사라지고 관리자 화면에만 남습니다.
+- 관리자 `admin.html` → **`📦 납품 자료`** 탭: 목록(공개 중 · `D-n` / 기간 만료) · `+ 납품 자료 추가` · `기간 연장 +7일` · `관리자 미리보기`(10분) · `삭제`.
+- 담당자 화면은 `index.html` → `#unimoney` 인증 후 `📦 납품 자료` 블록: 사진 그리드(누르면 원본) · 영상 재생 · 납품서 링크. `새로고침` 때 함께 갱신됩니다.
+- 파일은 **비공개 버킷 `sj-deliveries`** 에 올리고 볼 때만 1시간짜리 서명 주소를 받습니다. 한 파일 100MB 까지.
+- 서버 자원·API 계약·SQL: [`docs/admin-backend.md` 11장](docs/admin-backend.md), [`docs/sql/deliveries_setup.sql`](docs/sql/deliveries_setup.sql).
 
 ## 유니머니 (UniMoney)
 

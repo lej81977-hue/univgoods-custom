@@ -391,6 +391,114 @@ button.adm-link:hover { color: var(--mint-ink); background: none; }
 /* 검증(자동 테스트)용 — 화면에는 보이지 않음 */
 .adm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+/* ------------------------------------------------- 납품 자료 (학과별 · 7일) */
+.admd-form {
+  border: 1px solid var(--line); border-left: 3px solid var(--mint);
+  border-radius: var(--radius); background: var(--white);
+  padding: 16px 18px 14px; margin-bottom: 14px;
+}
+.admd-form[hidden] { display: none; }
+.admd-form__head { margin-bottom: 14px; }
+.admd-form__h { font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
+.admd-form__d { margin-top: 5px; font-size: 12.5px; line-height: 1.7; color: var(--muted); }
+.admd-form__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 14px; }
+.admd-form .adm-field { display: grid; gap: 5px; }
+.admd-form select.adm-in { appearance: auto; }
+.adm-in--file {
+  padding: 7px 9px; font-size: 12.5px; background: var(--bg-mint);
+  border-style: dashed; cursor: pointer;
+}
+.adm-in--file::file-selector-button {
+  font: inherit; font-size: 12px; font-weight: 700; color: var(--mint-ink);
+  background: var(--white); border: 1px solid var(--mint-200); border-radius: var(--radius-xs);
+  padding: 4px 9px; margin-right: 8px; cursor: pointer;
+}
+.admd-form__picked { margin-top: 11px; font-size: 12px; font-weight: 700; color: var(--mint-ink); }
+.admd-form__picked[hidden] { display: none; }
+.admd-form__prog { margin-top: 9px; font-size: 12.5px; color: var(--muted); }
+.admd-form__prog[hidden] { display: none; }
+.admd-form__err {
+  margin-top: 9px; font-size: 12.5px; line-height: 1.6; font-weight: 600;
+  color: #b42318; background: #fef3f2; border: 1px solid #fecdca;
+  border-radius: var(--radius-xs); padding: 8px 11px;
+}
+.admd-form__err[hidden] { display: none; }
+.admd-form__acts { margin-top: 13px; display: flex; gap: 8px; justify-content: flex-end; }
+.admd-form__acts .btn { padding: 9px 16px; font-size: 13px; }
+.admd-form__note { margin-top: 9px; font-size: 11.5px; line-height: 1.7; color: var(--muted-2); }
+
+.admd-list { display: grid; gap: 12px; }
+.admd-card {
+  border: 1px solid var(--line); border-left: 3px solid var(--mint);
+  border-radius: var(--radius); background: var(--white);
+  padding: 15px 17px 14px;
+}
+.admd-card.is-off { border-left-color: var(--line-2); background: #fbfdfd; }
+.admd-card__top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.admd-card__dept { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+.admd-card__dept code {
+  font-family: var(--mono); font-size: 11px; letter-spacing: .04em; color: var(--mint-ink);
+  background: var(--mint-50); border: 1px solid var(--mint-200); border-radius: var(--radius-xs);
+  padding: 1px 6px; margin-left: 3px;
+}
+.admd-st { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+.admd-st.is-live { color: var(--mint-ink); background: var(--mint-50); border: 1px solid var(--mint-200); }
+.admd-st.is-off { color: var(--muted-2); background: #f4f4f5; border: 1px solid var(--line-2); }
+.admd-card__date { margin-left: auto; font-size: 12px; color: var(--muted-2); font-variant-numeric: tabular-nums; }
+.admd-card__h { margin-top: 10px; font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
+.admd-card__memo {
+  margin-top: 8px; padding: 10px 12px; border-radius: var(--radius-sm);
+  background: #f7faf9; border: 1px solid var(--line);
+  font-size: 13px; line-height: 1.7; color: var(--ink); white-space: pre-wrap; word-break: break-word;
+}
+.admd-meta { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.admd-meta__row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.admd-meta__row dt { color: var(--muted-2); font-weight: 600; }
+.admd-meta__row dd { margin: 0; display: flex; gap: 5px; flex-wrap: wrap; }
+.admd-chip {
+  font-size: 11.5px; font-weight: 700; color: var(--muted);
+  border: 1px solid var(--line-2); border-radius: 999px; padding: 2px 8px; white-space: nowrap;
+}
+.admd-chip.is-off { color: var(--muted-2); border-style: dashed; }
+
+.admd-media { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.admd-media[hidden] { display: none; }
+.admd-media__none { font-size: 12.5px; color: var(--muted-2); }
+.admd-media__hint { margin-top: 8px; font-size: 11.5px; color: #b45309; }
+.admd-media__hint[hidden] { display: none; }
+.admd-thumbs { display: flex; flex-wrap: wrap; gap: 7px; }
+.admd-thumb {
+  display: block; width: 76px; height: 76px; border-radius: var(--radius-sm);
+  border: 1px solid var(--line); background: #f4f4f5; overflow: hidden; position: relative;
+}
+.admd-thumb:not([href]) { cursor: progress; }
+.admd-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.admd-thumb.is-x {
+  width: auto; height: auto; padding: 6px 9px; cursor: default;
+  font-size: 11px; color: #b42318; background: #fef3f2; border-color: #fecdca;
+}
+.admd-thumbs__more { font-size: 11.5px; color: var(--muted-2); align-self: center; }
+.admd-files { margin-top: 8px; display: flex; flex-direction: column; gap: 5px; }
+.admd-filelink {
+  display: inline-block; font-size: 12.5px; color: var(--mint-ink);
+  text-decoration: underline; text-underline-offset: 2px; word-break: break-all;
+}
+.admd-filelink:not([href]) { color: var(--muted-2); text-decoration: none; cursor: progress; }
+.admd-filelink.is-x { color: #b42318; text-decoration: none; cursor: default; }
+.admd-card__acts { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+.admd-card__acts .btn { padding: 7px 13px; font-size: 12.5px; }
+
+@media (max-width: 820px) {
+  .admd-form__grid { grid-template-columns: 1fr; }
+  .admd-card__date { width: 100%; margin-left: 0; }
+}
+@media (max-width: 560px) {
+  .admd-form { padding: 14px; }
+  .admd-form__acts { flex-direction: column-reverse; }
+  .admd-form__acts .btn { width: 100%; }
+  .admd-thumb { width: 64px; height: 64px; }
+}
+
 @media (max-width: 1020px) {
   .adm-layout { grid-template-columns: 232px minmax(0, 1fr); }
   .adm-money { grid-template-columns: 1fr; }

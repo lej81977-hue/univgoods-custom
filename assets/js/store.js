@@ -22,6 +22,16 @@
      · submit_inquiry        {data}                 → {ok, id}          누구나(익명) 접수
      · admin_inquiries       {token}                → {ok, inquiries[]} 관리자: 문의 목록
      · admin_inquiry_status  {token, id, status}    → {ok}              관리자: 확인 완료/대기/삭제
+
+   [납품 자료]  — 학과별 사진·납품서·영상을 관리자가 올리고, 담당자는 올린 날부터 7일만 봅니다.
+     · admin_delivery_list    {token}               → {ok, deliveries[]} 관리자: 전체(기간 지난 것 포함)
+     · admin_delivery_save    {token, delivery}     → {ok, delivery}     관리자: 새로 만들기/고치기(files 교체)
+     · admin_delivery_delete  {token, id}           → {ok}               관리자: 삭제
+     · admin_delivery_extend  {token, id, days}     → {ok, delivery}     관리자: 공개 기간 연장
+     · admin_delivery_preview {token, id}           → {ok, delivery}     관리자: 10분 열람 허가(기간 지난 자료)
+     · admin_upload_ticket    {token, path}         → {ok}               관리자: 30분 업로드 허가
+     · dept_deliveries        {code, pw}            → {ok, deliveries[]} 담당자: 공개 기간 남은 것만
+     파일은 비공개 버킷(sj-deliveries)에 올리고, 볼 때만 서명 URL(1시간)을 받습니다.
    ========================================================================== */
 (function () {
   "use strict";
@@ -490,6 +500,186 @@
     });
   }
 
+  /* ------------------------------------------------ 납품 자료 (학과 · 7일 공개) */
+  /* 서버가 주는 모양을 화면이 기대하는 모양으로 맞춥니다.
+     파일 종류는 photo(사진) · note(납품서) · video(영상) 셋뿐입니다. */
+  function normalizeDeliveryFile(f) {
+    if (!f || !str(f.storage_path)) return null;
+    var kind = str(f.kind);
+    if (kind !== "photo" && kind !== "note" && kind !== "video") kind = "photo";
+    return {
+      id: str(f.id),
+      kind: kind,
+      storage_path: str(f.storage_path),
+      orig_name: str(f.orig_name),
+      mime: str(f.mime),
+      size: num(f.size, 0),
+      sort: num(f.sort, 0)
+    };
+  }
+
+  function normalizeDelivery(d) {
+    if (!d) return null;
+    return {
+      id: str(d.id),
+      dept_code: upperCode(d.dept_code),
+      title: str(d.title),
+      memo: str(d.memo),
+      order_date: str(d.order_date),
+      created_at: str(d.created_at),
+      visible_from: str(d.visible_from),
+      visible_until: str(d.visible_until),
+      expired: !!d.expired,
+      files: (Array.isArray(d.files) ? d.files : []).map(normalizeDeliveryFile).filter(Boolean)
+    };
+  }
+
+  function deliveryListOf(out) {
+    return (out && Array.isArray(out.deliveries) ? out.deliveries : []).map(normalizeDelivery).filter(Boolean);
+  }
+
+  /* 담당자: 학과 코드·비밀번호가 맞을 때만, 공개 기간이 남은 자료만 옵니다. */
+  function deptDeliveries(code, pw) {
+    if (isLocal()) return Promise.resolve([]);
+    return call("dept_deliveries", { code: upperCode(code), pw: str(pw) }).then(function (res) {
+      var out = unwrap(res) || {};
+      if (out.ok !== true) {
+        var e = new Error("납품 자료를 불러오지 못했습니다.");
+        e.code = "LOAD";
+        throw e;
+      }
+      return deliveryListOf(out);
+    });
+  }
+
+  /* 관리자 토큰으로 부르는 함수들의 공통 처리 — AUTH 면 그대로 throw 합니다. */
+  function adminCall(fn, payload, failMsg) {
+    if (isLocal()) {
+      var e0 = new Error("시연 모드에서는 납품 자료를 쓰지 않습니다.");
+      e0.code = "LOCAL";
+      return Promise.reject(e0);
+    }
+    var p = payload || {};
+    p.token = adminToken();
+    return call(fn, p).then(function (res) {
+      var out = unwrap(res) || {};
+      if (out.ok !== true) {
+        var e = new Error(failMsg || "처리하지 못했습니다.");
+        e.code = out.code === "AUTH" ? "AUTH" : (out.code || "SAVE");
+        throw e;
+      }
+      return out;
+    });
+  }
+
+  function adminDeliveryList() {
+    if (isLocal()) return Promise.resolve([]);
+    return adminCall("admin_delivery_list", {}, "납품 자료를 불러오지 못했습니다.").then(deliveryListOf);
+  }
+
+  /* 새로 만들기: {dept_code, title, memo, order_date, visible_days}
+     고치기: {id, ...}. files 키를 넣으면 파일 목록을 통째로 바꿉니다. */
+  function adminDeliverySave(delivery) {
+    return adminCall("admin_delivery_save", { delivery: delivery || {} }, "납품 자료를 저장하지 못했습니다.")
+      .then(function (out) { return normalizeDelivery(out.delivery); });
+  }
+
+  function adminDeliveryDelete(id) {
+    if (!str(id)) return Promise.reject(new Error("납품 자료 번호가 없습니다."));
+    return adminCall("admin_delivery_delete", { id: str(id) }, "납품 자료를 삭제하지 못했습니다.")
+      .then(function () { return true; });
+  }
+
+  function adminDeliveryExtend(id, days) {
+    if (!str(id)) return Promise.reject(new Error("납품 자료 번호가 없습니다."));
+    return adminCall("admin_delivery_extend", { id: str(id), days: num(days, 7) || 7 }, "기간을 늘리지 못했습니다.")
+      .then(function (out) { return normalizeDelivery(out.delivery); });
+  }
+
+  /* 기간이 지난 자료를 관리자가 10분 동안만 열람 — 이때만 서명 URL 이 나옵니다. */
+  function adminDeliveryPreview(id) {
+    return adminCall("admin_delivery_preview", { id: str(id) }, "미리보기를 열지 못했습니다.")
+      .then(function (out) { return normalizeDelivery(out.delivery); });
+  }
+
+  function adminUploadTicket(path) {
+    return adminCall("admin_upload_ticket", { path: str(path) }, "업로드 허가를 받지 못했습니다.")
+      .then(function () { return true; });
+  }
+
+  /* Storage 주소 — API_URL 이 .../rest/v1 이므로 앞부분만 씁니다. */
+  function storageHost() {
+    return str(CFG.API_URL).replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
+  }
+  function storagePathUrl(head, path) {
+    return head + "/storage/v1" + path.split("/").map(encodeURIComponent).join("/");
+  }
+
+  /* 큰 영상도 있어서 call() 의 12초 제한을 쓰지 않고 따로 올립니다.
+     업로드 전에 admin_upload_ticket(path) 로 30분짜리 허가를 먼저 받아야 합니다. */
+  function uploadDeliveryFile(path, file) {
+    if (isLocal()) {
+      var e0 = new Error("시연 모드에서는 파일을 올리지 않습니다.");
+      e0.code = "LOCAL";
+      return Promise.reject(e0);
+    }
+    var head = storageHost();
+    var url = storagePathUrl(head, "/object/sj-deliveries/" + str(path));
+    var h = { "Content-Type": (file && file.type) || "application/octet-stream" };
+    if (CFG.API_KEY) {
+      h["apikey"] = CFG.API_KEY;
+      h["Authorization"] = "Bearer " + CFG.API_KEY;
+    }
+    return fetch(url, { method: "POST", headers: h, body: file, redirect: "follow" }).then(function (res) {
+      if (res.ok) return true;
+      return res.text().then(function (text) {
+        var err = new Error("HTTP " + res.status);
+        err.code = res.status === 401 || res.status === 403 ? "AUTH" : "UPLOAD";
+        err.status = res.status;
+        err.detail = text && text.slice(0, 200);
+        throw err;
+      });
+    }).catch(function (e) {
+      if (e && (e.code === "AUTH" || e.code === "UPLOAD")) throw e;
+      var err = new Error("파일을 올리지 못했습니다.");
+      err.code = "NETWORK";
+      throw err;
+    });
+  }
+
+  /* 읽기용 서명 URL — 공개 기간 중이거나 관리자 미리보기 중일 때만 발급됩니다. */
+  function deliverySignedUrl(path, expiresIn) {
+    if (isLocal()) return Promise.reject(new Error("시연 모드에서는 파일을 열지 않습니다."));
+    var head = storageHost();
+    var url = storagePathUrl(head, "/object/sign/sj-deliveries/" + str(path));
+    var h = { "Content-Type": "application/json" };
+    if (CFG.API_KEY) {
+      h["apikey"] = CFG.API_KEY;
+      h["Authorization"] = "Bearer " + CFG.API_KEY;
+    }
+    return fetch(url, {
+      method: "POST", headers: h, redirect: "follow",
+      body: JSON.stringify({ expiresIn: num(expiresIn, 3600) || 3600 })
+    }).then(function (res) {
+      if (!res.ok) {
+        var err = new Error("HTTP " + res.status);
+        err.code = res.status === 400 ? "EXPIRED" : "SIGN";
+        err.status = res.status;
+        throw err;
+      }
+      return res.json();
+    }).then(function (data) {
+      var signed = data && data.signedURL ? str(data.signedURL) : "";
+      if (!signed) {
+        var err = new Error("서명 주소를 받지 못했습니다.");
+        err.code = "SIGN";
+        throw err;
+      }
+      /* 서명 주소는 /object/sign/... 이므로 /storage/v1 을 붙입니다. */
+      return signed.indexOf("http") === 0 ? signed : head + "/storage/v1" + signed;
+    });
+  }
+
   /* --------------------------------------------------------------- public */
   function deptAuth(code, pw) {
     if (isLocal()) {
@@ -525,6 +715,18 @@
     localInquiries: readLocalInquiries,
     normalizeInquiry: normalizeInquiry,
     INQUIRY_FIELDS: INQUIRY_FIELDS,
+
+    /* 납품 자료 (학과별 · 올린 날부터 7일) */
+    deptDeliveries: deptDeliveries,
+    adminDeliveryList: adminDeliveryList,
+    adminDeliverySave: adminDeliverySave,
+    adminDeliveryDelete: adminDeliveryDelete,
+    adminDeliveryExtend: adminDeliveryExtend,
+    adminDeliveryPreview: adminDeliveryPreview,
+    adminUploadTicket: adminUploadTicket,
+    uploadDeliveryFile: uploadDeliveryFile,
+    deliverySignedUrl: deliverySignedUrl,
+    normalizeDelivery: normalizeDelivery,
 
     /* 화면 공용 계산 */
     emptyDept: emptyDept,
