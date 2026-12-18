@@ -28,6 +28,7 @@
      · admin_delivery_save    {token, delivery}     → {ok, delivery}     관리자: 새로 만들기/고치기(files 교체)
      · admin_delivery_delete  {token, id}           → {ok}               관리자: 삭제
      · admin_delivery_extend  {token, id, days}     → {ok, delivery}     관리자: 공개 기간 연장
+     · admin_delivery_hide    {token, id}           → {ok, delivery}     관리자: 송출 중지(지금 바로 비공개)
      · admin_delivery_preview {token, id}           → {ok, delivery}     관리자: 10분 열람 허가(기간 지난 자료)
      · admin_upload_ticket    {token, path}         → {ok}               관리자: 30분 업로드 허가
      · dept_deliveries        {code, pw}            → {ok, deliveries[]} 담당자: 공개 기간 남은 것만
@@ -596,6 +597,14 @@
       .then(function (out) { return normalizeDelivery(out.delivery); });
   }
 
+  /* 송출 중지 — 지금 바로 담당자 화면에서 내립니다(visible_until 을 지난 시각으로).
+     파일은 그대로 남아 있어서 '기간 연장 +7일'로 다시 송출할 수 있습니다. */
+  function adminDeliveryHide(id) {
+    if (!str(id)) return Promise.reject(new Error("납품 자료 번호가 없습니다."));
+    return adminCall("admin_delivery_hide", { id: str(id) }, "송출을 중지하지 못했습니다.")
+      .then(function (out) { return normalizeDelivery(out.delivery); });
+  }
+
   /* 기간이 지난 자료를 관리자가 10분 동안만 열람 — 이때만 서명 URL 이 나옵니다. */
   function adminDeliveryPreview(id) {
     return adminCall("admin_delivery_preview", { id: str(id) }, "미리보기를 열지 못했습니다.")
@@ -722,6 +731,7 @@
     adminDeliverySave: adminDeliverySave,
     adminDeliveryDelete: adminDeliveryDelete,
     adminDeliveryExtend: adminDeliveryExtend,
+    adminDeliveryHide: adminDeliveryHide,
     adminDeliveryPreview: adminDeliveryPreview,
     adminUploadTicket: adminUploadTicket,
     uploadDeliveryFile: uploadDeliveryFile,

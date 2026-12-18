@@ -192,6 +192,30 @@ begin
 end;
 $$;
 
+-- 관리자: 송출 중지 (지금 바로 비공개 — visible_until 을 1초 전으로 당깁니다).
+--   파일은 그대로 두고 기간만 끝내므로, '기간 연장'으로 언제든 다시 송출할 수 있습니다.
+create or replace function public.admin_delivery_hide(p_token text, p_id text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare v uuid := nullif(coalesce(p_id,''),'')::uuid;
+begin
+  if not public.sj_token_ok(p_token) then
+    return jsonb_build_object('ok', false, 'code', 'AUTH');
+  end if;
+  update public.sj_deliveries
+     set visible_until = now() - interval '1 second',
+         updated_at = now()
+   where id = v;
+  if not found then
+    return jsonb_build_object('ok', false, 'code', 'NOT_FOUND');
+  end if;
+  return jsonb_build_object('ok', true, 'delivery', public.sj_delivery_json(v));
+end;
+$$;
+
 -- 관리자: 업로드 허가증 (30분 동안 그 경로로 Storage에 올릴 수 있음)
 create or replace function public.admin_upload_ticket(p_token text, p_path text)
 returns jsonb
@@ -314,6 +338,7 @@ grant execute on function
   public.admin_delivery_save(text, jsonb),
   public.admin_delivery_delete(text, text),
   public.admin_delivery_extend(text, text, int),
+  public.admin_delivery_hide(text, text),
   public.admin_upload_ticket(text, text),
   public.admin_delivery_preview(text, text),
   public.dept_deliveries(text, text),

@@ -889,6 +889,7 @@ POST {API_URL}/rpc/<함수>   + apikey 헤더
 | `admin_delivery_save` | token, delivery | `{ok, delivery}` 새로 만들기(`dept_code,title,memo,order_date,visible_days`) / 고치기(`id,...`), `files` 를 주면 파일 목록을 통째로 교체 |
 | `admin_delivery_delete` | token, id | `{ok}` |
 | `admin_delivery_extend` | token, id, days | `{ok, delivery}` 지났으면 지금부터 N일, 남았으면 그 뒤로 N일 추가 |
+| `admin_delivery_hide` | token, id | `{ok, delivery}` **송출 중지** — `visible_until` 을 1초 전으로 당겨 바로 비공개(파일은 그대로, `기간 연장`으로 복구) |
 | `admin_delivery_preview` | token, id | `{ok, delivery}` 그 파일들에 10분 열람 허가 |
 | `admin_upload_ticket` | token, path | `{ok}` 이 경로에 30분간 업로드 허가 (없으면 RLS 로 403) |
 | `dept_deliveries` | code, pw | `{ok, deliveries[]}` 담당자 — 공개 기간이 남은 것만, 비밀번호가 틀리면 `{ok:false}` |
@@ -908,12 +909,16 @@ POST {HOST}/storage/v1/object/sign/sj-deliveries/{path} // body {"expiresIn":360
 
 ### 11-4. 화면
 
-* 관리자 `admin.html` → `📦 납품 자료` 탭: 목록(공개 중 / 기간 만료 · D-n 표시) · `+ 납품 자료 추가` · `수정` · `기간 연장 +7일` · `관리자 미리보기` · `삭제`
+* 관리자 `admin.html` → `📦 납품 자료` 탭: 목록(공개 중 / 기간 만료 · D-n 표시) · `+ 납품 자료 추가` · `수정` · `송출 중지`(공개 중일 때만) · `기간 연장 +7일` · `관리자 미리보기` · `삭제`
+  * `송출 중지`는 확인 한 번 뒤 `admin_delivery_hide` 로 바로 비공개로 돌립니다. 파일은 남으므로 `기간 연장 +7일` 로 다시 송출합니다.
   * `수정`은 추가 폼을 수정 모드로 열어 `id` + `dept_code,title,memo,order_date` 만 보냅니다(`visible_days` 는 무시됨). 파일을 더할 때는 기존 파일 목록 뒤에 새 파일을 붙여 `files` 로 한 번에 보냅니다.
 * 담당자 `index.html` → `#unimoney` 인증 후 `📦 납품 자료` 블록: 사진 그리드 · 영상 재생 · 납품서 링크, `새로고침` 때 함께 갱신
+  * 블록 위에 **도용 금지 안내** 문구, 사진·영상 위에 **학과 코드 워터마크**를 옅게 올립니다.
+  * 사진·영상 영역은 우클릭·`dragstart`·길게 눌러 저장을 막고(`user-select:none`, `-webkit-touch-callout:none`, 이미지 `pointer-events:none`), 영상은 `controlsList="nodownload" disablePictureInPicture` 입니다. **납품서 링크는 막지 않습니다.**
 
 ### 11-5. 주의
 
 * 서명 주소는 1시간이면 만료됩니다 — 화면에서 안내하고 `새로고침`으로 다시 받습니다.
+* 워터마크·우클릭 차단은 브라우저 화면에서의 억제입니다(서명 주소·화면 캡처까지 막지는 못합니다). 담당자에게는 확인용이라는 안내로 머물게 하는 장치입니다.
 * 납품 자료를 지워도 Storage 안의 파일은 남습니다(표만 지웁니다).
 * 삭제·연장은 되돌릴 수 없습니다.

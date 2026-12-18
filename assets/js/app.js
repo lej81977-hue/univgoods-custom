@@ -227,6 +227,8 @@
       "um.deliverVideo": "영상",
       "um.deliverFail": "열람 시간이 지났어요. 새로고침해 주세요.",
       "um.deliverErr": "납품 자료를 불러오지 못했어요.",
+      "um.deliverGuard": "본 납품 자료(사진·영상)는 해당 학과 확인용으로만 제공되며, 무단 복제·저장·외부 유포 및 상업적 도용을 금합니다.",
+      "um.deliverWm": "확인용 · 무단 유포 금지",
 
       "ct.kicker": "상담 · 문의",
       "ct.title": "행사 준비,<br>편하게 문의하세요",
@@ -488,6 +490,8 @@
       "um.deliverVideo": "Video",
       "um.deliverFail": "This file's viewing time has passed. Please refresh.",
       "um.deliverErr": "Could not load the delivery materials.",
+      "um.deliverGuard": "These delivery materials (photos and videos) are provided only for this department's verification. Copying, saving, external sharing and commercial use are not permitted.",
+      "um.deliverWm": "View only · Do not share",
 
       "ct.kicker": "Contact",
       "ct.title": "Planning an event?<br>Just ask us",
@@ -1021,9 +1025,31 @@
   var umDelNode = document.getElementById("umDeliveries");
   var umDelList = document.getElementById("umDeliveriesList");
   var umDelSeq = 0;   /* 잠그거나 다시 불러올 때 이전 요청 결과를 버리는 번호 */
+  var umDelCode = ""; /* 지금 보고 있는 학과 코드 — 사진·영상 워터마크에 씁니다 */
+
+  /* 사진·영상은 담당자 확인용이라 길게 눌러 저장·끌어내기를 막습니다.
+     납품서(.umdeliver__notes)는 담당자가 받아야 하므로 막지 않습니다. */
+  function umDelGuarded(node) {
+    return !!(node && node.closest && node.closest(".umdeliver__shots, .umdeliver__videos"));
+  }
+  if (umDelList) {
+    umDelList.addEventListener("contextmenu", function (e) {
+      if (umDelGuarded(e.target)) e.preventDefault();
+    });
+    umDelList.addEventListener("dragstart", function (e) {
+      if (umDelGuarded(e.target)) e.preventDefault();
+    });
+  }
+
+  /* 워터마크 — 학과 코드를 사진·영상 위에 옅게 올립니다. */
+  function umDelWm(code, kind) {
+    return '<span class="umdeliver__wm' + (kind === "video" ? " umdeliver__wm--video" : "") + '" aria-hidden="true">' +
+      '<span class="umdeliver__wm__t">' + esc(code) + " · " + esc(t("um.deliverWm")) + "</span></span>";
+  }
 
   function umDelClear() {
     umDelSeq++;
+    umDelCode = "";
     if (umDelList) umDelList.innerHTML = "";
     if (umDelNode) umDelNode.hidden = true;
   }
@@ -1063,14 +1089,14 @@
     if (photos.length) {
       html += '<div class="umdeliver__shots">' + photos.map(function (f, i) {
         return '<a class="umdeliver__shot" data-path="' + esc(f.storage_path) + '" data-kind="photo" target="_blank" rel="noopener">' +
-          '<img alt="' + esc(t("um.deliverPhoto") + " " + (i + 1)) + '"></a>';
+          '<img alt="' + esc(t("um.deliverPhoto") + " " + (i + 1)) + '">' + umDelWm(umDelCode, "photo") + '</a>';
       }).join("") + "</div>";
     }
     if (videos.length) {
       html += '<div class="umdeliver__videos">' + videos.map(function (f) {
         return '<div class="umdeliver__vwrap">' +
-          '<video class="umdeliver__video" controls playsinline preload="metadata" data-path="' +
-            esc(f.storage_path) + '" data-kind="video"></video>' +
+          '<video class="umdeliver__video" controls controlslist="nodownload" disablePictureInPicture playsinline preload="metadata" data-path="' +
+            esc(f.storage_path) + '" data-kind="video"></video>' + umDelWm(umDelCode, "video") +
           (f.orig_name ? '<p class="umdeliver__vname">' + esc(t("um.deliverVideo")) + " · " + esc(f.orig_name) + "</p>" : "") +
           "</div>";
       }).join("") + "</div>";
@@ -1125,6 +1151,7 @@
       if (seq !== umDelSeq) return;
       var rows = list || [];
       if (!rows.length) { umDelList.innerHTML = ""; umDelNode.hidden = true; return; }
+      umDelCode = code || "";
       umDelList.innerHTML = rows.map(umDelCard).join("");
       umDelNode.hidden = false;
       umDelResolve(umDelList);

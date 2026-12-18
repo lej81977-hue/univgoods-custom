@@ -525,6 +525,9 @@
         (off
           ? '<button class="btn btn--line" type="button" data-act="del-preview" data-id="' + esc(d.id) + '">관리자 미리보기</button>'
           : '<button class="btn btn--line" type="button" data-act="del-view" data-id="' + esc(d.id) + '">파일 보기</button>') +
+        (off
+          ? ""
+          : '<button class="btn btn--line" type="button" data-act="del-hide" data-id="' + esc(d.id) + '">송출 중지</button>') +
         '<button class="btn btn--line" type="button" data-act="del-extend" data-id="' + esc(d.id) + '">기간 연장 +7일</button>' +
         '<button class="btn btn--line btn--danger-line" type="button" data-act="del-del" data-id="' + esc(d.id) + '">삭제</button>' +
       "</div></article>";
@@ -940,6 +943,20 @@
       return loadDeliveries();
     }).catch(function (e) {
       toast(e && e.code === "AUTH" ? "관리자 인증이 만료되었습니다. 다시 열어 주세요." : "기간을 늘리지 못했습니다.", 2800);
+    });
+  }
+
+  /* 송출 중지 — 지금 바로 담당자 화면에서 내립니다. 파일은 지우지 않으므로 '기간 연장 +7일'로 되살릴 수 있습니다. */
+  function delHide(id) {
+    var hit = null;
+    S.deliveries.forEach(function (d) { if (d.id === id) hit = d; });
+    var label = hit ? ((hit.title || "납품 자료") + " (" + hit.dept_code + ")") : "이 납품 자료";
+    if (!window.confirm("‘" + label + "’의 송출을 지금 멈출까요?\n담당자 화면에서 바로 내립니다. 파일은 지워지지 않고, 다시 보내려면 '기간 연장 +7일'을 누르면 됩니다.")) return;
+    Store.adminDeliveryHide(id).then(function () {
+      toast("송출을 멈췄습니다. 담당자 화면에서 내렸어요.", 2600);
+      return loadDeliveries();
+    }).catch(function (e) {
+      toast(e && e.code === "AUTH" ? "관리자 인증이 만료되었습니다. 다시 열어 주세요." : "송출을 중지하지 못했습니다.", 2800);
     });
   }
 
@@ -1692,6 +1709,7 @@
         if (act === "del-view") return delView(id);
         if (act === "del-edit") return delEditStart(id);
         if (act === "del-extend") return delExtend(id);
+        if (act === "del-hide") return delHide(id);
         if (act === "del-del") return delDelete(id);
       });
     }
