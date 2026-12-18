@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>유니브굿즈 도보 길안내 · 부산대 정문에서 10분</title>
+<meta property="og:title" content="유니브굿즈 도보 길안내 · 부산대 정문에서 10분">
+<meta property="og:description" content="부산대 정문에서 모닝글로리·금정초·SKT사거리를 지나 유니브굿즈 2층까지! (한국어/English 지원)">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sanjinimall.com/way.html">
+<style>
+  /*
+    3가지 컨셉 후보:
+    1. 실제 부산대 정문~금강로194번길 지도 1:1 비율 기반 인터랙티브 도보 안내 (오답/에러 없이 다음 스텝으로 매끄럽게 이동)
+    2. 보드게임 주사위 말판
+    3. 수채화 동네 산책 지도
+    선택: #1 실제 지도 1:1 비율에 오답/에러를 없애고, 버튼 한 번 또는 지도 포인트 탭으로 바로 다음 간판으로 걸어가는 직관적인 길안내.
+  */
+  :root {
+    --bg: #dff2ea;
+    --bg-dot: #cbe6db;
+    --panel: #ffffff;
+    --panel-border: #182421;
+    --ink: #182421;
+    --muted: #52635d;
+    --mint: #0d9488;
+    --mint-dark: #0f766e;
+    --mint-soft: #e6f7f4;
+    --amber: #f59e0b;
+    --amber-soft: #fef3c7;
+    --shadow: 0 4px 0 #182421;
+    --shadow-sm: 0 2px 0 #182421;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    background-image: radial-gradient(var(--bg-dot) 1.5px, transparent 1.5px);
+    background-size: 16px 16px;
+    color: var(--ink);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  .pixel { font-family: "Galmuri11", "Pretendard", sans-serif; }
+
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 12px 14px calc(24px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--panel); border: 2.5px solid var(--panel-border);
+    border-radius: 14px; padding: 9px 12px; box-shadow: var(--shadow-sm);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .brand-badge {
+    background: var(--mint); color: #fff; font-size: 11px; font-weight: 800;
+    padding: 4px 8px; border-radius: 8px; border: 2px solid var(--panel-border); white-space: nowrap;
+  }
+  .brand-title { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .pill-btn {
+    min-height: 36px; padding: 6px 10px; border: 2px solid var(--panel-border);
+    border-radius: 10px; background: #fff; color: var(--ink); font-size: 12px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    box-shadow: 0 2px 0 var(--panel-border); transition: transform 0.08s ease;
+  }
+  .pill-btn:active { transform: translateY(2px); box-shadow: none; }
+  .pill-btn.is-active { background: var(--mint-soft); color: var(--mint-dark); }
+
+  .layout { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 780px) { .layout { grid-template-columns: 1.05fr 0.95fr; align-items: start; } }
+
+  .map-card, .quest-card {
+    background: var(--panel); border: 2.5px solid var(--panel-border);
+    border-radius: 16px; padding: 12px; box-shadow: var(--shadow);
+  }
+  .quest-card { display: flex; flex-direction: column; gap: 12px; padding: 14px; }
+
+  .hud { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 12px; font-weight: 700; }
+  .hp-bar { flex: 1; height: 12px; background: #e5ebe8; border: 2px solid var(--panel-border); border-radius: 999px; overflow: hidden; }
+  .hp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #14b8a6, #0d9488); transition: width 0.35s cubic-bezier(.22,1,.36,1); }
+  .hud-stat { white-space: nowrap; background: var(--amber-soft); border: 1.5px solid var(--panel-border); border-radius: 8px; padding: 3px 8px; font-size: 11px; }
+
+  .map-svg-wrap { width: 100%; border: 2px solid var(--panel-border); border-radius: 12px; overflow: hidden; background: #f3f1ea; }
+  .map-svg-wrap svg { display: block; width: 100%; height: auto; }
+
+  #player { transition: transform 0.65s cubic-bezier(.22,1,.36,1); }
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  .player-bob { animation: bob 0.9s ease-in-out infinite; }
+  @keyframes pulseRing { 0% { r: 10; opacity: 0.95; } 100% { r: 24; opacity: 0; } }
+  .target-pulse { animation: pulseRing 1.4s ease-out infinite; }
+  .node-pt { cursor: pointer; }
+
+  .quest-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .stage-pill { font-size: 11px; font-weight: 800; background: var(--mint-soft); color: var(--mint-dark); border: 1.5px solid var(--mint); padding: 4px 10px; border-radius: 999px; }
+  .dist-pill { font-size: 11px; font-weight: 700; color: var(--muted); }
+
+  .dialog-box { background: #f8fbfa; border: 2px solid var(--panel-border); border-radius: 12px; padding: 12px 13px; }
+  .dialog-title { margin: 0 0 6px; font-size: 16px; font-weight: 800; line-height: 1.35; }
+  .dialog-desc { margin: 0; font-size: 14px; line-height: 1.6; color: #2c3a35; word-break: keep-all; }
+  .tip-box { margin-top: 9px; padding: 8px 10px; background: var(--amber-soft); border-left: 3px solid var(--amber); border-radius: 6px; font-size: 12.5px; line-height: 1.5; font-weight: 600; color: #78350f; }
+
+  .next-btn {
+    width: 100%;
+    min-height: 50px;
+    padding: 12px 16px;
+    border: 2.5px solid var(--panel-border);
+    border-radius: 12px;
+    background: var(--mint);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 3px 0 var(--panel-border);
+    transition: transform 0.08s ease;
+  }
+  .next-btn:active { transform: translateY(3px); box-shadow: none; }
+
+  .nav-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 2px; }
+
+  .overview { display: none; flex-direction: column; gap: 8px; }
+  .overview.is-open { display: flex; }
+  .ov-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 2px solid var(--panel-border); border-radius: 12px; background: #fff; cursor: pointer; }
+  .ov-item.is-current { background: var(--mint-soft); border-color: var(--mint-dark); }
+  .ov-num { width: 26px; height: 26px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; flex-shrink: 0; }
+  .ov-item.is-current .ov-num { background: var(--mint); }
+  .ov-title { font-size: 13.5px; font-weight: 800; margin: 0 0 2px; }
+  .ov-sub { font-size: 12.5px; color: var(--muted); margin: 0; line-height: 1.45; }
+
+  .clear-box { display: none; background: linear-gradient(135deg, #ecfdf5 0%, #fefce8 100%); border: 2.5px solid var(--panel-border); border-radius: 14px; padding: 14px; text-align: center; }
+  .clear-box.is-open { display: block; }
+  .clear-badge { display: inline-block; background: var(--amber); color: #fff; border: 2px solid var(--panel-border); border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 800; margin-bottom: 8px; }
+  .clear-title { font-size: 18px; font-weight: 800; margin: 0 0 6px; }
+  .clear-addr { font-size: 13px; color: var(--muted); margin: 0 0 12px; line-height: 1.5; }
+  .clear-actions { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .link-btn { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; border: 2.5px solid var(--panel-border); border-radius: 12px; font-size: 14px; font-weight: 800; padding: 10px 14px; box-shadow: 0 3px 0 var(--panel-border); cursor: pointer; }
+  .link-btn.kakao { background: #fee500; color: #181600; }
+  .link-btn.replay { background: #fff; color: var(--ink); }
+  .hud-pts { background: #fef3c7; border: 2px solid var(--panel-border); border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 800; color: #92400e; white-space: nowrap; }
+  .pts-toast { position: absolute; left: 50%; top: 18px; transform: translateX(-50%) translateY(-6px); background: #f59e0b; color: #fff; border: 2.5px solid var(--panel-border); border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 800; box-shadow: 0 3px 0 var(--panel-border); opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s; z-index: 20; }
+  .pts-toast.is-show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .reward-card { background: #fff; border: 2.5px solid var(--panel-border); border-radius: 12px; padding: 12px; margin: 0 0 12px; text-align: left; }
+  .reward-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+  .reward-tag { background: #ecfdf5; color: #065f46; border: 1.5px solid #10b981; border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 800; }
+  .reward-pts { font-size: 12px; font-weight: 800; color: #b45309; }
+  .reward-row { display: flex; align-items: flex-start; gap: 8px; padding: 7px 0; border-top: 1px dashed #cbd5e1; }
+  .reward-row:first-of-type { border-top: 0; padding-top: 2px; }
+  .reward-ico { font-size: 18px; line-height: 1.2; flex-shrink: 0; }
+  .reward-ttl { font-size: 13.5px; font-weight: 800; color: var(--ink); margin: 0 0 2px; }
+  .reward-sub { font-size: 12px; color: var(--muted); margin: 0; line-height: 1.4; }
+  .reward-note { font-size: 11px; color: #64748b; margin: 6px 0 0; padding-top: 6px; border-top: 1px solid #f1f5f9; line-height: 1.4; }
+  .confetti-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 999; display: none; }
+</style>
+</head>
+<body>
+<canvas class="confetti-canvas" id="confettiCanvas"></canvas>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge pixel">GUIDE</span>
+      <span class="brand-title pixel" id="tBrandTitle">유니브굿즈 도보 안내</span>
+    </div>
+    <div class="controls">
+      <button type="button" class="pill-btn" id="btnOverview" aria-pressed="false">🗺️ <span id="tBtnOverview">전체경로</span></button>
+      <button type="button" class="pill-btn" id="btnSound" aria-pressed="true">🔊</button>
+      <button type="button" class="pill-btn" id="btnLang">EN</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- 1:1 Exact Map Proportions (503 x 769) -->
+    <section class="map-card" aria-label="Walk Guide Map">
+      <div class="hud">
+        <span class="pixel" id="tHudLabel">이동</span>
+        <div class="hp-bar"><div class="hp-fill" id="hpFill"></div></div>
+        <span class="hud-stat pixel" id="hudStep">1 / 6</span>
+        <span class="hud-pts pixel" id="hudPts">🏆 0P</span>
+      </div>
+
+      <div class="map-svg-wrap">
+        <div class="pts-toast pixel" id="ptsToast">+20P 획득!</div>
+        <svg viewBox="0 0 503 769" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PNU Main Gate to Univgoods 1:1 Map">
+          <rect width="503" height="769" fill="#f3f1ea"/>
+
+          <!-- PNU Campus Zone -->
+          <path d="M0 0 H245 L220 140 L234 205 L218 295 L180 315 L0 265 Z" fill="#e2ede5" stroke="#c8dccf" stroke-width="1.5"/>
+          <text x="195" y="24" text-anchor="middle" font-size="11" font-weight="700" fill="#5b6e61">NC백화점</text>
+
+          <!-- Geumjeong Elementary School -->
+          <polygon points="282,362 346,386 322,472 252,556 184,544 230,435 262,380"
+            fill="#dbeafe" stroke="#93c5fd" stroke-width="2"/>
+          <text x="274" y="458" text-anchor="middle" font-size="13" font-weight="800" fill="#1e40af" id="mElem">금정초등학교</text>
+
+          <!-- Youth Street / Right Main Road -->
+          <path d="M438 0 L408 769" fill="none" stroke="#ffffff" stroke-width="22"/>
+          <text x="380" y="176" text-anchor="middle" font-size="11" font-weight="700" fill="#94a3b8" id="mYouth">젊음의거리</text>
+
+          <!-- Side Streets -->
+          <path d="M248 92 L495 130" fill="none" stroke="#ffffff" stroke-width="11"/>
+          <path d="M242 206 L495 248" fill="none" stroke="#ffffff" stroke-width="13"/>
+          <path d="M228 274 L495 316" fill="none" stroke="#ffffff" stroke-width="10"/>
+          <path d="M120 278 L226 320 L278 344 L495 412" fill="none" stroke="#ffffff" stroke-width="16" stroke-linecap="round"/>
+          <path d="M30 532 L156 560 L290 604" fill="none" stroke="#ffffff" stroke-width="15" stroke-linecap="round"/>
+          <!-- Bottom neighborhood alleys matching real map -->
+          <path d="M10 645 L250 720" fill="none" stroke="#ffffff" stroke-width="12"/>
+          <path d="M35 745 L82 650" fill="none" stroke="#ffffff" stroke-width="11"/>
+
+          <!-- Main Walking Road (금강로) -->
+          <path d="M262 0 L256 74 L232 165 L242 206 L226 300 L228 322 L278 344 L256 385 L228 432 L156 560 L118 668 L88 769"
+            fill="none" stroke="#d5d3cb" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M262 0 L256 74 L232 165 L242 206 L226 300 L228 322 L278 344 L256 385 L228 432 L156 560 L118 668 L88 769"
+            fill="none" stroke="#ffffff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+
+          <!-- Main Walking Road (금강로) -->
+          <g fill="#cbd5e1">
+            <rect x="242" y="325" width="16" height="4" transform="rotate(24 242 325)"/>
+            <rect x="245" y="331" width="16" height="4" transform="rotate(24 245 331)"/>
+          </g>
+
+          <!-- Exact Route Line -->
+          <polyline points="256,74 232,165 242,206 226,300 228,322 278,344 256,385 228,432 156,560 124,650"
+            fill="none" stroke="#2563eb" stroke-width="4.5" stroke-dasharray="7 5" stroke-linecap="round" stroke-linejoin="round"/>
+
+          <!-- Compass -->
+          <g transform="translate(472, 28)">
+            <circle cx="0" cy="0" r="15" fill="#fff" stroke="#182421" stroke-width="1.8"/>
+            <text x="0" y="4" text-anchor="middle" font-size="11" font-weight="800" fill="#182421">N</text>
+          </g>
+
+          <!-- Labels -->
+          <g transform="translate(274, 42)">
+            <rect width="128" height="32" rx="7" fill="#fff" stroke="#182421" stroke-width="2"/>
+            <text x="64" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#e11d48" id="mGate">📍 부산대 정문</text>
+          </g>
+
+          <g transform="translate(258, 178)">
+            <rect width="188" height="38" rx="8" fill="#fff" stroke="#182421" stroke-width="1.8"/>
+            <text x="94" y="16" text-anchor="middle" font-size="11" font-weight="800" fill="#182421" id="mShop1">✏️ 모닝글로리</text>
+            <text x="94" y="31" text-anchor="middle" font-size="11" font-weight="800" fill="#b45309" id="mShop2">🥐 이흥용과자점</text>
+          </g>
+
+          <g transform="translate(294, 316)">
+            <rect width="174" height="38" rx="8" fill="#fff" stroke="#182421" stroke-width="1.8"/>
+            <text x="87" y="16" text-anchor="middle" font-size="10.5" font-weight="800" fill="#182421" id="mCow1">🚦 후문사거리 길 건너</text>
+            <text x="87" y="31" text-anchor="middle" font-size="11" font-weight="800" fill="#b91c1c" id="mCow2">🥩 조선한우</text>
+          </g>
+
+          <g transform="translate(182, 536)">
+            <rect width="170" height="40" rx="8" fill="#fef3c7" stroke="#182421" stroke-width="1.8"/>
+            <text x="85" y="17" text-anchor="middle" font-size="11" font-weight="800" fill="#92400e" id="mSkt1">📱 사거리 SKT대리점</text>
+            <text x="85" y="33" text-anchor="middle" font-size="11" font-weight="800" fill="#b45309" id="mSkt2">🥖 파리바게뜨</text>
+          </g>
+
+          <!-- Destination Card placed cleanly under the left-side pin -->
+          <g transform="translate(16, 686)">
+            <rect width="234" height="66" rx="10" fill="#0d9488" stroke="#182421" stroke-width="2.5"/>
+            <text x="12" y="21" font-size="10.5" font-weight="700" fill="#ccfbf1" id="mAlley">🍗 누구나홀딱반한닭 · 🏥 바른해인한의원</text>
+            <text x="12" y="42" font-size="13.5" font-weight="800" fill="#ffffff" id="mGoal1">🎁 유니브굿즈 2층 도착!</text>
+            <text x="12" y="58" font-size="10.5" font-weight="700" fill="#ccfbf1" id="mGoal2">금강로194번길 7-3 (세원빌딩 201호)</text>
+          </g>
+
+          <!-- Clickable Checkpoints -->
+          <g id="nodes">
+            <circle class="node-pt" data-step="0" cx="256" cy="74" r="8" fill="#fff" stroke="#182421" stroke-width="2.5"/>
+            <circle class="node-pt" data-step="1" cx="238" cy="215" r="8" fill="#fff" stroke="#182421" stroke-width="2.5"/>
+            <circle class="node-pt" data-step="2" cx="276" cy="344" r="8" fill="#fff" stroke="#182421" stroke-width="2.5"/>
+            <circle class="node-pt" data-step="3" cx="176" cy="524" r="8" fill="#fff" stroke="#182421" stroke-width="2.5"/>
+            <circle class="node-pt" data-step="4" cx="156" cy="560" r="8" fill="#fff" stroke="#182421" stroke-width="2.5"/>
+            <circle class="node-pt" data-step="5" cx="124" cy="650" r="9" fill="#f59e0b" stroke="#182421" stroke-width="2.5"/>
+          </g>
+
+          <circle id="targetPulse" cx="256" cy="74" r="12" fill="none" stroke="#f59e0b" stroke-width="3" class="target-pulse"/>
+
+          <!-- Player -->
+          <g id="player" transform="translate(256, 74)">
+            <g class="player-bob">
+              <ellipse cx="0" cy="11" rx="12" ry="4" fill="rgba(0,0,0,0.2)"/>
+              <circle cx="0" cy="-4" r="15" fill="#ffffff" stroke="#182421" stroke-width="2.5"/>
+              <path d="M-9 -14 Q0 -23 9 -14" fill="#0d9488" stroke="#182421" stroke-width="2"/>
+              <circle cx="-5" cy="-4" r="2.2" fill="#182421"/>
+              <circle cx="5" cy="-4" r="2.2" fill="#182421"/>
+              <path d="M-3 2 Q0 5 3 2" fill="none" stroke="#182421" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="-8.5" cy="-1" r="2.4" fill="#fda4af"/>
+              <circle cx="8.5" cy="-1" r="2.4" fill="#fda4af"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <section class="quest-card">
+      <div class="quest-head">
+        <span class="stage-pill pixel" id="stageBadge">STEP 1 · 출발</span>
+        <span class="dist-pill" id="distBadge">총 도보 약 10분</span>
+      </div>
+
+      <div id="questView">
+        <div class="dialog-box">
+          <h2 class="dialog-title" id="qTitle"></h2>
+          <p class="dialog-desc" id="qDesc"></p>
+          <div class="tip-box" id="qTip"></div>
+        </div>
+
+        <button type="button" class="next-btn" id="btnNext">
+          <span id="btnNextText">다음 구간으로 이동</span>
+          <span>▶</span>
+        </button>
+
+        <div class="clear-box" id="clearBox">
+          <span class="clear-badge pixel">도착 완료!</span>
+          <h3 class="clear-title" id="cTitle">🎉 유니브굿즈 2층 도착!</h3>
+          <p class="clear-addr" id="cAddr"></p>
+          <div class="reward-card" id="rewardCard">
+            <div class="reward-head">
+              <span class="reward-tag" id="rTag">🎁 완주 리워드</span>
+              <span class="reward-pts pixel" id="rPts">🏆 100P 달성!</span>
+            </div>
+            <div class="reward-row">
+              <span class="reward-ico">🏷️</span>
+              <div>
+                <p class="reward-ttl" id="r1Title">도착 시 산지니 스티커 1매 증정</p>
+                <p class="reward-sub" id="r1Sub">매장 방문 후 카운터에 이 완주 화면을 보여 주세요!</p>
+              </div>
+            </div>
+            <p class="reward-note" id="rNote">* 리워드는 매장 방문 시 사장님 확인 후 제공됩니다. (1일 1회)</p>
+          </div>
+          <div class="clear-actions">
+            <a class="link-btn kakao" href="https://place.map.kakao.com/1714175794" target="_blank" rel="noopener" id="cKakao">📍 카카오맵에서 열기</a>
+            <button type="button" class="link-btn replay" id="btnReplay">🔄 처음부터 다시 보기</button>
+          </div>
+        </div>
+
+        <div class="nav-row" id="navRow">
+          <button type="button" class="pill-btn" id="btnPrev">⬅️ <span id="tPrev">이전</span></button>
+          <a class="pill-btn" href="https://place.map.kakao.com/1714175794" target="_blank" rel="noopener" style="text-decoration:none;">📍 <span id="tMapShort">카카오맵</span></a>
+        </div>
+      </div>
+
+      <div class="overview" id="overviewView"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var COORDS = [
+    { x: 256, y: 74 },  // 0: 부산대 정문
+    { x: 238, y: 215 }, // 1: 모닝글로리 · 이흥용과자점
+    { x: 276, y: 344 }, // 2: 부산대 후문사거리 길 건너 조선한우
+    { x: 176, y: 524 }, // 3: 금정초등학교 지나 사거리 직전
+    { x: 156, y: 560 }, // 4: 사거리 SKT대리점 · 파리바게뜨
+    { x: 124, y: 650 }  // 5: 누구나홀딱반한닭 · 바른해인한의원 -> 유니브굿즈 2층
+  ];
+
+  var DATA = {
+    ko: {
+      brandTitle: "유니브굿즈 길안내",
+      btnOverview: "전체경로",
+      hudLabel: "이동",
+      prev: "이전",
+      mapShort: "카카오맵",
+      cTitle: "🎉 유니브굿즈 2층 도착!",
+      cAddr: "누구나홀딱반한닭 · 바른해인한의원 지나 2층!<br>부산 금정구 금강로194번길 7-3 (세원빌딩 2층 201호)",
+      cKakao: "📍 카카오맵으로 위치 확인",
+      replay: "🔄 처음부터 다시 보기",
+      toastGain: "+20P 획득!",
+      rTag: "🎁 완주 리워드",
+      rPts: "🏆 100P 달성!",
+      r1Title: "도착 시 산지니 스티커 1매 증정",
+      r1Sub: "매장 방문 후 카운터에 이 완주 화면을 보여 주세요!",
+      rNote: "* 리워드는 매장 방문 시 사장님 확인 후 제공됩니다. (1일 1회)",
+      map: {
+        gate: "📍 부산대 정문",
+        youth: "젊음의거리",
+        shop1: "✏️ 모닝글로리", shop2: "🥐 이흥용과자점",
+        cow1: "🚦 후문사거리 길 건너", cow2: "🥩 조선한우",
+        elem: "금정초등학교",
+        skt1: "📱 사거리 SKT대리점", skt2: "🥖 파리바게뜨",
+        alley: "🍗 누구나홀딱반한닭 · 🏥 바른해인한의원",
+        goal1: "🎁 유니브굿즈 2층 도착!", goal2: "금강로194번길 7-3 (세원빌딩 201호)"
+      },
+      stages: [
+        {
+          badge: "STEP 1 · 출발",
+          dist: "총 약 10분 (800m)",
+          title: "부산대 정문 출발 → 모닝글로리 · 이흥용과자점",
+          desc: "NC백화점 옆 부산대 정문에서 바로 오른쪽 길로 내려오면 '모닝글로리'와 '이흥용과자점'이 순서대로 나옵니다.",
+          tip: "💡 모닝글로리와 이흥용과자점을 지나 조금 더 내려가면 부산대 후문사거리예요.",
+          nextLabel: "🚶 모닝글로리 · 이흥용과자점 지나 내려가기"
+        },
+        {
+          badge: "STEP 2 · 후문사거리",
+          dist: "남은 거리 약 550m",
+          title: "부산대 후문사거리 → 길 건너 '조선한우'",
+          desc: "부산대 후문사거리에서 횡단보도를 건너 '조선한우' 앞쪽으로 넘어가세요.",
+          tip: "💡 왼쪽 젊음의거리로 빠지지 말고, 횡단보도 건너 '조선한우' 쪽으로 이동합니다.",
+          nextLabel: "🚦 길 건너 조선한우 앞으로 이동하기"
+        },
+        {
+          badge: "STEP 3 · 금정초등학교",
+          dist: "남은 거리 약 300m",
+          title: "금정초등학교 후문 지나 정문(SKT 사거리)까지 직진!",
+          desc: "조선한우를 지나면 보이는 곳은 '금정초등학교 후문'이에요. 멈추지 말고 학교 담벼락 따라 아래쪽 금정초등학교 정문(SKT대리점 사거리)까지 쭉 더 내려가세요!",
+          tip: "💡 금정초등학교 정문이 있는 사거리까지 더 내려가야 SKT대리점과 파리바게뜨가 나옵니다.",
+          nextLabel: "⬇️ 금정초 후문 지나 정문(사거리)까지 직진하기"
+        },
+        {
+          badge: "STEP 4 · 사거리 SKT·파리바게뜨",
+          dist: "남은 거리 약 120m",
+          title: "사거리 '금정초 정문 · SKT대리점 · 파리바게뜨' 통과",
+          desc: "사거리에 '금정초등학교 정문'과 'SKT대리점', '파리바게뜨'가 보이면 맞게 오신 거예요! 파리바게뜨를 지나 조금만 더 내려가세요.",
+          tip: "💡 파리바게뜨를 지나면 바로 '누구나홀딱반한닭'이 보입니다.",
+          nextLabel: "🥖 SKT대리점 · 파리바게뜨 지나 내려가기"
+        },
+        {
+          badge: "STEP 5 · 마지막 간판들",
+          dist: "도착 직전! (30m)",
+          title: "'누구나홀딱반한닭' · '바른해인한의원' 지나 바로 2층!",
+          desc: "'누구나홀딱반한닭'과 '바른해인한의원'이 보이면 골목으로 꺾지 말고 그대로 조금만 더 내려오세요! 바로 2층에 유니브굿즈가 있습니다.",
+          tip: "💡 건물 2층 201호에 유니브굿즈 매장이 있습니다.",
+          nextLabel: "🎁 유니브굿즈 2층으로 도착하기!"
+        },
+        {
+          badge: "STEP 6 · 도착!",
+          dist: "도착 완료 🎉",
+          title: "유니브굿즈 2층 도착!",
+          desc: "부산대 정문에서 잘 찾아오셨어요! 세원빌딩 2층 201호에서 기다리고 있을게요.",
+          tip: "🎁 부산 금정구 금강로194번길 7-3 · 세원빌딩 2층 201호",
+          nextLabel: ""
+        }
+      ]
+    },
+    en: {
+      brandTitle: "UNIVGOODS Walk Guide",
+      btnOverview: "All Steps",
+      hudLabel: "Progress",
+      prev: "Back",
+      mapShort: "KakaoMap",
+      cTitle: "🎉 Arrived at UNIVGOODS (2F)!",
+      cAddr: "Past 'Nuguna Chicken (누구나홀딱반한닭)' & 'Bareun Haein Clinic (바른해인한의원)' → 2F!<br>7-3, Geumgang-ro 194beon-gil (Sewon Bldg 2F, #201)",
+      cKakao: "📍 Open in KakaoMap",
+      replay: "🔄 View from Start",
+      toastGain: "+20P!",
+      rTag: "🎁 Arrival Reward",
+      rPts: "🏆 100P Complete!",
+      r1Title: "Free Sanjini Sticker on Arrival",
+      r1Sub: "Show this screen at the counter when you visit the store!",
+      rNote: "* Rewards are provided upon staff verification in-store. (1 per day)",
+      map: {
+        gate: "📍 PNU Main Gate",
+        youth: "Youth St.",
+        shop1: "✏️ Morning Glory", shop2: "🥐 Lee Heung-yong",
+        cow1: "🚦 Cross Intersection", cow2: "🥩 Joseon Hanwoo",
+        elem: "Geumjeong Elem.",
+        skt1: "📱 SKT Store", skt2: "🥖 Paris Baguette",
+        alley: "🍗 Nuguna Chicken · 🏥 Bareun Haein Clinic",
+        goal1: "🎁 UNIVGOODS 2F!", goal2: "7-3, Geumgang-ro 194beon-gil"
+      },
+      stages: [
+        {
+          badge: "STEP 1 · START",
+          dist: "Total ~10 min walk",
+          title: "PNU Main Gate → Morning Glory · Lee Heung-yong",
+          desc: "Step out of PNU Main Gate (next to NC Dept. Store) and take the street immediately to your right past 'Morning Glory (모닝글로리)' and 'Lee Heung-yong Bakery (이흥용과자점)'.",
+          tip: "💡 Keep walking slightly past the bakery to reach PNU Back Gate Intersection.",
+          nextLabel: "🚶 Pass Morning Glory & Bakery"
+        },
+        {
+          badge: "STEP 2 · INTERSECTION",
+          dist: "~550m remaining",
+          title: "Cross Intersection → 'Joseon Hanwoo'",
+          desc: "At PNU Back Gate Intersection (부산대 후문사거리), cross the crosswalk toward 'Joseon Hanwoo (조선한우)'.",
+          tip: "💡 Cross the street toward '조선한우' instead of turning into Youth Street.",
+          nextLabel: "🚦 Cross crosswalk toward Joseon Hanwoo"
+        },
+        {
+          badge: "STEP 3 · GEUMJEONG ELEM.",
+          dist: "~300m remaining",
+          title: "Pass Geumjeong Elem. Back Gate → Main Gate (SKT Intersection)",
+          desc: "You'll first pass the Back Gate of Geumjeong Elementary School. Keep walking straight down along the school fence until you reach the Main Gate at the SKT Store intersection!",
+          tip: "💡 Keep going down past the back gate—SKT Store & Paris Baguette are at the Main Gate intersection.",
+          nextLabel: "⬇️ Keep walking down to Main Gate (SKT)"
+        },
+        {
+          badge: "STEP 4 · SKT & PARIS BAGUETTE",
+          dist: "~120m remaining",
+          title: "Pass 'Geumjeong Elem. Main Gate · SKT Store · Paris Baguette'",
+          desc: "At the intersection with Geumjeong Elem. Main Gate, pass 'SKT Store (SKT대리점)' and 'Paris Baguette (파리바게뜨)' and keep going slightly further.",
+          tip: "💡 Right past Paris Baguette, look for 'Nuguna Chicken (누구나홀딱반한닭)'!",
+          nextLabel: "🥖 Pass SKT Store & Paris Baguette"
+        },
+        {
+          badge: "STEP 5 · FINAL LANDMARKS",
+          dist: "Almost there! (30m)",
+          title: "Pass 'Nuguna Chicken' & 'Bareun Haein Clinic' → 2F",
+          desc: "Don't turn into any side alley—just keep walking straight slightly past 'Nuguna Chicken (누구나홀딱반한닭)' and 'Bareun Haein Clinic (바른해인한의원)', and head up to 2F!",
+          tip: "💡 UNIVGOODS is on the 2nd Floor, Room 201.",
+          nextLabel: "🎁 Arrive at UNIVGOODS 2F!"
+        },
+        {
+          badge: "STEP 6 · GOAL!",
+          dist: "Arrived 🎉",
+          title: "UNIVGOODS 2F (#201)!",
+          desc: "Welcome! Come on up to Room 201 on the 2nd floor.",
+          tip: "🎁 7-3, Geumgang-ro 194beon-gil, Sewon Bldg 2F #201",
+          nextLabel: ""
+        }
+      ]
+    }
+  };
+
+  var lang = "ko";
+  var stage = 0;
+  var soundOn = true;
+  var overviewMode = false;
+  var audioCtx = null;
+
+  function playNote(ctx, freq, start, dur, vol, wave) {
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = wave || "triangle";
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(0.001, start);
+    gain.gain.linearRampToValueAtTime(vol, start + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + dur + 0.02);
+  }
+
+  function playApplauseAndCheer(ctx, now) {
+    // 박수 + 함성 효과음 (Web Audio API 화이트 노이즈 필터링)
+    var sr = ctx.sampleRate;
+    var dur = 2.4;
+    var buf = ctx.createBuffer(1, Math.floor(sr * dur), sr);
+    var ch = buf.getChannelData(0);
+    for (var i = 0; i < ch.length; i++) {
+      ch[i] = Math.random() * 2 - 1;
+    }
+
+    // 1) 여러 명이 치는 듯한 박수 소리 (0.15초~2.3초)
+    for (var c = 0; c < 18; c++) {
+      var t = now + 0.12 + c * 0.11 + Math.random() * 0.05;
+      var src = ctx.createBufferSource();
+      src.buffer = buf;
+      var bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(1100 + Math.random() * 900, t);
+      bp.Q.setValueAtTime(1.4, t);
+      var g = ctx.createGain();
+      var env = c < 12 ? 0.11 : 0.11 * (1 - (c - 12) / 7);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(Math.max(0.02, env), t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+      src.connect(bp); bp.connect(g); g.connect(ctx.destination);
+      src.start(t); src.stop(t + 0.1);
+    }
+
+    // 2) "와~!" 하는 환호·함성 층
+    var cheerSrc = ctx.createBufferSource();
+    cheerSrc.buffer = buf;
+    var cheerFilter = ctx.createBiquadFilter();
+    cheerFilter.type = "bandpass";
+    cheerFilter.frequency.setValueAtTime(620, now + 0.25);
+    cheerFilter.frequency.exponentialRampToValueAtTime(1150, now + 0.85);
+    cheerFilter.frequency.exponentialRampToValueAtTime(750, now + 2.1);
+    cheerFilter.Q.setValueAtTime(2.2, now + 0.25);
+    var cheerGain = ctx.createGain();
+    cheerGain.gain.setValueAtTime(0.001, now + 0.2);
+    cheerGain.gain.linearRampToValueAtTime(0.14, now + 0.55);
+    cheerGain.gain.exponentialRampToValueAtTime(0.001, now + 2.25);
+    cheerSrc.connect(cheerFilter); cheerFilter.connect(cheerGain); cheerGain.connect(ctx.destination);
+    cheerSrc.start(now + 0.2); cheerSrc.stop(now + 2.3);
+  }
+
+  function launchConfetti() {
+    var canvas = $("confettiCanvas");
+    if (!canvas) return;
+    canvas.style.display = "block";
+    var dpr = window.devicePixelRatio || 1;
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    var colors = ["#f59e0b", "#10b981", "#3b82f6", "#ec4899", "#ef4444", "#a855f7", "#facc15"];
+    var pieces = [];
+    for (var i = 0; i < 95; i++) {
+      pieces.push({
+        x: w * (0.1 + Math.random() * 0.8),
+        y: -20 - Math.random() * 140,
+        vx: (Math.random() - 0.5) * 5.2,
+        vy: 3.2 + Math.random() * 4.5,
+        size: 6 + Math.random() * 6,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.22,
+        color: colors[i % colors.length]
+      });
+    }
+
+    var start = performance.now();
+    function tick(ts) {
+      var elapsed = ts - start;
+      ctx.clearRect(0, 0, w, h);
+      var alive = false;
+      for (var i = 0; i < pieces.length; i++) {
+        var p = pieces[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.06;
+        p.vx *= 0.99;
+        p.rot += p.vrot;
+        if (p.y < h + 30) alive = true;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = elapsed > 2100 ? Math.max(0, 1 - (elapsed - 2100) / 700) : 1;
+        ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+        ctx.restore();
+      }
+      if (alive && elapsed < 2900) {
+        requestAnimationFrame(tick);
+      } else {
+        ctx.clearRect(0, 0, w, h);
+        canvas.style.display = "none";
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  function beep(type) {
+    if (!soundOn) return;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var now = audioCtx.currentTime;
+      if (type === "clear") {
+        // 게임 승리 기념! 1.9초 풍성한 승리 팡파레 (멜로디 + 화음 + 베이스)
+        var melody = [
+          [523.25, 0.00, 0.11], // 도
+          [659.25, 0.09, 0.11], // 미
+          [783.99, 0.18, 0.11], // 솔
+          [1046.50, 0.27, 0.22], // 높은도!
+          [783.99, 0.48, 0.11], // 솔
+          [1046.50, 0.58, 0.24], // 높은도!
+          [880.00, 0.82, 0.11], // 라
+          [987.77, 0.92, 0.11], // 시
+          [1046.50, 1.02, 0.14], // 높은도
+          [1318.51, 1.15, 0.16], // 높은미
+          [1567.98, 1.30, 0.58]  // 높은솔!! (피날레)
+        ];
+        melody.forEach(function (n) { playNote(audioCtx, n[0], now + n[1], n[2], 0.11, "triangle"); });
+        // 반주 화음 & 베이스
+        playNote(audioCtx, 261.63, now + 0.00, 0.42, 0.06, "sine");
+        playNote(audioCtx, 392.00, now + 0.27, 0.25, 0.05, "sine");
+        playNote(audioCtx, 349.23, now + 0.82, 0.30, 0.06, "sine");
+        playNote(audioCtx, 523.25, now + 1.30, 0.58, 0.07, "sine");
+        playNote(audioCtx, 783.99, now + 1.30, 0.58, 0.06, "sine");
+        playNote(audioCtx, 1046.50, now + 1.30, 0.58, 0.06, "sine");
+        playApplauseAndCheer(audioCtx, now);
+      } else {
+        // 각 코스 도착 시 경쾌한 통통 튀는 징글 (도-미-솔-높은도)
+        var jingle = [
+          [523.25, 0.00, 0.12],
+          [659.25, 0.08, 0.12],
+          [783.99, 0.16, 0.14],
+          [1046.50, 0.24, 0.24]
+        ];
+        jingle.forEach(function (n) { playNote(audioCtx, n[0], now + n[1], n[2], 0.085, "triangle"); });
+      }
+    } catch (e) {}
+  }
+
+  function $(id) { return document.getElementById(id); }
+
+  function render() {
+    var d = DATA[lang];
+    var s = d.stages[stage];
+
+    $("tBrandTitle").textContent = d.brandTitle;
+    $("tBtnOverview").textContent = d.btnOverview;
+    $("tHudLabel").textContent = d.hudLabel;
+    $("tPrev").textContent = d.prev;
+    $("tMapShort").textContent = d.mapShort;
+    $("btnLang").textContent = lang === "ko" ? "EN" : "KO";
+
+    $("mGate").textContent = d.map.gate;
+    $("mYouth").textContent = d.map.youth;
+    $("mShop1").textContent = d.map.shop1; $("mShop2").textContent = d.map.shop2;
+    $("mCow1").textContent = d.map.cow1; $("mCow2").textContent = d.map.cow2;
+    $("mElem").textContent = d.map.elem;
+    $("mSkt1").textContent = d.map.skt1; $("mSkt2").textContent = d.map.skt2;
+    $("mAlley").textContent = d.map.alley;
+    $("mGoal1").textContent = d.map.goal1; $("mGoal2").textContent = d.map.goal2;
+
+    var pct = Math.round((stage / (d.stages.length - 1)) * 100);
+    $("hpFill").style.width = pct + "%";
+    $("hudStep").textContent = (stage + 1) + " / " + d.stages.length;
+    $("hudPts").textContent = "🏆 " + (stage * 20) + "P";
+
+    var pos = COORDS[stage];
+    $("player").setAttribute("transform", "translate(" + pos.x + ", " + pos.y + ")");
+    var nextPos = COORDS[Math.min(stage + 1, COORDS.length - 1)];
+    $("targetPulse").setAttribute("cx", nextPos.x);
+    $("targetPulse").setAttribute("cy", nextPos.y);
+    $("targetPulse").style.display = stage === d.stages.length - 1 ? "none" : "block";
+
+    $("stageBadge").textContent = s.badge;
+    $("distBadge").textContent = s.dist;
+    $("qTitle").textContent = s.title;
+    $("qDesc").textContent = s.desc;
+    $("qTip").textContent = s.tip;
+
+    if (s.nextLabel) {
+      $("btnNext").style.display = "flex";
+      $("btnNextText").textContent = s.nextLabel;
+      $("clearBox").classList.remove("is-open");
+    } else {
+      $("btnNext").style.display = "none";
+      $("cTitle").textContent = d.cTitle;
+      $("cAddr").innerHTML = d.cAddr;
+      $("rTag").textContent = d.rTag;
+      $("rPts").textContent = d.rPts;
+      $("r1Title").textContent = d.r1Title;
+      $("r1Sub").textContent = d.r1Sub;
+      $("rNote").textContent = d.rNote;
+      $("cKakao").textContent = d.cKakao;
+      $("btnReplay").textContent = d.replay;
+      $("clearBox").classList.add("is-open");
+    }
+
+    $("btnPrev").disabled = stage === 0;
+    $("btnPrev").style.opacity = stage === 0 ? "0.4" : "1";
+
+    var ov = $("overviewView");
+    ov.innerHTML = "";
+    d.stages.forEach(function (st, i) {
+      var item = document.createElement("div");
+      item.className = "ov-item" + (i === stage ? " is-current" : "");
+      item.innerHTML = '<div class="ov-num">' + (i + 1) + '</div><div><p class="ov-title">' + st.title + '</p><p class="ov-sub">' + st.tip.replace(/^💡\s*/, "") + '</p></div>';
+      item.addEventListener("click", function () {
+        stage = i; overviewMode = false; updateViewMode(); render();
+      });
+      ov.appendChild(item);
+    });
+  }
+
+  function updateViewMode() {
+    $("btnOverview").classList.toggle("is-active", overviewMode);
+    $("btnOverview").setAttribute("aria-pressed", overviewMode ? "true" : "false");
+    $("questView").style.display = overviewMode ? "none" : "block";
+    $("overviewView").classList.toggle("is-open", overviewMode);
+  }
+
+  var toastTimer = null;
+  function showPtsToast() {
+    var t = $("ptsToast");
+    t.textContent = DATA[lang].toastGain;
+    t.classList.add("is-show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("is-show"); }, 1100);
+  }
+
+  $("btnNext").addEventListener("click", function () {
+    if (stage < DATA[lang].stages.length - 1) {
+      stage++;
+      var isGoal = stage === DATA[lang].stages.length - 1;
+      beep(isGoal ? "clear" : "ok");
+      if (isGoal) launchConfetti();
+      showPtsToast();
+      render();
+    }
+  });
+
+  document.querySelectorAll(".node-pt").forEach(function (el) {
+    el.addEventListener("click", function () {
+      var idx = parseInt(el.getAttribute("data-step"), 10);
+      if (!isNaN(idx)) {
+        stage = idx;
+        var isGoal = stage === DATA[lang].stages.length - 1;
+        beep(isGoal ? "clear" : "ok");
+        if (isGoal) launchConfetti();
+        render();
+      }
+    });
+  });
+
+  $("btnLang").addEventListener("click", function () { lang = lang === "ko" ? "en" : "ko"; render(); });
+  $("btnSound").addEventListener("click", function () {
+    soundOn = !soundOn; $("btnSound").textContent = soundOn ? "🔊" : "🔇";
+    $("btnSound").setAttribute("aria-pressed", soundOn ? "true" : "false");
+  });
+  $("btnOverview").addEventListener("click", function () { overviewMode = !overviewMode; updateViewMode(); });
+  $("btnPrev").addEventListener("click", function () { if (stage > 0) { stage--; render(); } });
+  $("btnReplay").addEventListener("click", function () { stage = 0; render(); });
+
+  render();
+})();
+</script>
+</body>
+</html>
