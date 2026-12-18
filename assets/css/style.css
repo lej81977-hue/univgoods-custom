@@ -751,8 +751,10 @@ html[lang="en"] .hero__title { font-size: clamp(24px, 2.3vw, 30px); line-height:
 }
 .umdeliver__wm__t {
   font-size: 9.5px; font-weight: 700; letter-spacing: .01em; line-height: 1.3;
-  color: rgba(255, 255, 255, .9);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, .6), 0 0 1px rgba(0, 0, 0, .5);
+  color: rgba(255, 255, 255, .95);
+  padding: 2px 6px; border-radius: 999px;
+  background: rgba(12, 32, 28, .26);   /* 밝은 사진에서도 읽히게 얇은 어두운 띠 */
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .55);
   transform: rotate(-20deg); white-space: nowrap; text-align: center;
 }
 /* 영상은 컨트롤·화면을 가리지 않게 오른쪽 위 모서리에만 */
@@ -760,7 +762,7 @@ html[lang="en"] .hero__title { font-size: clamp(24px, 2.3vw, 30px); line-height:
   align-items: flex-start; justify-content: flex-end;
   padding: 7px 9px; background: none;
 }
-.umdeliver__wm--video .umdeliver__wm__t { transform: none; font-size: 10px; opacity: .82; }
+.umdeliver__wm--video .umdeliver__wm__t { transform: none; font-size: 10px; opacity: .9; }
 
 .umempty {
   font-size: 13px; line-height: 1.7; color: var(--ink);
