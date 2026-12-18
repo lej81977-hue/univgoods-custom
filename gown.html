@@ -612,6 +612,25 @@ body{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
     <button class="btn btn-primary btn-lg btn-block" id="stuSubmit" data-i18n="student.submit">신청하고 QR코드 받기</button>
 
     <div class="card result-card" id="stuResult" hidden></div>
+
+    <div class="card" id="stuFindCard">
+      <div class="step-head"><span class="step-no">🔎</span><h3 data-i18n="student.findTitle">이미 신청했어요 · 내 신청 확인</h3></div>
+      <p class="hint" data-i18n="student.findHint">QR코드를 잃어버렸다면 학번과 이름을 입력해 신청 내역과 QR코드를 다시 확인할 수 있습니다.</p>
+      <form id="stuFindForm" autocomplete="off">
+        <div class="grid2">
+          <label class="field">
+            <span class="label" data-i18n="student.findNoLbl">학번</span>
+            <input id="stuFindNo" type="text" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="예: 202012345" data-i18n-ph="student.findNoPh">
+          </label>
+          <label class="field">
+            <span class="label" data-i18n="student.findNameLbl">이름</span>
+            <input id="stuFindName" type="text" autocomplete="off" maxlength="20" placeholder="예: 홍길동" data-i18n-ph="student.findNamePh">
+          </label>
+        </div>
+        <button class="btn btn-dark btn-block" type="submit" id="stuFindBtn" data-i18n="student.findBtn">내 신청 찾기</button>
+      </form>
+      <p class="alert alert-error" id="stuFindErr" hidden></p>
+    </div>
   </section>
 
   <!-- ============================ 2. 현장 스태프 ============================ -->
@@ -657,6 +676,19 @@ body{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
 
   <!-- ============================ 3. 관리자 ============================ -->
   <section id="view-admin" class="view" role="tabpanel">
+    <div class="card" id="adminGate">
+      <div class="step-head"><span class="step-no">🔒</span><h3 data-i18n="admin.gateTitle">관리자 로그인</h3></div>
+      <p class="hint" data-i18n="admin.gateHint">산지니몰 관리자 비밀번호를 입력하면 실시간 DB의 수량·명단·설정을 바꿀 수 있습니다.</p>
+      <form id="adminLoginForm" class="inline-form" autocomplete="off">
+        <input id="adminPw" type="password" autocomplete="current-password" placeholder="산지니몰 관리자 비밀번호" data-i18n-ph="admin.gatePh" aria-label="관리자 비밀번호">
+        <button class="btn btn-dark" type="submit" id="adminLoginBtn" data-i18n="admin.gateBtn">로그인</button>
+      </form>
+      <p class="alert alert-error" id="adminLoginErr" hidden></p>
+    </div>
+    <div id="adminBody" hidden>
+    <div class="btn-row" style="justify-content:flex-end;margin:0 0 10px">
+      <button class="btn btn-sm btn-ghost" id="adminLogout" data-i18n="admin.logout">로그아웃</button>
+    </div>
     <div class="banner" data-i18n-html="admin.banner">
       <b>데모 버전 안내</b> — 지금은 모든 신청·대여·재고가 <b>이 브라우저(localStorage)에만</b> 저장되어
       다른 기기와 공유되지 않습니다. 900명 본행사에서는 <b>실시간 공유 DB</b>로 전환되어
@@ -801,6 +833,7 @@ body{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
         <span class="switch-static" data-i18n="admin.resetData">데이터 초기화</span>
         <button class="btn btn-sm btn-danger-ghost" id="resetAll" data-i18n="admin.resetAllBtn">모든 신청·재고를 처음 상태로</button>
       </label>
+    </div>
     </div>
   </section>
 </main>
@@ -13418,7 +13451,7 @@ window.UG_SEED = {
 
     'header.title': '부산대학교 학위복 대여',
     'header.sub': '유니브굿즈 · 박사가운사 공식대리점',
-    'header.demo': '데모',
+    'header.demo': '실시간',
     'header.langGroup': '언어 선택',
     'header.langKo': '한국어',
     'header.langEn': 'English',
@@ -13477,6 +13510,15 @@ window.UG_SEED = {
     'student.rosterNote': '졸업자 명단(학과·학번·이름)과 일치해야 신청됩니다.',
     'student.rosterExample': '테스트 예시: {list}',
     'student.rosterMismatch': '입력하신 학과·학번·성명이 졸업자 명단과 일치하지 않습니다. 소속 학과를 다시 확인하거나 문의(1688-0147)해 주세요.',
+    'student.findTitle': '이미 신청했어요 · 내 신청 확인',
+    'student.findHint': 'QR코드를 잃어버렸다면 학번과 이름을 입력해 신청 내역과 QR코드를 다시 확인할 수 있습니다.',
+    'student.findNoLbl': '학번',
+    'student.findNoPh': '예: 202012345',
+    'student.findNameLbl': '이름',
+    'student.findNamePh': '예: 홍길동',
+    'student.findBtn': '내 신청 찾기',
+    'student.findEmpty': '학번과 이름을 모두 입력해 주세요.',
+    'student.findNoMatch': '입력하신 학번과 이름으로 신청 내역을 찾지 못했습니다.',
     'student.qrHint': 'QR에는 <b>?scan={code}</b> 주소가 들어 있어, 휴대폰 카메라로 찍으면 스태프 화면이 바로 열립니다.',
     'student.qrPressHint': '💡 QR 이미지를 꾹 누르면 사진 앱에 바로 저장할 수 있어요.',
     'student.savedToast': '{name} 파일로 저장했습니다.',
@@ -13496,7 +13538,7 @@ window.UG_SEED = {
     'staff.hint': '학생 휴대폰 카메라로 QR을 찍어도 이 화면이 바로 열립니다. 별도 장비 없이 <b>스태프 휴대폰만으로 4명 운영</b>이 가능합니다.',
     'staff.listTitle': '신청 목록',
     'staff.refresh': '새로고침',
-    'staff.listHint': '데모에서는 아래 <b>“QR 스캔 테스트”</b>를 누르면 실제 카메라 없이 10초 만에 대여→반납을 확인할 수 있습니다.',
+    'staff.listHint': '아래 <b>“QR 스캔 테스트”</b>를 누르면 실제 카메라 없이도 대여→반납을 확인할 수 있습니다.',
     'staff.testScan': 'QR 스캔 테스트',
     'staff.empty': '아직 신청이 없습니다.<br>‘학생 신청’ 탭에서 한 건 신청해 보세요.',
     'staff.hangerLabel': '옷걸이 번호 · 바코드 <span style="font-weight:600;color:#8b98ad">(선택)</span>',
@@ -13546,7 +13588,17 @@ window.UG_SEED = {
     'staff.scanTestOk': '{name} · {code}',
 
     /* --- 관리자 --- */
-    'admin.banner': '<b>데모 버전 안내</b> — 지금은 모든 신청·대여·재고가 <b>이 브라우저(localStorage)에만</b> 저장되어 다른 기기와 공유되지 않습니다. 900명 본행사에서는 <b>실시간 공유 DB</b>로 전환되어 여러 부스의 스태프가 동시에 처리할 수 있습니다.',
+    'admin.banner': '<b>실시간 공유 DB 연결됨</b> — 신청·대여·반납·재고가 산지니몰 서버(Supabase)에 저장되어 학생·스태프의 여러 휴대폰이 <b>같은 데이터를 동시에</b> 봅니다. 관리자 메뉴는 산지니몰 관리자 비밀번호로 잠겨 있습니다.',
+    'admin.gateTitle': '관리자 로그인',
+    'admin.gateHint': '산지니몰 관리자 비밀번호를 입력하면 실시간 DB의 수량·명단·설정을 바꿀 수 있습니다.',
+    'admin.gatePh': '산지니몰 관리자 비밀번호',
+    'admin.gateBtn': '로그인',
+    'admin.gateEmpty': '비밀번호를 입력해 주세요.',
+    'admin.gateAuth': '비밀번호가 맞지 않습니다.',
+    'admin.gateExpired': '로그인이 만료되었습니다. 다시 로그인해 주세요.',
+    'admin.logout': '로그아웃',
+    'admin.logoutToast': '로그아웃했습니다.',
+    'admin.toastSaveFailed': '저장하지 못했습니다. 다시 시도해 주세요.',
     'admin.statTotal': '전체 신청',
     'admin.statReady': '미수령',
     'admin.statRented': '대여중 (미반납)',
@@ -13663,7 +13715,7 @@ window.UG_SEED = {
     'admin.toastRosterCheckOff': '명단 검증: 꺼짐 (누구나 신청할 수 있습니다)',
 
     'footer.line1': '유니브굿즈 · 박사가운사(부울경 공식대리점) · 문의 1688-0147',
-    'footer.line2': '데모 데이터 출처: 2026학위복_통합.xlsx 케어수량(16개 학과 · 455벌) · 학생 개인정보 미포함',
+    'footer.line2': '수량 출처: 2026학위복_통합.xlsx 케어수량(16개 학과 · 455벌) · 신청·명단은 산지니몰 실시간 DB에만 보관',
 
     'status.ready': '미수령',
     'status.rented': '대여중',
@@ -13674,6 +13726,10 @@ window.UG_SEED = {
     'common.ok': '확인',
 
     'app.scanNotFound': 'QR을 읽었지만 신청 내역을 찾지 못했습니다.',
+    'app.networkError': '서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+    'app.loadFailed': '데이터를 불러오지 못했습니다. 새로고침해 주세요.',
+    'staff.listFailed': '신청 목록을 불러오지 못했습니다.',
+    'staff.searchFailed': '조회하지 못했습니다. 잠시 후 다시 시도해 주세요.',
 
     'qr.aria': '학위복 신청 QR코드',
     'qr.imgTitle': '부산대학교 학위복 {size} 사이즈',
@@ -13707,7 +13763,7 @@ window.UG_SEED = {
 
     'header.title': 'PNU Gown Rental',
     'header.sub': 'UNIVGOODS · Baksagaunsa Official Agent',
-    'header.demo': 'Demo',
+    'header.demo': 'Live',
     'header.langGroup': 'Language',
     'header.langKo': '한국어',
     'header.langEn': 'English',
@@ -13765,6 +13821,15 @@ window.UG_SEED = {
     'student.rosterNote': 'Your department, student ID and name must match the graduation roster.',
     'student.rosterExample': 'Test examples: {list}',
     'student.rosterMismatch': 'Your department, student ID, and name do not match the graduation roster. Please check your department or contact 1688-0147.',
+    'student.findTitle': 'Already applied? Check my application',
+    'student.findHint': 'Lost your QR code? Enter your student ID and name to see your application and QR code again.',
+    'student.findNoLbl': 'Student ID',
+    'student.findNoPh': 'e.g. 202012345',
+    'student.findNameLbl': 'Name',
+    'student.findNamePh': 'e.g. Hong Gildong',
+    'student.findBtn': 'Find my application',
+    'student.findEmpty': 'Please enter both your student ID and name.',
+    'student.findNoMatch': 'No application matches that student ID and name.',
     'student.qrHint': 'The QR contains <b>?scan={code}</b>, so a phone camera opens the staff screen right away.',
     'student.qrPressHint': '💡 Press and hold the QR image to save it to your Photos.',
     'student.savedToast': 'Saved as {name}.',
@@ -13783,7 +13848,7 @@ window.UG_SEED = {
     'staff.hint': 'A student can also open this screen by scanning the QR with a phone camera. <b>Four staff can run a booth with phones alone</b>, with no extra equipment.',
     'staff.listTitle': 'Applications',
     'staff.refresh': 'Refresh',
-    'staff.listHint': 'In this demo, tap <b>“Test QR scan”</b> below to check rent → return in ten seconds without a camera.',
+    'staff.listHint': 'Tap <b>“Test QR scan”</b> below to check rent → return without a real camera.',
     'staff.testScan': 'Test QR scan',
     'staff.empty': 'No applications yet.<br>Apply once on the “Student” tab to try it.',
     'staff.hangerLabel': 'Hanger No. · barcode <span style="font-weight:600;color:#8b98ad">(optional)</span>',
@@ -13832,7 +13897,17 @@ window.UG_SEED = {
     'staff.imgFail': 'The image could not be opened.',
     'staff.scanTestOk': '{name} · {code}',
 
-    'admin.banner': '<b>About this demo</b> — applications, rentals and stock are stored <b>only in this browser (localStorage)</b> and are not shared with other devices. For the 900-student event it switches to a <b>shared real-time database</b>, so staff at several booths can work at the same time.',
+    'admin.banner': '<b>Connected to the live shared database</b> — applications, rentals, returns and stock are stored on the SanjiniMall server (Supabase), so students and staff on different phones see the <b>same data at once</b>. Admin tools are locked behind the SanjiniMall admin password.',
+    'admin.gateTitle': 'Admin sign-in',
+    'admin.gateHint': 'Enter the SanjiniMall admin password to change quantities, roster and settings in the live database.',
+    'admin.gatePh': 'SanjiniMall admin password',
+    'admin.gateBtn': 'Sign in',
+    'admin.gateEmpty': 'Please enter the password.',
+    'admin.gateAuth': 'Incorrect password.',
+    'admin.gateExpired': 'Your sign-in expired. Please sign in again.',
+    'admin.logout': 'Sign out',
+    'admin.logoutToast': 'Signed out.',
+    'admin.toastSaveFailed': 'Could not save. Please try again.',
     'admin.statTotal': 'Applications',
     'admin.statReady': 'Unclaimed',
     'admin.statRented': 'On loan (unreturned)',
@@ -13949,7 +14024,7 @@ window.UG_SEED = {
     'admin.toastRosterCheckOff': 'Roster verification: off (anyone can apply)',
 
     'footer.line1': 'UNIVGOODS · Baksagaunsa (Official Agent, Busan·Ulsan·Gyeongnam) · Tel. 1688-0147',
-    'footer.line2': 'Demo data: 2026 gown workbook, care quantities (16 departments · 455 gowns) · no student personal data',
+    'footer.line2': 'Quantities: 2026 gown workbook, care quantities (16 departments · 455 gowns) · applications and roster are kept only in the SanjiniMall live database',
 
     'status.ready': 'Unclaimed',
     'status.rented': 'Rented',
@@ -13960,6 +14035,10 @@ window.UG_SEED = {
     'common.ok': 'OK',
 
     'app.scanNotFound': 'The QR was read, but no matching application was found.',
+    'app.networkError': 'Could not reach the server. Please try again shortly.',
+    'app.loadFailed': 'Could not load the data. Please refresh.',
+    'staff.listFailed': 'Could not load the application list.',
+    'staff.searchFailed': 'Lookup failed. Please try again shortly.',
 
     'qr.aria': 'Gown application QR code',
     'qr.imgTitle': 'PNU Graduation Gown · Size {size}',
@@ -14179,118 +14258,153 @@ window.UG_SEED = {
 
 </script>
 <script>
-/* js/store.js */
-/* =========================================================================
- * store.js — 데모용 상태 저장소 (localStorage)
+/* js/store.js — Supabase 실시간 공유 저장소 (sanjinimall.com/gown.html)
  * -------------------------------------------------------------------------
- *  재고 모델
- *    보유수량(stock)   : 학과별로 보유한 학위복 벌 수 (관리자가 수정)
- *    잔여수량(remaining) = 보유수량 − 아직 반납되지 않은 신청 건수
- *      → 신청하는 순간 잔여가 줄고(= 즉시 차감), 반납하면 다시 늘어납니다.
- *      → '반납 시 재고 자동 복구' 설정을 끄면 반납해도 잔여로 돌아오지 않고
- *        케어(세탁·수선) 대기로 빠집니다.
- *  ※ 본행사(900명)에서는 이 파일의 저장 계층만 실시간 공유 DB(Firebase/Supabase 등)로
- *    교체하면 화면 코드는 그대로 사용할 수 있도록 async 형태로 감싸 두었습니다.
+ *  산지니몰 Supabase (https://yuihxgpbsfyqvfsuqcms.supabase.co) 의 gown_* RPC 와
+ *  연동합니다. 브라우저(localStorage)에는 데이터를 저장하지 않습니다.
+ *
+ *  재고 모델 (서버 집계)
+ *    보유수량(stock)  : 학과별 보유 학위복 벌 수 (관리자가 수정)
+ *    사용중(used)     : 미수령 + 대여중 + (반납 시 복구를 끈 경우) 케어 대기
+ *                       → gown_used_map() 이 실시간으로 집계해 내려줍니다.
+ *    잔여수량 = 보유 − 사용중
+ *
+ *  · 학생·스태프: gown_public_state / gown_apply / gown_staff_* (로그인 없음)
+ *  · 관리자     : 산지니몰 관리자 비밀번호로 admin_login 토큰 발급 후 gown_admin_*
+ *                 (토큰은 sessionStorage — 창을 닫으면 사라집니다)
  * ========================================================================= */
 (function (global) {
   'use strict';
 
-  var KEY = 'ug_gown_demo_v1';
+  var API_URL = 'https://yuihxgpbsfyqvfsuqcms.supabase.co/rest/v1';
+  var API_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl1aWh4Z3Bic2Z5cXZmc3VxY21zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMTI4MzAsImV4cCI6MjExMjc4ODgzMH0.XtbLzaaK_Ml0XvWRZnig_ukD9jpYJlwcS9hiEFpYUO4';
+  var TOKEN_KEY = 'sanjinimall.admin.token';
+  var TIMEOUT = 12000;
   var SIZES = ['S', 'M', 'L', 'XL'];
   var ST = { READY: '미수령', RENTED: '대여중', RETURNED: '반납완료', CANCELED: '취소' };
 
   /** 화면에 보이는 안내문은 현재 언어로 (store는 값을 한국어로 보관한다) */
   function L(k, vars) { return global.I18N ? global.I18N.t(k, vars) : k; }
 
-  /* ---------- 졸업자 명단 (데모용 가상 인원만 기본 포함 · 실제 명단은 절대 코드에 넣지 않는다) ---------- */
-  var SEED_ROSTER = [
-    { id: 'seed-01', dept: '통계학과', studentNo: '202012345', name: '홍길동', sample: true },
-    { id: 'seed-02', dept: '통계학과', studentNo: '202012346', name: 'KIM MINHO', sample: true },
-    { id: 'seed-03', dept: '디자인학과', studentNo: '202100001', name: '이영희', sample: true },
-    { id: 'seed-04', dept: '전자공학전공', studentNo: '201900123', name: '박서준', sample: true },
-    { id: 'seed-05', dept: '재료공학부', studentNo: '202011111', name: '최민지', sample: true },
-    { id: 'seed-06', dept: '국어국문학', studentNo: '202022222', name: '정하늘', sample: true },
-    { id: 'seed-07', dept: '나노메카트로닉스공학과', studentNo: '201912345', name: '이샘플', sample: true },
-    { id: 'seed-08', dept: '원예생명과학과(재직자)', studentNo: '202133333', name: '김철수', sample: true }
-  ];
+  var state = {
+    term: '2027년 2월 학위수여식',
+    settings: { rosterCheck: true, restockOnReturn: true },
+    pools: [],
+    samples: [],
+    apps: [],
+    roster: [],
+    seq: 0,
+    counters: {}
+  };
 
-  /** 공백·대소문자 무시 비교용 */
-  function normText(v) { return String(v == null ? '' : v).replace(/\s/g, '').toLowerCase(); }
-  function normNo(v) { return String(v == null ? '' : v).replace(/[^0-9]/g, ''); }
-
-  var state = load();
-
-  /* ---------- 저장 / 불러오기 ---------- */
-  function clone(o) { return JSON.parse(JSON.stringify(o)); }
-
-  function seed() {
-    return {
-      ver: 2,
-      term: '2027년 2월 학위수여식',
-      pools: clone(global.UG_SEED.pools),
-      apps: [],
-      seq: 0,
-      counters: {},
-      roster: clone(SEED_ROSTER),
-      settings: { restockOnReturn: true, rosterCheck: true },
-      createdAt: new Date().toISOString()
+  /* ---------- Supabase RPC 호출 ---------- */
+  function rpc(fn, payload) {
+    var init = {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': API_KEY,
+        'Authorization': 'Bearer ' + API_KEY
+      },
+      body: JSON.stringify(payload || {})
     };
-  }
-
-  /** 졸업자 명단 항목 보정 (id 부여 · 기존 저장분 마이그레이션) */
-  function ensureRoster(s) {
-    if (!Array.isArray(s.roster)) s.roster = clone(SEED_ROSTER);
-    s.roster = s.roster.filter(function (r) { return r && r.studentNo && r.name; }).map(function (r, i) {
-      if (!r.id) r.id = 'r_' + Date.now().toString(36) + '_' + i;
-      r.dept = String(r.dept || '');
-      r.studentNo = normNo(r.studentNo);
-      r.name = String(r.name || '').trim();
-      return r;
-    });
-    return s;
-  }
-
-  /** 학과별 보관 순번 카운터를 신청 내역과 맞춘다 (기존 저장분 마이그레이션 포함) */
-  function ensureCounters(s) {
-    s.counters = s.counters || {};
-    var per = {};
-    s.apps.slice().sort(function (a, b) { return a.seq - b.seq; }).forEach(function (a) {
-      var p = null;
-      for (var i = 0; i < s.pools.length; i++) if (s.pools[i].id === a.poolId) { p = s.pools[i]; break; }
-      var abbr = (p && p.abbr) || String(a.poolName || '보관').replace(/\s/g, '').slice(0, 2);
-      per[a.poolId] = (per[a.poolId] || 0) + 1;
-      if (!a.storageNo) a.storageNo = abbr + '-' + String(per[a.poolId]).padStart(3, '0');
-    });
-    Object.keys(per).forEach(function (k) {
-      s.counters[k] = Math.max(Number(s.counters[k] || 0), per[k]);
-    });
-    return s;
-  }
-
-  function load() {
-    try {
-      var raw = global.localStorage.getItem(KEY);
-      if (!raw) return seed();
-      var s = JSON.parse(raw);
-      if (!s || !Array.isArray(s.pools) || !s.pools.length) return seed();
-      s.apps = Array.isArray(s.apps) ? s.apps : [];
-      s.settings = s.settings || { restockOnReturn: true, rosterCheck: true };
-      if (typeof s.settings.restockOnReturn !== 'boolean') s.settings.restockOnReturn = true;
-      if (typeof s.settings.rosterCheck !== 'boolean') s.settings.rosterCheck = true;
-      s.seq = typeof s.seq === 'number' ? s.seq : s.apps.length;
-      ensureCounters(s);
-      return ensureRoster(s);
-    } catch (e) {
-      return seed();
+    var timer = null, ac = null;
+    if (typeof AbortController === 'function') {
+      ac = new AbortController();
+      init.signal = ac.signal;
+      timer = setTimeout(function () { try { ac.abort(); } catch (e) {} }, TIMEOUT);
     }
+    return fetch(API_URL + '/rpc/' + fn, init).then(function (res) {
+      return res.text().then(function (text) {
+        if (timer) clearTimeout(timer);
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+        if (!res.ok) {
+          var err = new Error('HTTP ' + res.status);
+          err.code = (res.status === 401 || res.status === 403) ? 'AUTH' : 'HTTP';
+          err.status = res.status;
+          throw err;
+        }
+        if (data === null) {
+          var e2 = new Error('BAD_RESPONSE'); e2.code = 'BAD_RESPONSE'; throw e2;
+        }
+        return Array.isArray(data) ? data[0] : data;
+      });
+    }, function () {
+      if (timer) clearTimeout(timer);
+      var err = new Error('NETWORK'); err.code = 'NETWORK'; throw err;
+    });
   }
 
-  function persist() {
-    try { global.localStorage.setItem(KEY, JSON.stringify(state)); }
-    catch (e) { console.warn('저장 실패', e); }
+  /* ---------- 공개 상태 ---------- */
+  function applyPublic(d) {
+    if (!d || d.ok !== true) { var e = new Error('BAD_RESPONSE'); e.code = 'BAD_RESPONSE'; throw e; }
+    state.term = d.term || state.term;
+    state.settings = Object.assign({ rosterCheck: true, restockOnReturn: true }, d.settings || {});
+    state.pools = d.pools || [];
+    state.samples = d.samples || [];
+    return state;
   }
 
-  /* ---------- 조회 ---------- */
+  /** 학과 풀 · 잔여 집계 · 학기 · 명단검증 설정을 다시 불러온다 */
+  function loadPublic() {
+    return rpc('gown_public_state', {}).then(applyPublic);
+  }
+
+  /** 현장 스태프: 신청 목록 */
+  function loadStaff() {
+    return rpc('gown_staff_list', {}).then(function (d) {
+      if (!d || d.ok !== true) { var e = new Error('BAD_RESPONSE'); e.code = 'BAD_RESPONSE'; throw e; }
+      state.apps = d.apps || [];
+      return state.apps;
+    });
+  }
+
+  /* ---------- 관리자 토큰 ---------- */
+  function adminToken() {
+    try { return global.sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; }
+  }
+  function setToken(tok) {
+    try {
+      if (tok) global.sessionStorage.setItem(TOKEN_KEY, tok);
+      else global.sessionStorage.removeItem(TOKEN_KEY);
+    } catch (e) {}
+  }
+  function adminLogout() { setToken(''); }
+
+  function adminLogin(pw) {
+    pw = String(pw == null ? '' : pw);
+    if (!pw) return Promise.resolve({ ok: false, code: 'EMPTY' });
+    return rpc('admin_login', { p_pw: pw }).then(function (out) {
+      if (!out || out.ok !== true || !out.token) return { ok: false, code: 'AUTH' };
+      setToken(out.token);
+      return { ok: true, token: out.token };
+    }, function (e) {
+      return { ok: false, code: (e && e.code) || 'NETWORK' };
+    });
+  }
+
+  /** 관리자: 전체 상태(신청·명단·학과 풀·설정) */
+  function loadAdmin() {
+    var tok = adminToken();
+    if (!tok) return Promise.resolve({ ok: false, code: 'AUTH' });
+    return rpc('gown_admin_state', { p_token: tok }).then(function (d) {
+      if (!d || d.ok !== true) {
+        if (d && d.code === 'AUTH') setToken('');
+        return { ok: false, code: (d && d.code) || 'AUTH' };
+      }
+      applyPublic(d);
+      state.apps = d.apps || [];
+      state.roster = d.roster || [];
+      state.seq = d.seq || 0;
+      state.counters = d.counters || {};
+      return { ok: true };
+    }, function (e) {
+      return { ok: false, code: (e && e.code) || 'NETWORK' };
+    });
+  }
+
+  /* ---------- 로컬 캐시 조회 ---------- */
   function getState() { return state; }
   function getTerm() { return state.term || '2027년 2월 학위수여식'; }
   function getPools() { return state.pools; }
@@ -14298,9 +14412,12 @@ window.UG_SEED = {
     for (var i = 0; i < state.pools.length; i++) if (state.pools[i].id === id) return state.pools[i];
     return null;
   }
-
   function getApps() {
     return state.apps.slice().sort(function (a, b) { return b.seq - a.seq; });
+  }
+  function getRoster() { return (state.roster || []).slice(); }
+  function sampleRoster() {
+    return (state.samples || []).filter(function (r) { return true; });
   }
 
   function findApp(code) {
@@ -14314,37 +14431,34 @@ window.UG_SEED = {
     return null;
   }
 
-  /** 신청번호·학번·이름·연락처 어느 것으로든 한 건 찾기 (스태프 수동 조회용) */
-  function findAppAny(query) {
+  /** 신청번호·학번·이름·연락처 어느 것으로든 한 건 조회 (서버) */
+  function lookup(query) {
     var raw = String(query == null ? '' : query).trim();
-    if (!raw) return null;
-    var byCode = findApp(raw);
-    if (byCode) return byCode;
-    var digits = raw.replace(/[^0-9]/g, '');
-    var name = raw.replace(/\s/g, '');
-    for (var i = 0; i < state.apps.length; i++) {
-      var a = state.apps[i];
-      if (digits && (String(a.studentNo) === digits || String(a.phone || '').replace(/[^0-9]/g, '') === digits)) return a;
-      if (name && String(a.name).replace(/\s/g, '') === name) return a;
-    }
-    return null;
+    if (!raw) return Promise.resolve(null);
+    return rpc('gown_staff_lookup', { p_query: raw }).then(function (d) {
+      if (d && d.ok === true && d.app) return d.app;
+      if (d && d.code === 'NOT_FOUND') return null;
+      var e = new Error('BAD_RESPONSE'); e.code = 'BAD_RESPONSE'; throw e;
+    });
   }
 
-  /** 해당 재고그룹·사이즈의 사용 중(미반납) 건수 */
+  /** 해당 재고그룹·사이즈의 사용 중(미반납) 건수 — 서버 집계 */
   function usedCount(poolId, size) {
+    var p = getPool(poolId);
+    if (p && p.used && typeof p.used[size] === 'number') return p.used[size];
     var n = 0;
     for (var i = 0; i < state.apps.length; i++) {
       var a = state.apps[i];
-      if (a.poolId === poolId && a.size === size && !a.stockReleased) n++;
+      if (a.poolId === poolId && a.size === size && a.status !== ST.CANCELED && !a.stockReleased) n++;
     }
     return n;
   }
 
-  /** 잔여수량 = 보유 − 미반납 */
+  /** 잔여수량 = 보유 − 사용중 */
   function remaining(poolId, size) {
     var p = getPool(poolId);
     if (!p) return 0;
-    var stock = Number(p.stock[size] || 0);
+    var stock = Number(p.stock && p.stock[size] || 0);
     return Math.max(0, stock - usedCount(poolId, size));
   }
 
@@ -14354,313 +14468,303 @@ window.UG_SEED = {
     return out;
   }
 
-  /** 같은 학번이 같은 재고그룹에 아직 살아있는 신청을 갖고 있는지 */
-  function findDuplicate(poolId, studentNo) {
-    var no = String(studentNo || '').replace(/[^0-9]/g, '');
+  function putApp(app) {
+    if (!app) return;
     for (var i = 0; i < state.apps.length; i++) {
-      var a = state.apps[i];
-      if (a.poolId === poolId && String(a.studentNo) === no && a.status !== ST.CANCELED) return a;
+      if (state.apps[i].id === app.id || state.apps[i].code === app.code) { state.apps[i] = app; return; }
     }
-    return null;
+    state.apps.unshift(app);
+    state.apps.sort(function (a, b) { return (b.seq || 0) - (a.seq || 0); });
   }
 
-  /* ---------- 졸업자 명단 (대조 검증) ---------- */
-  function getRoster() { return (state.roster || []).slice(); }
-
-  /** 명단의 학과가 선택한 학과(또는 재고그룹·공유 학과)와 같은지 — 한글·영문 표기 모두 허용 */
-  function rosterDeptMatch(entry, pool, major) {
-    var d = normText(entry.dept);
-    if (!d) return false;
-    var names = [major];
-    if (pool) {
-      names.push(pool.name);
-      names = names.concat(pool.majors);
-    }
-    for (var i = 0; i < names.length; i++) {
-      var n = names[i];
-      if (!n) continue;
-      if (normText(n) === d) return true;
-      if (global.I18N) {
-        if (normText(global.I18N.enDept(n)) === d) return true;
-        if (normText(global.I18N.enPool(n)) === d) return true;
-      }
-    }
-    if (pool && global.I18N && normText(global.I18N.enPool(pool.name)) === d) return true;
-    return false;
+  /* ---------- 학생 신청 ---------- */
+  function mapApplyError(d) {
+    d = d || {};
+    if (d.code === 'ROSTER') return { ok: false, code: 'roster', message: L('student.rosterMismatch') };
+    if (d.code === 'SOLD_OUT') return { ok: false, code: 'soldout', message: L('store.soldout') };
+    if (d.code === 'DUP') return { ok: false, code: 'dup', message: L('store.dup', { code: d.dupCode || '' }) };
+    if (d.code === 'BAD_DEPT') return { ok: false, code: 'dept', message: L('store.pickDept') };
+    if (d.code === 'BAD_SIZE') return { ok: false, code: 'size', message: L('store.pickSize') };
+    return { ok: false, message: L('app.networkError') };
   }
-
-  /** 학과·학번·이름이 모두 명단과 일치할 때만 통과 (공백·대소문자 무시) */
-  function verifyRoster(poolId, major, studentNo, name) {
-    if (!state.settings.rosterCheck) return { ok: true, skipped: true };
-    var pool = getPool(poolId);
-    var no = normNo(studentNo), nm = normText(name);
-    var list = state.roster || [];
-    for (var i = 0; i < list.length; i++) {
-      var r = list[i];
-      if (normNo(r.studentNo) !== no) continue;
-      if (normText(r.name) !== nm) continue;
-      if (rosterDeptMatch(r, pool, major)) return { ok: true, entry: r };
-    }
-    return { ok: false, code: 'roster', message: L('student.rosterMismatch') };
-  }
-
-  function addRoster(input) {
-    var dept = String(input.dept || '').trim();
-    var no = normNo(input.studentNo);
-    var name = String(input.name || '').trim();
-    if (!dept) return { ok: false, message: L('store.rosterDeptRequired') };
-    if (no.length < 4) return { ok: false, message: L('store.rosterNoRequired') };
-    if (!name) return { ok: false, message: L('store.rosterNameRequired') };
-    var exists = (state.roster || []).some(function (r) {
-      return normNo(r.studentNo) === no && normText(r.name) === normText(name);
-    });
-    if (exists) return { ok: false, message: L('store.rosterExists') };
-    var entry = {
-      id: 'r_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
-      dept: dept, studentNo: no, name: name, sample: false
-    };
-    state.roster.push(entry);
-    persist();
-    return { ok: true, entry: entry };
-  }
-
-  function removeRoster(id) {
-    var before = (state.roster || []).length;
-    state.roster = (state.roster || []).filter(function (r) { return r.id !== id; });
-    persist();
-    return state.roster.length !== before;
-  }
-
-  /** CSV 일괄 반영: [{dept, studentNo, name}] / mode: 'merge' | 'replace' */
-  function importRoster(rows, mode) {
-    if (!rows || !rows.length) return { ok: false, message: L('store.noRows') };
-    if (mode === 'replace') state.roster = [];
-    var added = 0, skipped = 0;
-    rows.forEach(function (row) {
-      var res = addRoster({ dept: row.dept, studentNo: row.studentNo, name: row.name });
-      if (res.ok) added++; else skipped++;
-    });
-    persist();
-    return { ok: true, added: added, skipped: skipped };
-  }
-
-  function clearRoster() {
-    state.roster = [];
-    persist();
-  }
-
-  /** 화면에 보여 줄 테스트용 예시 (기본 샘플만) */
-  function sampleRoster() {
-    return (state.roster || []).filter(function (r) { return r.sample; });
-  }
-
-  /* ---------- 신청 ---------- */
-  function pad4(n) { return String(n).padStart(4, '0'); }
 
   function createApplication(input) {
-    var pool = getPool(input.poolId);
-    if (!pool) return { ok: false, message: L('store.pickDept') };
-    if (SIZES.indexOf(input.size) === -1) return { ok: false, message: L('store.pickSize') };
-    if (remaining(input.poolId, input.size) <= 0) {
-      return { ok: false, message: L('store.soldout') };
+    var major = input.major || '';
+    if (!major && input.poolId) {
+      var p = getPool(input.poolId);
+      if (p) major = (p.majors && p.majors[0]) || p.name;
     }
-    // 졸업자 명단 대조 — 불일치면 재고에 손대지 않고 차단
-    var chk = verifyRoster(input.poolId, input.major, input.studentNo, input.name);
-    if (!chk.ok) {
-      return { ok: false, code: 'roster', message: chk.message };
+    return rpc('gown_apply', {
+      p_major: major,
+      p_student_no: input.studentNo,
+      p_name: input.name,
+      p_phone: input.phone,
+      p_size: input.size
+    }).then(function (d) {
+      if (d && d.ok === true && d.app) {
+        var out = { ok: true, app: d.app };
+        return loadPublic().then(function () { return out; }, function () { return out; });
+      }
+      return mapApplyError(d);
+    }, function (e) {
+      return { ok: false, code: (e && e.code) || 'NETWORK', message: L('app.networkError') };
+    });
+  }
+
+  /* ---------- 대여 / 반납 (현장 스태프) ---------- */
+  function rentApp(code, hanger) {
+    return rpc('gown_staff_rent', { p_code: code, p_hanger: hanger || '' }).then(function (d) {
+      if (d && d.ok === true && d.app) {
+        putApp(d.app);
+        var out = { ok: true, app: d.app, hangerBusy: !!d.hangerBusy, hanger: d.hanger || '' };
+        return loadPublic().then(function () { return out; }, function () { return out; });
+      }
+      if (d && d.app) putApp(d.app);
+      var msg = d && d.code === 'ALREADY_RENTED' ? L('store.alreadyRented')
+        : d && d.code === 'ALREADY_RETURNED' ? L('store.alreadyReturned')
+        : d && d.code === 'CANCELED' ? L('store.isCanceled')
+        : L('store.notFound');
+      return { ok: false, code: (d && d.code) || 'ERR', message: msg, app: d && d.app };
+    }, function () {
+      return { ok: false, code: 'NETWORK', message: L('app.networkError') };
+    });
+  }
+
+  function returnApp(code) {
+    return rpc('gown_staff_return', { p_code: code }).then(function (d) {
+      if (d && d.ok === true && d.app) {
+        putApp(d.app);
+        var out = { ok: true, app: d.app, restocked: d.restocked !== false };
+        return loadPublic().then(function () { return out; }, function () { return out; });
+      }
+      if (d && d.app) putApp(d.app);
+      var msg = d && d.code === 'ALREADY_RETURNED' ? L('store.alreadyReturned')
+        : d && d.code === 'NOT_RENTED' ? L('store.notRented')
+        : L('store.notFound');
+      return { ok: false, code: (d && d.code) || 'ERR', message: msg, app: d && d.app };
+    }, function () {
+      return { ok: false, code: 'NETWORK', message: L('app.networkError') };
+    });
+  }
+
+  /* ---------- 관리자 저장 ---------- */
+  function replacePool(p) {
+    if (!p) return;
+    for (var i = 0; i < state.pools.length; i++) {
+      if (state.pools[i].id === p.id) { state.pools[i] = p; return; }
     }
-    var dup = findDuplicate(input.poolId, input.studentNo);
-    if (dup) {
-      return { ok: false, message: L('store.dup', { code: dup.code }) };
-    }
-    state.seq += 1;
-    // 학과별 보관 순번 (예: 통계-001) — 신분증·보관물품 지퍼백에 적는 번호
-    var abbr = pool.abbr || String(pool.name).replace(/\s/g, '').slice(0, 2);
-    state.counters[pool.id] = Number(state.counters[pool.id] || 0) + 1;
-    var storageNo = abbr + '-' + String(state.counters[pool.id]).padStart(3, '0');
-    var app = {
-      id: 'app_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7),
-      code: 'UG-' + pad4(state.seq),
-      seq: state.seq,
-      storageNo: storageNo,
-      poolId: pool.id,
-      poolName: pool.name,
-      college: pool.college,
-      major: input.major || pool.majors[0],
-      studentNo: String(input.studentNo || '').replace(/[^0-9]/g, ''),
-      name: String(input.name || '').trim(),
-      phone: String(input.phone || '').trim(),
-      size: input.size,
-      status: ST.READY,
-      createdAt: new Date().toISOString(),
-      rentedAt: null,
-      returnedAt: null,
-      returnedBy: null,
-      hanger: null,
-      stockReleased: false
-    };
-    state.apps.push(app);
-    persist();
-    return { ok: true, app: app };
+    state.pools.push(p);
+    state.pools.sort(function (a, b) { return (a.sort || 0) - (b.sort || 0) || String(a.id).localeCompare(String(b.id)); });
   }
 
-  /* ---------- 대여 / 반납 ---------- */
-  function rentApp(code) {
-    var app = findApp(code);
-    if (!app) return { ok: false, message: L('store.notFound') };
-    if (app.status === ST.RENTED) return { ok: false, message: L('store.alreadyRented'), app: app };
-    if (app.status === ST.RETURNED) return { ok: false, message: L('store.alreadyReturned'), app: app };
-    if (app.status === ST.CANCELED) return { ok: false, message: L('store.isCanceled'), app: app };
-
-    app.status = ST.RENTED;
-    app.rentedAt = new Date().toISOString();
-    persist();
-    return { ok: true, app: app };
+  function savePool(pool) {
+    return rpc('gown_admin_save_pool', { p_token: adminToken(), p_pool: pool }).then(function (d) {
+      if (d && d.ok === true && d.pool) {
+        replacePool(d.pool);
+        return { ok: true, pool: d.pool, created: !!d.created };
+      }
+      return {
+        ok: false, code: (d && d.code) || 'ERR',
+        message: d && d.code === 'AUTH' ? L('admin.gateExpired') : L('admin.toastSaveFailed')
+      };
+    }, function () {
+      return { ok: false, code: 'NETWORK', message: L('app.networkError') };
+    });
   }
 
-  function returnApp(code, staffName) {
-    var app = findApp(code);
-    if (!app) return { ok: false, message: L('store.notFound') };
-    if (app.status === ST.RETURNED) return { ok: false, message: L('store.alreadyReturned'), app: app };
-    if (app.status !== ST.RENTED) return { ok: false, message: L('store.notRented'), app: app };
-
-    app.status = ST.RETURNED;
-    app.returnedAt = new Date().toISOString();
-    app.returnedBy = staffName || '현장 스태프';
-    app.stockReleased = !!state.settings.restockOnReturn;
-    persist();
-    return { ok: true, app: app, restocked: app.stockReleased };
-  }
-
-  function cancelApp(code) {
-    var app = findApp(code);
-    if (!app) return { ok: false, message: L('store.notFound') };
-    if (app.status === ST.RETURNED) return { ok: false, message: L('store.cantCancelReturned') };
-    app.status = ST.CANCELED;
-    app.stockReleased = true;
-    app.canceledAt = new Date().toISOString();
-    persist();
-    return { ok: true, app: app };
-  }
-
-  /* ---------- 옷걸이(바코드) 연결 — 무인 키오스크 ---------- */
-  function attachHanger(code, hangerCode) {
-    var app = findApp(code);
-    if (!app) return null;
-    app.hanger = String(hangerCode || '').toUpperCase();
-    persist();
-    return app;
-  }
-
-  /** 해당 옷걸이를 지금 들고 있는(대여중) 신청 건 */
-  function findAppByHanger(hangerCode) {
-    var h = String(hangerCode || '').trim().toUpperCase();
-    if (!h) return null;
-    for (var i = 0; i < state.apps.length; i++) {
-      var a = state.apps[i];
-      if (a.hanger && a.hanger === h && a.status === ST.RENTED) return a;
-    }
-    return null;
-  }
-
-  function hangerBusy(hangerCode) {
-    return !!findAppByHanger(hangerCode);
-  }
-
-  /* ---------- 재고 관리 ---------- */
   function updateStock(poolId, size, value) {
     var p = getPool(poolId);
-    if (!p || SIZES.indexOf(size) === -1) return false;
+    if (!p || SIZES.indexOf(size) === -1) return Promise.resolve({ ok: false, message: L('admin.toastSaveFailed') });
     var n = Math.max(0, Math.floor(Number(value) || 0));
-    p.stock[size] = n;
-    persist();
-    return true;
+    var payload = {
+      id: p.id, college: p.college, name: p.name, abbr: p.abbr || '', majors: p.majors || [p.name],
+      stock: { S: Number(p.stock.S || 0), M: Number(p.stock.M || 0), L: Number(p.stock.L || 0), XL: Number(p.stock.XL || 0) },
+      note: p.note || '', noteEn: p.noteEn || ''
+    };
+    payload.stock[size] = n;
+    p.stock[size] = n; // 입력을 바로 반영 (실패 시 서버 값으로 되돌림)
+    return savePool(payload).then(function (res) {
+      if (!res.ok) loadPublic().catch(function () {});
+      return res;
+    });
   }
 
   function addPool(input) {
     var name = String(input.name || '').trim();
-    if (!name) return { ok: false, message: L('store.nameRequired') };
+    if (!name) return Promise.resolve({ ok: false, message: L('store.nameRequired') });
     for (var i = 0; i < state.pools.length; i++) {
-      if (state.pools[i].name === name) return { ok: false, message: L('store.nameExists') };
+      if (state.pools[i].name === name) return Promise.resolve({ ok: false, message: L('store.nameExists') });
     }
+    var majors = String(input.major || name).split(',').map(function (s) { return s.trim(); }).filter(Boolean);
     var pool = {
-      id: 'P' + Date.now().toString(36),
       college: String(input.college || '기타').trim() || '기타',
       name: name,
       abbr: String(input.abbr || name.replace(/\s/g, '').slice(0, 2)),
-      majors: String(input.major || name).split(',').map(function (s) { return s.trim(); }).filter(Boolean),
+      majors: majors.length ? majors : [name],
       stock: {
         S: Math.max(0, Number(input.S) || 0),
         M: Math.max(0, Number(input.M) || 0),
         L: Math.max(0, Number(input.L) || 0),
         XL: Math.max(0, Number(input.XL) || 0)
       },
-      note: ''
+      note: '', noteEn: ''
     };
-    state.pools.push(pool);
-    state.counters = state.counters || {};
-    state.counters[pool.id] = 0;
-    persist();
-    return { ok: true, pool: pool };
+    return savePool(pool).then(function (res) {
+      return res.ok ? { ok: true, pool: res.pool } : { ok: false, code: res.code, message: res.message };
+    });
   }
 
   function deletePool(poolId) {
-    var used = state.apps.filter(function (a) { return a.poolId === poolId && a.status !== ST.CANCELED; });
-    if (used.length) return { ok: false, message: L('store.deleteUsed', { n: used.length }) };
-    state.pools = state.pools.filter(function (p) { return p.id !== poolId; });
-    persist();
-    return { ok: true };
+    return rpc('gown_admin_delete_pool', { p_token: adminToken(), p_id: poolId }).then(function (d) {
+      if (d && d.ok === true) {
+        state.pools = state.pools.filter(function (p) { return p.id !== poolId; });
+        return { ok: true };
+      }
+      if (d && d.code === 'IN_USE') return { ok: false, code: 'IN_USE', message: L('store.deleteUsed', { n: d.n }) };
+      return { ok: false, code: (d && d.code) || 'ERR', message: d && d.code === 'AUTH' ? L('admin.gateExpired') : L('admin.toastSaveFailed') };
+    }, function () {
+      return { ok: false, code: 'NETWORK', message: L('app.networkError') };
+    });
   }
 
-  /** CSV 일괄 반영: [{college, name, S, M, L, XL}] / mode: 'merge' | 'replace' */
-  function importPools(rows, mode) {
-    if (!rows || !rows.length) return { ok: false, message: L('store.noRows') };
-    var added = 0, updated = 0;
-    if (mode === 'replace') {
-      state.pools = [];
-    }
+  function importPools(rows) {
+    if (!rows || !rows.length) return Promise.resolve({ ok: false, message: L('store.noRows') });
+    var added = 0, updated = 0, auth = false;
+    var chain = Promise.resolve();
     rows.forEach(function (row) {
-      var target = null;
-      for (var i = 0; i < state.pools.length; i++) {
-        if (state.pools[i].name === row.name) { target = state.pools[i]; break; }
-      }
-      if (target) {
-        target.stock.S = Math.max(0, Number(row.S) || 0);
-        target.stock.M = Math.max(0, Number(row.M) || 0);
-        target.stock.L = Math.max(0, Number(row.L) || 0);
-        target.stock.XL = Math.max(0, Number(row.XL) || 0);
-        if (row.college) target.college = row.college;
-        updated++;
-      } else {
-        state.pools.push({
-          id: 'P' + Math.random().toString(36).slice(2, 8),
-          college: row.college || '기타',
+      chain = chain.then(function () {
+        if (auth) return null;
+        return savePool({
           name: row.name,
-          abbr: String(row.abbr || row.name.replace(/\s/g, '').slice(0, 2)),
-          majors: [row.name],
+          college: row.college || '',
           stock: {
             S: Math.max(0, Number(row.S) || 0),
             M: Math.max(0, Number(row.M) || 0),
             L: Math.max(0, Number(row.L) || 0),
             XL: Math.max(0, Number(row.XL) || 0)
-          },
-          note: ''
+          }
+        }).then(function (res) {
+          if (res.ok) { if (res.created) added++; else updated++; }
+          else if (res.code === 'AUTH') auth = true;
         });
-        added++;
-      }
+      });
     });
-    persist();
-    return { ok: true, added: added, updated: updated };
+    return chain.then(function () {
+      if (auth) return { ok: false, code: 'AUTH', message: L('admin.gateExpired') };
+      return loadPublic().then(function () { return { ok: true, added: added, updated: updated }; },
+        function () { return { ok: true, added: added, updated: updated }; });
+    });
+  }
+
+  function cancelApp(code) {
+    return rpc('gown_admin_cancel_app', { p_token: adminToken(), p_code: code }).then(function (d) {
+      if (d && d.ok === true && d.app) {
+        putApp(d.app);
+        return loadAdmin().then(function () { return { ok: true, app: d.app }; },
+          function () { return { ok: true, app: d.app }; });
+      }
+      var msg = d && d.code === 'CANT_CANCEL' ? L('store.cantCancelReturned')
+        : d && d.code === 'NOT_FOUND' ? L('store.notFound')
+        : d && d.code === 'AUTH' ? L('admin.gateExpired')
+        : L('admin.toastSaveFailed');
+      return { ok: false, code: (d && d.code) || 'ERR', message: msg };
+    }, function () {
+      return { ok: false, code: 'NETWORK', message: L('app.networkError') };
+    });
   }
 
   function setSetting(name, value) {
-    state.settings[name] = value;
-    persist();
+    var key = name === 'rosterCheck' ? 'roster_check' : name === 'restockOnReturn' ? 'restock_on_return' : name;
+    return rpc('gown_admin_set_setting', { p_token: adminToken(), p_key: key, p_value: value }).then(function (d) {
+      if (d && d.ok === true) {
+        state.settings[name] = !!value;
+        return { ok: true };
+      }
+      return {
+        ok: false, code: (d && d.code) || 'ERR',
+        message: d && d.code === 'AUTH' ? L('admin.gateExpired') : L('admin.toastSaveFailed')
+      };
+    }, function () {
+      return { ok: false, code: 'NETWORK', message: L('app.networkError') };
+    });
   }
 
   function resetAll() {
-    state = seed();
-    persist();
+    return rpc('gown_admin_reset_demo', { p_token: adminToken() }).then(function (d) {
+      if (d && d.ok === true) {
+        return loadAdmin().then(function (res) { return res && res.ok ? { ok: true } : { ok: false, code: 'AUTH', message: L('admin.gateExpired') }; });
+      }
+      return { ok: false, code: (d && d.code) || 'ERR', message: d && d.code === 'AUTH' ? L('admin.gateExpired') : L('admin.toastSaveFailed') };
+    }, function () {
+      return { ok: false, code: 'NETWORK', message: L('app.networkError') };
+    });
+  }
+
+  /* ---------- 졸업자 명단 (관리자) ---------- */
+  function addRoster(input) {
+    var dept = String(input.dept || '').trim();
+    var no = String(input.studentNo || '').replace(/[^0-9]/g, '');
+    var name = String(input.name || '').trim();
+    if (!dept) return Promise.resolve({ ok: false, message: L('store.rosterDeptRequired') });
+    if (no.length < 4) return Promise.resolve({ ok: false, message: L('store.rosterNoRequired') });
+    if (!name) return Promise.resolve({ ok: false, message: L('store.rosterNameRequired') });
+    return rpc('gown_admin_roster_add', {
+      p_token: adminToken(), p_dept: dept, p_student_no: no, p_name: name
+    }).then(function (d) {
+      if (d && d.ok === true && d.entry) {
+        state.roster.push(d.entry);
+        return { ok: true, entry: d.entry };
+      }
+      var map = {
+        DEPT_REQUIRED: L('store.rosterDeptRequired'),
+        NO_REQUIRED: L('store.rosterNoRequired'),
+        NAME_REQUIRED: L('store.rosterNameRequired'),
+        EXISTS: L('store.rosterExists'),
+        AUTH: L('admin.gateExpired')
+      };
+      return { ok: false, code: (d && d.code) || 'ERR', message: map[d && d.code] || L('admin.toastSaveFailed') };
+    }, function () {
+      return { ok: false, code: 'NETWORK', message: L('app.networkError') };
+    });
+  }
+
+  function removeRoster(id) {
+    return rpc('gown_admin_roster_del', { p_token: adminToken(), p_id: id }).then(function (d) {
+      if (d && d.ok === true) {
+        state.roster = state.roster.filter(function (r) { return r.id !== id; });
+        return { ok: true };
+      }
+      return { ok: false, code: d && d.code };
+    }, function () {
+      return { ok: false, code: 'NETWORK', message: L('app.networkError') };
+    });
+  }
+
+  function importRoster(rows, mode) {
+    if (!rows || !rows.length) return Promise.resolve({ ok: false, message: L('store.noRows') });
+    return rpc('gown_admin_roster_upload', {
+      p_token: adminToken(), p_rows: rows, p_replace: mode === 'replace'
+    }).then(function (d) {
+      if (d && d.ok === true) {
+        var out = { ok: true, added: d.added || 0, skipped: d.skipped || 0 };
+        return loadAdmin().then(function () { return out; }, function () { return out; });
+      }
+      return {
+        ok: false, code: (d && d.code) || 'ERR',
+        message: d && d.code === 'AUTH' ? L('admin.gateExpired') : L('admin.toastSaveFailed')
+      };
+    }, function () {
+      return { ok: false, code: 'NETWORK', message: L('app.networkError') };
+    });
+  }
+
+  function clearRoster() {
+    return rpc('gown_admin_roster_clear', { p_token: adminToken() }).then(function (d) {
+      if (d && d.ok === true) { state.roster = []; return { ok: true }; }
+      return { ok: false, code: d && d.code, message: d && d.code === 'AUTH' ? L('admin.gateExpired') : L('admin.toastSaveFailed') };
+    }, function () {
+      return { ok: false, code: 'NETWORK', message: L('app.networkError') };
+    });
   }
 
   /* ---------- 집계 ---------- */
@@ -14673,10 +14777,10 @@ window.UG_SEED = {
       else if (a.status === ST.RENTED) { s.rented++; }
       else if (a.status === ST.RETURNED) s.returned++;
     });
-    s.holding = s.ready + s.rented; // 아직 반납되지 않아 재고를 잡고 있는 건수
+    s.holding = s.ready + s.rented;
     state.pools.forEach(function (p) {
       SIZES.forEach(function (z) {
-        s.stock += Number(p.stock[z] || 0);
+        s.stock += Number(p.stock && p.stock[z] || 0);
         s.remaining += remaining(p.id, z);
       });
     });
@@ -14686,40 +14790,47 @@ window.UG_SEED = {
   global.Store = {
     SIZES: SIZES,
     ST: ST,
+    /* 불러오기 */
+    loadPublic: loadPublic,
+    loadStaff: loadStaff,
+    loadAdmin: loadAdmin,
+    /* 관리자 인증 */
+    adminToken: adminToken,
+    adminLogin: adminLogin,
+    adminLogout: adminLogout,
+    /* 조회 */
     getState: getState,
     getTerm: getTerm,
     getPools: getPools,
     getPool: getPool,
     getApps: getApps,
+    getRoster: getRoster,
+    sampleRoster: sampleRoster,
     findApp: findApp,
-    findAppAny: findAppAny,
+    lookup: lookup,
     usedCount: usedCount,
     remaining: remaining,
     remainingAll: remainingAll,
+    /* 학생·스태프 */
     createApplication: createApplication,
     rentApp: rentApp,
     returnApp: returnApp,
-    cancelApp: cancelApp,
-    attachHanger: attachHanger,
-    findAppByHanger: findAppByHanger,
-    hangerBusy: hangerBusy,
+    /* 관리자 */
+    savePool: savePool,
     updateStock: updateStock,
     addPool: addPool,
     deletePool: deletePool,
     importPools: importPools,
-    getRoster: getRoster,
-    verifyRoster: verifyRoster,
+    cancelApp: cancelApp,
     addRoster: addRoster,
     removeRoster: removeRoster,
     importRoster: importRoster,
     clearRoster: clearRoster,
-    sampleRoster: sampleRoster,
     setSetting: setSetting,
     resetAll: resetAll,
     stats: stats
   };
 })(window);
-
 </script>
 <script>
 /* js/ui.js */
@@ -14970,7 +15081,7 @@ window.UG_SEED = {
 /* js/student.js */
 /* =========================================================================
  * student.js — ① 학생 신청 화면
- *   학과 선택 → 사이즈별 잔여 확인(품절 차단) → 정보 입력 → 재고 즉시 차감
+ *   학과 선택 → 사이즈별 잔여 확인(품절 차단) → 정보 입력 → 실시간 DB 신청
  *   → 개인 QR코드 발급(PNG 저장)
  *   · 화면 문구는 한국어/영어(i18n.js)로 전환됩니다. 저장되는 값은 그대로 한국어입니다.
  * ========================================================================= */
@@ -15022,6 +15133,7 @@ window.UG_SEED = {
     var note = el('stuPoolNote');
     if (!cur.poolId) { panel.hidden = true; note.hidden = true; return; }
     var pool = S.getPool(cur.poolId);
+    if (!pool) { panel.hidden = true; note.hidden = true; return; }
     var rem = S.remainingAll(pool.id);
     panel.hidden = false;
     panel.innerHTML = SIZES.map(function (z) {
@@ -15043,7 +15155,7 @@ window.UG_SEED = {
   /* ---------- 사이즈 버튼 ---------- */
   function renderSizes() {
     var box = el('stuSizes');
-    if (!cur.poolId) {
+    if (!cur.poolId || !S.getPool(cur.poolId)) {
       box.innerHTML = '<p class="hint">' + U.esc(T('student.sizeHint')) + '</p>';
       return;
     }
@@ -15232,44 +15344,85 @@ window.UG_SEED = {
     if (!agree2) { setError('stuAgree2', T('student.errAgree2')); bad = true; }
     if (bad) return;
 
-    var res = S.createApplication({
-      poolId: cur.poolId, major: major, studentNo: studentNo, name: name, phone: phone, size: cur.size
-    });
+    var btn = el('stuSubmit');
+    if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
 
-    if (!res.ok) {
-      if (res.code === 'roster') {
-        clearRosterError();
-        showRosterError(res.message);
+    S.createApplication({
+      poolId: cur.poolId, major: major, studentNo: studentNo, name: name, phone: phone, size: cur.size
+    }).then(function (res) {
+      if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); }
+
+      if (!res.ok) {
+        if (res.code === 'roster') {
+          clearRosterError();
+          showRosterError(res.message);
+          return;
+        }
+        if (res.code === 'soldout' || S.remaining(cur.poolId, cur.size) <= 0) {
+          alertBox.hidden = false;
+          alertBox.className = 'alert alert-warn';
+          alertBox.textContent = soldOutMessage(cur.size);
+          S.loadPublic().then(function () { renderStock(); renderSizes(); }, function () { renderStock(); renderSizes(); });
+        } else {
+          U.toast(res.message, 'error');
+        }
         return;
       }
-      if (S.remaining(cur.poolId, cur.size) <= 0) {
-        alertBox.hidden = false;
-        alertBox.className = 'alert alert-warn';
-        alertBox.textContent = soldOutMessage(cur.size);
-        renderStock(); renderSizes();
-      } else {
-        U.toast(res.message, 'error');
-      }
+
+      lastApp = res.app;
+      alertBox.hidden = true;
+      clearRosterError();
+      renderResult(res.app);
+
+      // 폼 초기화 (결과는 유지)
+      el('stuNo').value = '';
+      el('stuName').value = '';
+      el('stuPhone').value = '';
+      el('stuAgree').checked = false;
+      el('stuAgree2').checked = false;
+      cur.size = '';
+
+      renderStock();
+      renderSizes();
+      document.dispatchEvent(new CustomEvent('ug:dataChanged'));
+      U.toast(T('student.appliedToast', { code: res.app.code }), 'ok');
+    }, function () {
+      if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); }
+      U.toast(T('app.networkError'), 'error');
+    });
+  }
+
+  /* ---------- 내 신청 확인 (학번+이름 → QR 다시 보기) ---------- */
+  function normText(v) { return String(v == null ? '' : v).replace(/\s/g, '').toLowerCase(); }
+
+  function onFind(e) {
+    if (e) e.preventDefault();
+    var no = el('stuFindNo').value.replace(/[^0-9]/g, '');
+    var name = el('stuFindName').value.trim();
+    var err = el('stuFindErr');
+    if (no.length < 4 || !name) {
+      err.hidden = false;
+      err.textContent = T('student.findEmpty');
       return;
     }
-
-    lastApp = res.app;
-    alertBox.hidden = true;
-    clearRosterError();
-    renderResult(res.app);
-
-    // 폼 초기화 (결과는 유지)
-    el('stuNo').value = '';
-    el('stuName').value = '';
-    el('stuPhone').value = '';
-    el('stuAgree').checked = false;
-    el('stuAgree2').checked = false;
-    cur.size = '';
-
-    renderStock();
-    renderSizes();
-    document.dispatchEvent(new CustomEvent('ug:dataChanged'));
-    U.toast(T('student.appliedToast', { code: res.app.code }), 'ok');
+    var btn = el('stuFindBtn');
+    if (btn) btn.disabled = true;
+    S.lookup(no).then(function (app) {
+      if (btn) btn.disabled = false;
+      if (!app || String(app.studentNo) !== no || normText(app.name) !== normText(name)) {
+        err.hidden = false;
+        err.textContent = T('student.findNoMatch');
+        return;
+      }
+      err.hidden = true;
+      err.textContent = '';
+      lastApp = app;
+      renderResult(app);
+    }, function () {
+      if (btn) btn.disabled = false;
+      err.hidden = false;
+      err.textContent = T('app.networkError');
+    });
   }
 
   /* ---------- 초기화 ---------- */
@@ -15313,6 +15466,13 @@ window.UG_SEED = {
     });
     el('stuAgree').addEventListener('change', function () { clearError('stuAgree'); });
     el('stuAgree2').addEventListener('change', function () { clearError('stuAgree2'); });
+    el('stuFindForm').addEventListener('submit', onFind);
+    ['stuFindNo', 'stuFindName'].forEach(function (id) {
+      el(id).addEventListener('input', function () {
+        var box = el('stuFindErr');
+        if (box) { box.hidden = true; box.textContent = ''; }
+      });
+    });
   }
 
   global.StudentView = {
@@ -15323,7 +15483,6 @@ window.UG_SEED = {
     renderSizes: renderSizes
   };
 })(window);
-
 </script>
 <script>
 /* js/staff.js */
@@ -15333,7 +15492,7 @@ window.UG_SEED = {
  *   · QR 이미지 파일 스캔 / 신청번호·학번·이름 수동 조회 / 테스트 스캔 버튼
  *   · 하나의 QR로 2회 처리: 미수령 →(1회차) 대여중 →(2회차) 반납완료
  *     3회차 이상은 "이미 반납 완료된 건입니다" 안내
- *   · 화면 문구는 한국어/영어(i18n.js)로 전환됩니다.
+ *   · 모든 조회·처리는 산지니몰 Supabase 실시간 DB(Store RPC)를 거칩니다.
  * ========================================================================= */
 (function (global) {
   'use strict';
@@ -15342,6 +15501,7 @@ window.UG_SEED = {
 
   var stream = null, scanTimer = null, detector = null, scanning = false;
   var video, canvas, ctx, current = null;
+  var staffVisible = false;
 
   function el(id) { return document.getElementById(id); }
   function T(k, v) { return I ? I.t(k, v) : k; }
@@ -15414,31 +15574,44 @@ window.UG_SEED = {
 
     var rentBtn = el('actRent');
     if (rentBtn) rentBtn.addEventListener('click', function () {
+      if (rentBtn.disabled) return;
+      rentBtn.disabled = true;
       var memoInput = el('hangerMemo');
       var memo = memoInput ? memoInput.value.trim().toUpperCase() : '';
-      var r = S.rentApp(app.code);
-      if (!r.ok) { U.toast(r.message, 'error'); renderCard(S.findApp(app.code), '<b>' + U.esc(r.message) + '</b>', { silent: true }); return; }
-      if (memo) {
-        if (S.hangerBusy(memo)) U.toast(T('staff.hangerHang'), 'error');
-        S.attachHanger(app.code, memo);
-        r.app.hanger = memo;
-      }
-      U.toast(T('staff.rentToast', { code: app.code }), 'ok');
-      renderCard(r.app, T('staff.rentDone', { time: U.fmtTime(r.app.rentedAt) }) +
-        (memo ? T('staff.rentDoneHanger', { hanger: U.esc(memo) }) : '') +
-        T('staff.rentDoneHint'));
-      renderList();
+      S.rentApp(app.code, memo).then(function (r) {
+        if (!r.ok) {
+          U.toast(r.message, 'error');
+          var latest = r.app || S.findApp(app.code) || app;
+          renderCard(latest, '<b>' + U.esc(r.message) + '</b>', { silent: true });
+          return;
+        }
+        if (memo && r.hangerBusy) U.toast(T('staff.hangerHang'), 'error');
+        U.toast(T('staff.rentToast', { code: app.code }), 'ok');
+        renderCard(r.app, T('staff.rentDone', { time: U.fmtTime(r.app.rentedAt) }) +
+          (memo ? T('staff.rentDoneHanger', { hanger: U.esc(memo) }) : '') +
+          T('staff.rentDoneHint'));
+        renderList();
+        document.dispatchEvent(new CustomEvent('ug:dataChanged'));
+      });
     });
 
     var returnBtn = el('actReturn');
     if (returnBtn) returnBtn.addEventListener('click', function () {
-      var r = S.returnApp(app.code);
-      if (!r.ok) { U.toast(r.message, 'error'); renderCard(S.findApp(app.code), '<b>' + U.esc(r.message) + '</b>', { silent: true }); return; }
-      U.toast(T('staff.returnToast', { code: app.code }), 'ok');
-      renderCard(r.app, T('staff.returnDone', { time: U.fmtTime(r.app.returnedAt) }) +
-        (r.restocked ? T('staff.returnRestocked', { size: U.esc(app.size), n: left + 1 }) : ''));
-      renderList();
-      document.dispatchEvent(new CustomEvent('ug:dataChanged'));
+      if (returnBtn.disabled) return;
+      returnBtn.disabled = true;
+      S.returnApp(app.code).then(function (r) {
+        if (!r.ok) {
+          U.toast(r.message, 'error');
+          var latest = r.app || S.findApp(app.code) || app;
+          renderCard(latest, '<b>' + U.esc(r.message) + '</b>', { silent: true });
+          return;
+        }
+        U.toast(T('staff.returnToast', { code: app.code }), 'ok');
+        renderCard(r.app, T('staff.returnDone', { time: U.fmtTime(r.app.returnedAt) }) +
+          (r.restocked ? T('staff.returnRestocked', { size: U.esc(app.size), n: left + 1 }) : ''));
+        renderList();
+        document.dispatchEvent(new CustomEvent('ug:dataChanged'));
+      });
     });
 
     var clearBtn = el('actClear');
@@ -15462,34 +15635,42 @@ window.UG_SEED = {
 
   function handleScanText(text) {
     var code = extractCode(text);
-    var app = S.findApp(code);
-    if (!app) {
-      el('staffResult').innerHTML =
-        '<div class="card"><div class="alert alert-error"><b>' + U.esc(T('staff.unknownQr')) + '</b><br>' +
-        U.esc(T('staff.unknownQrRead', { code: code.slice(0, 60) })) + '<br>' + U.esc(T('staff.unknownQrHint')) + '</div></div>';
-      U.toast(T('staff.unknownQr'), 'error');
+    return S.lookup(code).then(function (app) {
+      if (!app) {
+        el('staffResult').innerHTML =
+          '<div class="card"><div class="alert alert-error"><b>' + U.esc(T('staff.unknownQr')) + '</b><br>' +
+          U.esc(T('staff.unknownQrRead', { code: code.slice(0, 60) })) + '<br>' + U.esc(T('staff.unknownQrHint')) + '</div></div>';
+        U.toast(T('staff.unknownQr'), 'error');
+        return false;
+      }
+      stopCamera();
+      current = app;
+      renderCard(app);
+      renderList();
+      U.toast(T('staff.scanTestOk', { name: app.name, code: app.code }), 'ok');
+      refreshList(false);
+      return true;
+    }, function () {
+      U.toast(T('staff.searchFailed'), 'error');
       return false;
-    }
-    stopCamera();
-    current = app;
-    renderCard(app);
-    renderList();
-    U.toast(T('staff.scanTestOk', { name: app.name, code: app.code }), 'ok');
-    return true;
+    });
   }
 
   function lookup(query) {
-    var app = S.findAppAny(query);
-    if (!app) {
-      el('staffResult').innerHTML =
-        '<div class="card"><div class="alert alert-error"><b>' + U.esc(T('staff.notFound')) + '</b><br>' +
-        U.esc(T('staff.notFoundHint')) + '</div></div>';
-      U.toast(T('staff.notFound'), 'error');
-      return;
-    }
-    stopCamera();
-    current = app;
-    renderCard(app);
+    return S.lookup(query).then(function (app) {
+      if (!app) {
+        el('staffResult').innerHTML =
+          '<div class="card"><div class="alert alert-error"><b>' + U.esc(T('staff.notFound')) + '</b><br>' +
+          U.esc(T('staff.notFoundHint')) + '</div></div>';
+        U.toast(T('staff.notFound'), 'error');
+        return;
+      }
+      stopCamera();
+      current = app;
+      renderCard(app);
+    }, function () {
+      U.toast(T('staff.searchFailed'), 'error');
+    });
   }
 
   /* ---------------- 카메라 ---------------- */
@@ -15642,7 +15823,7 @@ window.UG_SEED = {
     reader.readAsDataURL(file);
   }
 
-  /* ---------------- 신청 목록 ---------------- */
+  /* ---------------- 신청 목록 (실시간 DB) ---------------- */
   function renderList() {
     var apps = S.getApps();
     var box = el('staffList');
@@ -15662,6 +15843,19 @@ window.UG_SEED = {
         '<button class="btn btn-sm btn-ghost" data-test-scan="' + U.esc(a.code) + '">' + U.esc(T('staff.testScan')) + '</button>' +
         '</div>';
     }).join('');
+  }
+
+  function refreshList(showToast) {
+    return S.loadStaff().then(function () {
+      renderList();
+      if (current) {
+        var fresh = S.findApp(current.code);
+        if (fresh) current = fresh;
+      }
+      if (showToast) U.toast(T('staff.listRefreshed'));
+    }, function () {
+      if (showToast) U.toast(T('staff.listFailed'), 'error');
+    });
   }
 
   function init() {
@@ -15693,7 +15887,7 @@ window.UG_SEED = {
       if (!btn) return;
       handleScanText(btn.getAttribute('data-test-scan'));
     });
-    el('staffRefresh').addEventListener('click', function () { renderList(); U.toast(T('staff.listRefreshed')); });
+    el('staffRefresh').addEventListener('click', function () { refreshList(true); });
 
     if (global.UG_NO_CAMERA) {
       el('scanStart').hidden = true;
@@ -15702,39 +15896,114 @@ window.UG_SEED = {
     }
 
     renderList();
+
+    // 다른 스태프 휴대폰에서 들어온 신청을 8초마다 조용히 반영
+    setInterval(function () {
+      if (!staffVisible || document.hidden) return;
+      S.loadStaff().then(function () { renderList(); }, function () {});
+    }, 8000);
   }
 
   global.StaffView = {
     init: init,
-    onShow: function () { renderList(); },
-    onHide: stopCamera,
+    onShow: function () { staffVisible = true; refreshList(false); },
+    onHide: function () { staffVisible = false; stopCamera(); },
     relabel: function () {
       renderList();
       if (current) renderCard(current, '', { silent: true });
     },
     openCode: function (code) { return handleScanText(code); },
-    renderList: renderList
+    renderList: renderList,
+    refreshList: refreshList
   };
 })(window);
-
 </script>
 <script>
 /* js/admin.js */
 /* =========================================================================
  * admin.js — ③ 관리자 (수량 수정 · 현황 · 정산)
- *   · 학과별 보유 수량 직접 수정 / 학과 추가·삭제 / CSV 일괄 반영
- *   · 전체 신청·대여·반납 대시보드 + 학과·상태·미반납 필터
- *   · 정산용 CSV(엑셀에서 바로 열림) 다운로드
+ *   · 산지니몰 관리자 비밀번호(admin_login)로 로그인해야 열립니다.
+ *   · 학과별 보유 수량 / 학과 추가·삭제 / CSV 일괄 반영 → Supabase 실시간 DB 저장
+ *   · 전체 신청·대여·반납 대시보드 + 학과·상태·미반납 필터, 정산용 CSV
+ *   · 졸업자 명단 관리(추가·삭제·CSV 업로드), 운영 설정 저장
  *   · 화면 문구는 한국어/영어(i18n.js)로 전환됩니다.
  * ========================================================================= */
 (function (global) {
   'use strict';
 
   var S = global.Store, U = global.UI, ST = S.ST, SIZES = S.SIZES, I = global.I18N;
+  var authed = false;
 
   function el(id) { return document.getElementById(id); }
   function T(k, v) { return I ? I.t(k, v) : k; }
   function en() { return !!(I && I.isEn()); }
+
+  /* ---------------- 로그인 게이트 ---------------- */
+  function showGate(message) {
+    authed = false;
+    el('adminGate').hidden = false;
+    el('adminBody').hidden = true;
+    var err = el('adminLoginErr');
+    if (err) {
+      if (message) { err.hidden = false; err.textContent = message; }
+      else { err.hidden = true; err.textContent = ''; }
+    }
+  }
+
+  function showBody() {
+    authed = true;
+    el('adminGate').hidden = true;
+    el('adminBody').hidden = false;
+  }
+
+  function handleAuthFail(res) {
+    if (res && res.code === 'AUTH') { showGate(T('admin.gateExpired')); return true; }
+    return false;
+  }
+
+  function enter() {
+    return S.loadAdmin().then(function (res) {
+      if (!res || !res.ok) {
+        showGate(res && res.code === 'AUTH' ? T('admin.gateExpired') : T('app.loadFailed'));
+        return false;
+      }
+      showBody();
+      renderAll();
+      return true;
+    });
+  }
+
+  function refresh() {
+    if (!S.adminToken()) { showGate(); return Promise.resolve(false); }
+    return enter();
+  }
+
+  function onLogin(e) {
+    if (e) e.preventDefault();
+    var pw = el('adminPw').value;
+    var err = el('adminLoginErr');
+    if (!pw) { err.hidden = false; err.textContent = T('admin.gateEmpty'); return; }
+    var btn = el('adminLoginBtn');
+    btn.disabled = true;
+    S.adminLogin(pw).then(function (res) {
+      btn.disabled = false;
+      if (!res.ok) {
+        err.hidden = false;
+        err.textContent = res.code === 'NETWORK' ? T('app.networkError') : T('admin.gateAuth');
+        return;
+      }
+      err.hidden = true;
+      err.textContent = '';
+      el('adminPw').value = '';
+      enter();
+    });
+  }
+
+  function onLogout() {
+    S.adminLogout();
+    showGate();
+    U.toast(T('admin.logoutToast'));
+  }
 
   /* ---------------- 요약 카드 ---------------- */
   function renderStats() {
@@ -15822,9 +16091,15 @@ window.UG_SEED = {
   function onStockInput(e) {
     var input = e.target;
     if (!input || input.tagName !== 'INPUT' || !input.dataset.pool) return;
-    S.updateStock(input.dataset.pool, input.dataset.size, input.value);
-    refreshStockNumbers();
-    document.dispatchEvent(new CustomEvent('ug:dataChanged'));
+    S.updateStock(input.dataset.pool, input.dataset.size, input.value).then(function (res) {
+      if (!res.ok) {
+        handleAuthFail(res);
+        U.toast(res.message || T('admin.toastSaveFailed'), 'error');
+        if (!authed && res.code === 'AUTH') return;
+      }
+      refreshStockNumbers();
+      document.dispatchEvent(new CustomEvent('ug:dataChanged'));
+    });
   }
 
   function onStockClick(e) {
@@ -15836,13 +16111,14 @@ window.UG_SEED = {
     U.confirm(T('admin.confirmDelete', { name: I.poolName(pool.name) }), { danger: true, okText: T('admin.confirmDeleteOk') })
       .then(function (yes) {
         if (!yes) return;
-        var res = S.deletePool(id);
-        if (!res.ok) { U.toast(res.message, 'error'); return; }
-        renderStock();
-        renderStats();
-        renderFilters();
-        document.dispatchEvent(new CustomEvent('ug:dataChanged'));
-        U.toast(T('admin.toastDeleted'));
+        S.deletePool(id).then(function (res) {
+          if (!res.ok) { handleAuthFail(res); U.toast(res.message, 'error'); return; }
+          renderStock();
+          renderStats();
+          renderFilters();
+          document.dispatchEvent(new CustomEvent('ug:dataChanged'));
+          U.toast(T('admin.toastDeleted'));
+        });
       });
   }
 
@@ -15850,19 +16126,20 @@ window.UG_SEED = {
   function onAddPool(e) {
     e.preventDefault();
     var f = e.target;
-    var res = S.addPool({
+    S.addPool({
       college: f.college.value,
       name: f.name.value,
       major: f.major.value,
       S: f.S.value, M: f.M.value, L: f.L.value, XL: f.XL.value
+    }).then(function (res) {
+      if (!res.ok) { handleAuthFail(res); U.toast(res.message, 'error'); return; }
+      f.reset();
+      renderStock();
+      renderStats();
+      renderFilters();
+      document.dispatchEvent(new CustomEvent('ug:dataChanged'));
+      U.toast(T('admin.toastAdded'), 'ok');
     });
-    if (!res.ok) { U.toast(res.message, 'error'); return; }
-    f.reset();
-    renderStock();
-    renderStats();
-    renderFilters();
-    document.dispatchEvent(new CustomEvent('ug:dataChanged'));
-    U.toast(T('admin.toastAdded'), 'ok');
   }
 
   /* ---------------- 재고 CSV ---------------- */
@@ -15910,11 +16187,12 @@ window.UG_SEED = {
           S: row[iS], M: row[iM], L: row[iL], XL: row[iXL]
         });
       }
-      var res = S.importPools(parsed, 'merge');
-      if (!res.ok) { U.toast(res.message, 'error'); return; }
-      renderStock(); renderStats(); renderFilters();
-      document.dispatchEvent(new CustomEvent('ug:dataChanged'));
-      U.toast(T('admin.toastCsvApplied', { added: res.added, updated: res.updated }), 'ok');
+      S.importPools(parsed).then(function (res) {
+        if (!res.ok) { handleAuthFail(res); U.toast(res.message, 'error'); return; }
+        renderStock(); renderStats(); renderFilters();
+        document.dispatchEvent(new CustomEvent('ug:dataChanged'));
+        U.toast(T('admin.toastCsvApplied', { added: res.added, updated: res.updated }), 'ok');
+      });
     };
     reader.readAsText(file, 'utf-8');
   }
@@ -15986,11 +16264,12 @@ window.UG_SEED = {
     U.confirm(T('admin.confirmCancel', { code: code }), { danger: true, okText: T('admin.confirmCancelOk') })
       .then(function (yes) {
         if (!yes) return;
-        var res = S.cancelApp(code);
-        if (!res.ok) { U.toast(res.message, 'error'); return; }
-        renderApps(); renderStats(); refreshStockNumbers();
-        document.dispatchEvent(new CustomEvent('ug:dataChanged'));
-        U.toast(T('admin.toastCanceled', { code: code }));
+        S.cancelApp(code).then(function (res) {
+          if (!res.ok) { handleAuthFail(res); U.toast(res.message, 'error'); return; }
+          renderApps(); renderStats(); refreshStockNumbers();
+          document.dispatchEvent(new CustomEvent('ug:dataChanged'));
+          U.toast(T('admin.toastCanceled', { code: code }));
+        });
       });
   }
 
@@ -16083,12 +16362,13 @@ window.UG_SEED = {
   function onRosterAdd(e) {
     e.preventDefault();
     var f = e.target;
-    var res = S.addRoster({ dept: f.dept.value, studentNo: f.studentNo.value, name: f.name.value });
-    if (!res.ok) { U.toast(res.message, 'error'); return; }
-    f.studentNo.value = '';
-    f.name.value = '';
-    renderRoster();
-    U.toast(T('admin.toastRosterAdded'), 'ok');
+    S.addRoster({ dept: f.dept.value, studentNo: f.studentNo.value, name: f.name.value }).then(function (res) {
+      if (!res.ok) { handleAuthFail(res); U.toast(res.message, 'error'); return; }
+      f.studentNo.value = '';
+      f.name.value = '';
+      renderRoster();
+      U.toast(T('admin.toastRosterAdded'), 'ok');
+    });
   }
 
   function onRosterClick(e) {
@@ -16100,9 +16380,11 @@ window.UG_SEED = {
     U.confirm(T('admin.confirmRosterDelete', { name: entry.name, no: entry.studentNo }), { danger: true, okText: T('admin.confirmRosterDeleteOk') })
       .then(function (yes) {
         if (!yes) return;
-        S.removeRoster(id);
-        renderRoster();
-        U.toast(T('admin.toastRosterDeleted'));
+        S.removeRoster(id).then(function (res) {
+          if (!res.ok) { handleAuthFail(res); U.toast(res.message || T('admin.toastSaveFailed'), 'error'); return; }
+          renderRoster();
+          U.toast(T('admin.toastRosterDeleted'));
+        });
       });
   }
 
@@ -16146,10 +16428,11 @@ window.UG_SEED = {
         if (!name || !no) continue;
         parsed.push({ dept: String(row[iDept] || '').trim(), studentNo: no, name: name });
       }
-      var res = S.importRoster(parsed, 'merge');
-      if (!res.ok) { U.toast(res.message, 'error'); return; }
-      renderRoster();
-      U.toast(T('admin.toastRosterImported', { added: res.added, skipped: res.skipped }), 'ok');
+      S.importRoster(parsed, 'merge').then(function (res) {
+        if (!res.ok) { handleAuthFail(res); U.toast(res.message, 'error'); return; }
+        renderRoster();
+        U.toast(T('admin.toastRosterImported', { added: res.added, skipped: res.skipped }), 'ok');
+      });
     };
     reader.readAsText(file, 'utf-8');
   }
@@ -16160,6 +16443,9 @@ window.UG_SEED = {
   }
 
   function init() {
+    el('adminLoginForm').addEventListener('submit', onLogin);
+    el('adminLogout').addEventListener('click', onLogout);
+
     el('stockBody').addEventListener('change', onStockInput);
     el('stockBody').addEventListener('click', onStockClick);
     el('addPoolForm').addEventListener('submit', onAddPool);
@@ -16172,15 +16458,22 @@ window.UG_SEED = {
       U.confirm(T('admin.confirmStockReset'), { okText: T('admin.confirmStockResetOk') })
         .then(function (yes) {
           if (!yes) return;
-          var pools = global.UG_SEED.pools;
-          pools.forEach(function (p) {
-            var cur = S.getPool(p.id);
-            if (cur) SIZES.forEach(function (z) { S.updateStock(p.id, z, p.stock[z]); });
-            else S.addPool({ college: p.college, name: p.name, major: p.majors.join(','), S: p.stock.S, M: p.stock.M, L: p.stock.L, XL: p.stock.XL });
+          var chain = Promise.resolve();
+          global.UG_SEED.pools.forEach(function (p) {
+            chain = chain.then(function () {
+              return S.savePool({
+                id: p.id, college: p.college, name: p.name, abbr: p.abbr, majors: p.majors,
+                note: p.note || '', noteEn: p.noteEn || '',
+                stock: { S: p.stock.S, M: p.stock.M, L: p.stock.L, XL: p.stock.XL }
+              });
+            });
           });
-          renderStock(); renderStats(); renderFilters();
-          document.dispatchEvent(new CustomEvent('ug:dataChanged'));
-          U.toast(T('admin.toastStockReset'), 'ok');
+          chain.then(function () { return S.loadAdmin(); }).then(function (res) {
+            if (!res || !res.ok) { handleAuthFail(res); return; }
+            renderAll();
+            document.dispatchEvent(new CustomEvent('ug:dataChanged'));
+            U.toast(T('admin.toastStockReset'), 'ok');
+          });
         });
     });
 
@@ -16203,36 +16496,56 @@ window.UG_SEED = {
       U.confirm(T('admin.confirmRosterClear'), { danger: true, okText: T('admin.confirmRosterClearOk') })
         .then(function (yes) {
           if (!yes) return;
-          S.clearRoster();
-          renderRoster();
-          if (global.StudentView) global.StudentView.relabel();
-          U.toast(T('admin.toastRosterCleared'));
+          S.clearRoster().then(function (res) {
+            if (!res.ok) { handleAuthFail(res); U.toast(res.message || T('admin.toastSaveFailed'), 'error'); return; }
+            renderRoster();
+            if (global.StudentView) global.StudentView.relabel();
+            U.toast(T('admin.toastRosterCleared'));
+          });
         });
     });
     el('setRoster').addEventListener('change', function () {
-      S.setSetting('rosterCheck', this.checked);
-      renderRoster();
-      if (global.StudentView) global.StudentView.relabel();
-      U.toast(this.checked ? T('admin.toastRosterCheckOn') : T('admin.toastRosterCheckOff'));
+      var checked = this.checked;
+      S.setSetting('rosterCheck', checked).then(function (res) {
+        if (!res.ok) {
+          handleAuthFail(res);
+          el('setRoster').checked = !checked;
+          U.toast(res.message || T('admin.toastSaveFailed'), 'error');
+          return;
+        }
+        renderRoster();
+        if (global.StudentView) global.StudentView.relabel();
+        U.toast(checked ? T('admin.toastRosterCheckOn') : T('admin.toastRosterCheckOff'));
+      });
     });
     el('rosterSearch').addEventListener('input', renderRoster);
 
     el('setRestock').addEventListener('change', function () {
-      S.setSetting('restockOnReturn', this.checked);
-      U.toast(this.checked ? T('admin.toastRestockOn') : T('admin.toastRestockOff'));
+      var checked = this.checked;
+      S.setSetting('restockOnReturn', checked).then(function (res) {
+        if (!res.ok) {
+          handleAuthFail(res);
+          el('setRestock').checked = !checked;
+          U.toast(res.message || T('admin.toastSaveFailed'), 'error');
+          return;
+        }
+        U.toast(checked ? T('admin.toastRestockOn') : T('admin.toastRestockOff'));
+      });
     });
     el('resetAll').addEventListener('click', function () {
       U.confirm(T('admin.confirmResetAll'), { danger: true, okText: T('admin.confirmResetAllOk') })
         .then(function (yes) {
           if (!yes) return;
-          S.resetAll();
-          renderAll();
-          document.dispatchEvent(new CustomEvent('ug:dataChanged'));
-          U.toast(T('admin.toastResetAll'), 'ok');
+          S.resetAll().then(function (res) {
+            if (!res.ok) { handleAuthFail(res); U.toast(res.message || T('admin.toastSaveFailed'), 'error'); return; }
+            renderAll();
+            document.dispatchEvent(new CustomEvent('ug:dataChanged'));
+            U.toast(T('admin.toastResetAll'), 'ok');
+          });
         });
     });
 
-    renderAll();
+    showGate();
   }
 
   function renderAll() {
@@ -16247,30 +16560,35 @@ window.UG_SEED = {
 
   global.AdminView = {
     init: init,
-    refresh: function () { renderStats(); renderFilters(); renderApps(); renderRoster(); },
+    refresh: refresh,
+    refreshIfAuthed: function () {
+      if (authed && S.adminToken()) return enter();
+      return Promise.resolve(false);
+    },
     refreshStock: renderStock,
     renderAll: renderAll,
-    relabel: renderAll
+    relabel: function () { if (authed) renderAll(); }
   };
 })(window);
-
 </script>
 <script>
 /* js/app.js */
 /* =========================================================================
  * app.js — 화면 전환, QR 스캔 진입(?scan=), 화면 간 데이터 동기화
+ *   · 시작 시 산지니몰 Supabase 실시간 DB(gown_public_state)에서 학과·잔여를 불러옵니다.
  * ========================================================================= */
 (function (global) {
   'use strict';
 
   var U = global.UI;
   var I = global.I18N;
+  var S = global.Store;
 
   function T(k, v) { return I ? I.t(k, v) : k; }
 
   function setTermPill() {
     var pill = document.getElementById('termPill');
-    if (pill) pill.textContent = I ? I.term(global.Store.getTerm()) : global.Store.getTerm();
+    if (pill) pill.textContent = I ? I.term(S.getTerm()) : S.getTerm();
   }
 
   function showView(name) {
@@ -16295,10 +16613,10 @@ window.UG_SEED = {
     global.StudentView.renderStock();
     global.StudentView.renderSizes();
     global.StaffView.renderList();
-    global.AdminView.refresh();
+    if (global.AdminView.refreshIfAuthed) global.AdminView.refreshIfAuthed();
   }
 
-  function init() {
+  function boot() {
     setTermPill();
 
     global.StudentView.init();
@@ -16331,18 +16649,25 @@ window.UG_SEED = {
     var scan = params.get('scan');
     if (scan) {
       showView('staff');
-      var ok = global.StaffView.openCode(scan);
-      if (!ok) U.toast(T('app.scanNotFound'), 'error');
-      try {
-        global.history.replaceState(null, '', global.location.pathname + global.location.hash);
-      } catch (e) { /* file:// 에서는 무시 */ }
+      global.StaffView.openCode(scan).then(function (ok) {
+        if (!ok) U.toast(T('app.scanNotFound'), 'error');
+        try {
+          global.history.replaceState(null, '', global.location.pathname + global.location.hash);
+        } catch (e) { /* file:// 에서는 무시 */ }
+      });
     }
+  }
+
+  function init() {
+    S.loadPublic().then(boot, function () {
+      boot();
+      U.toast(T('app.loadFailed'), 'error');
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })(window);
-
 </script>
 </body>
 </html>
