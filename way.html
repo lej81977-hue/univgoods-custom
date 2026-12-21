@@ -140,11 +140,29 @@
   .ov-title { font-size: 13.5px; font-weight: 800; margin: 0 0 2px; }
   .ov-sub { font-size: 12.5px; color: var(--muted); margin: 0; line-height: 1.45; }
 
+  /* 한국어 단어 중간 줄바꿈 방지 (세원빌/딩, 증/정, 화/면 등) */
+  body, .dialog-title, .dialog-desc, .tip-box, .clear-title, .clear-addr, .reward-ttl, .reward-sub, .reward-note, .ov-title, .ov-sub, .stamp-hint {
+    word-break: keep-all; overflow-wrap: break-word;
+  }
+
   .clear-box { display: none; background: linear-gradient(135deg, #ecfdf5 0%, #fefce8 100%); border: 2.5px solid var(--panel-border); border-radius: 14px; padding: 14px; text-align: center; }
   .clear-box.is-open { display: block; }
   .clear-badge { display: inline-block; background: var(--amber); color: #fff; border: 2px solid var(--panel-border); border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 800; margin-bottom: 8px; }
   .clear-title { font-size: 18px; font-weight: 800; margin: 0 0 6px; }
-  .clear-addr { font-size: 13px; color: var(--muted); margin: 0 0 12px; line-height: 1.5; }
+  .clear-addr { font-size: 13px; color: var(--muted); margin: 0 0 10px; line-height: 1.5; }
+  .live-clock { display: inline-flex; align-items: center; justify-content: center; margin: 0 0 12px; padding: 5px 13px; background: #fff; border: 2px solid var(--panel-border); border-radius: 999px; font-size: 13px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; box-shadow: var(--shadow-sm); white-space: nowrap; }
+  .sticker-verify { margin: 0 0 12px; }
+  .stamp-btn { width: 100%; min-height: 52px; padding: 11px 14px; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--mint); color: #fff; border: 2.5px solid var(--panel-border); border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 3px 0 var(--panel-border); transition: transform 0.08s ease, background 0.15s ease; }
+  .stamp-btn:active { transform: translateY(3px); box-shadow: none; }
+  .stamp-btn.is-armed { background: var(--amber); animation: stampArm 0.9s ease-in-out infinite; }
+  @keyframes stampArm { 0%, 100% { box-shadow: 0 3px 0 var(--panel-border); } 50% { box-shadow: 0 3px 0 var(--panel-border), 0 0 0 5px rgba(245, 158, 11, 0.35); } }
+  .stamp-btn:disabled { background: #e5ebe8; color: #6b7a75; border-color: #b9c6c1; box-shadow: none; cursor: not-allowed; transform: none; animation: none; }
+  .stamp-hint { margin: 7px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+  .stamp-done { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; margin: 0 0 10px; padding: 10px 12px; background: #ecfdf5; color: #065f46; border: 3px solid #059669; border-radius: 12px; box-shadow: inset 0 0 0 2px #fff, 0 3px 0 #065f46; transform: rotate(-1.2deg); }
+  .stamp-done[hidden] { display: none; }
+  .stamp-main { font-size: 16px; font-weight: 900; letter-spacing: -0.01em; }
+  .stamp-sub { font-size: 13px; font-weight: 800; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+  .nb { white-space: nowrap; }
   .clear-actions { display: grid; grid-template-columns: 1fr; gap: 8px; }
   .link-btn { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; border: 2.5px solid var(--panel-border); border-radius: 12px; font-size: 14px; font-weight: 800; padding: 10px 14px; box-shadow: 0 3px 0 var(--panel-border); cursor: pointer; }
   .link-btn.kakao { background: #fee500; color: #181600; }
@@ -320,9 +338,10 @@
         </button>
 
         <div class="clear-box" id="clearBox">
-          <span class="clear-badge pixel">도착 완료!</span>
+          <span class="clear-badge pixel" id="cBadge">도착 완료!</span>
           <h3 class="clear-title" id="cTitle">🎉 유니브굿즈 2층 도착!</h3>
           <p class="clear-addr" id="cAddr"></p>
+          <div class="live-clock pixel" id="liveClock" aria-label="현재 날짜와 시각"><span id="liveClockText">🕒 ----.--.-- --:--:--</span></div>
           <div class="reward-card" id="rewardCard">
             <div class="reward-head">
               <span class="reward-tag" id="rTag">🎁 완주 리워드</span>
@@ -336,6 +355,17 @@
               </div>
             </div>
             <p class="reward-note" id="rNote">* 리워드는 매장 방문 시 사장님 확인 후 제공됩니다. (1일 1회)</p>
+          </div>
+          <div class="sticker-verify">
+            <div class="stamp-done" id="stampDone" role="status" aria-live="polite" hidden>
+              <span class="stamp-main" id="stampMain"></span>
+              <span class="stamp-sub" id="stampSub"></span>
+            </div>
+            <button type="button" class="stamp-btn" id="btnStamp">
+              <span aria-hidden="true">🧑‍🍳</span>
+              <span id="btnStampText">사장님 확인 · 스티커 증정 완료</span>
+            </button>
+            <p class="stamp-hint" id="stampHint"></p>
           </div>
           <div class="clear-actions">
             <a class="link-btn kakao" href="https://place.map.kakao.com/1714175794" target="_blank" rel="noopener" id="cKakao">📍 카카오맵에서 열기</a>
@@ -375,7 +405,7 @@
       prev: "이전",
       mapShort: "카카오맵",
       cTitle: "🎉 유니브굿즈 2층 도착!",
-      cAddr: "누구나홀딱반한닭 · 바른해인한의원 지나 2층!<br>부산 금정구 금강로194번길 7-3 (세원빌딩 2층 201호)",
+      cAddr: "누구나홀딱반한닭 · 바른해인한의원 지나 2층!<br>부산 금정구 금강로194번길 7-3 <span class=\"nb\">(세원빌딩 2층 201호)</span>",
       cKakao: "📍 카카오맵으로 위치 확인",
       replay: "🔄 처음부터 다시 보기",
       toastGain: "+20P 획득!",
@@ -384,6 +414,12 @@
       r1Title: "도착 시 산지니 스티커 1매 증정",
       r1Sub: "매장 방문 후 카운터에 이 완주 화면을 보여 주세요!",
       rNote: "* 리워드는 매장 방문 시 사장님 확인 후 제공됩니다. (1일 1회)",
+      clearBadge: "도착 완료!",
+      stampIdle: "사장님 확인 · 스티커 증정 완료",
+      stampArmed: "한 번 더 누르면 증정 완료!",
+      stampDoneBtn: "오늘 증정 완료 · 내일 다시 가능",
+      stampDoneMain: "✅ 오늘 증정 완료",
+      stampHint: "손님 화면을 확인한 사장님이 직접 눌러 주세요. (1일 1회)",
       map: {
         gate: "📍 부산대 정문",
         youth: "젊음의거리",
@@ -461,6 +497,12 @@
       r1Title: "Free Sanjini Sticker on Arrival",
       r1Sub: "Show this screen at the counter when you visit the store!",
       rNote: "* Rewards are provided upon staff verification in-store. (1 per day)",
+      clearBadge: "ARRIVED!",
+      stampIdle: "Staff Verified · Mark Sticker Given",
+      stampArmed: "Tap again to confirm!",
+      stampDoneBtn: "Sticker Given Today · Back Tomorrow",
+      stampDoneMain: "✅ Sticker Given Today",
+      stampHint: "Store staff: tap after checking the guest's screen. (1 per day)",
       map: {
         gate: "📍 PNU Main Gate",
         youth: "Youth St.",
@@ -694,6 +736,109 @@
 
   function $(id) { return document.getElementById(id); }
 
+  /* ---------- 1일 1회 스티커 증정 확인 (실시간 시계 + 사장님 2단계 확인 도장) ---------- */
+  var STICKER_KEY = "univgoodsStickerGiven";
+  var stampArmed = false;
+  var stampArmTimer = null;
+
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function dateKey(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+
+  function readStickerState() {
+    try {
+      var raw = localStorage.getItem(STICKER_KEY);
+      if (!raw) return null;
+      var st = JSON.parse(raw);
+      if (!st || typeof st.date !== "string" || typeof st.code !== "string") return null;
+      return st;
+    } catch (e) { return null; }
+  }
+
+  function makeCode(len) {
+    var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    var out = "";
+    var rnd = null;
+    try {
+      if (window.crypto && window.crypto.getRandomValues) rnd = window.crypto.getRandomValues(new Uint8Array(len));
+    } catch (e) { rnd = null; }
+    for (var i = 0; i < len; i++) {
+      var v = rnd ? rnd[i] : Math.floor(Math.random() * 256);
+      out += chars.charAt(v % chars.length);
+    }
+    return "#" + out;
+  }
+
+  function resetStampArm() {
+    if (stampArmTimer) { clearTimeout(stampArmTimer); stampArmTimer = null; }
+    stampArmed = false;
+  }
+
+  function updateStampUI() {
+    var d = DATA[lang];
+    var st = readStickerState();
+    var given = !!(st && st.date === dateKey(new Date()));
+    var btn = $("btnStamp");
+    var txt = $("btnStampText");
+    var done = $("stampDone");
+    $("stampHint").textContent = d.stampHint;
+    if (given) {
+      resetStampArm();
+      btn.disabled = true;
+      btn.classList.remove("is-armed");
+      txt.textContent = d.stampDoneBtn;
+      $("stampMain").textContent = d.stampDoneMain;
+      $("stampSub").textContent = "· " + st.date.slice(5, 7) + "/" + st.date.slice(8, 10) + " " + String(st.time || "").slice(0, 5) + " (" + st.code + ")";
+      done.hidden = false;
+    } else {
+      btn.disabled = false;
+      btn.classList.toggle("is-armed", stampArmed);
+      txt.textContent = stampArmed ? d.stampArmed : d.stampIdle;
+      done.hidden = true;
+    }
+  }
+
+  function confirmSticker() {
+    var now = new Date();
+    var st = {
+      date: dateKey(now),
+      time: pad2(now.getHours()) + ":" + pad2(now.getMinutes()) + ":" + pad2(now.getSeconds()),
+      code: makeCode(4)
+    };
+    try { localStorage.setItem(STICKER_KEY, JSON.stringify(st)); } catch (e) {}
+    resetStampArm();
+    beep("ok");
+    updateStampUI();
+  }
+
+  $("btnStamp").addEventListener("click", function () {
+    var st = readStickerState();
+    if (st && st.date === dateKey(new Date())) { updateStampUI(); return; }
+    if (!stampArmed) {
+      // 1단계: 실수 방지용 확인 대기 (6초 안에 한 번 더 누르면 확정)
+      stampArmed = true;
+      if (stampArmTimer) clearTimeout(stampArmTimer);
+      stampArmTimer = setTimeout(function () { stampArmed = false; stampArmTimer = null; updateStampUI(); }, 6000);
+      updateStampUI();
+    } else {
+      confirmSticker();
+    }
+  });
+
+  var clockDate = dateKey(new Date());
+  function tickClock() {
+    var now = new Date();
+    $("liveClockText").textContent = "🕒 " + dateKey(now).replace(/-/g, ".") + " " + pad2(now.getHours()) + ":" + pad2(now.getMinutes()) + ":" + pad2(now.getSeconds());
+    var ds = dateKey(now);
+    if (ds !== clockDate) {
+      // 자정이 지나면 1일 1회 규칙이 새 날짜로 초기화된다
+      clockDate = ds;
+      resetStampArm();
+      updateStampUI();
+    }
+  }
+  tickClock();
+  setInterval(tickClock, 250);
+
   function render() {
     var d = DATA[lang];
     var s = d.stages[stage];
@@ -736,8 +881,10 @@
       $("btnNext").style.display = "flex";
       $("btnNextText").textContent = s.nextLabel;
       $("clearBox").classList.remove("is-open");
+      if (stampArmed) { resetStampArm(); updateStampUI(); }
     } else {
       $("btnNext").style.display = "none";
+      $("cBadge").textContent = d.clearBadge;
       $("cTitle").textContent = d.cTitle;
       $("cAddr").innerHTML = d.cAddr;
       $("rTag").textContent = d.rTag;
@@ -748,6 +895,7 @@
       $("cKakao").textContent = d.cKakao;
       $("btnReplay").textContent = d.replay;
       $("clearBox").classList.add("is-open");
+      updateStampUI();
     }
 
     $("btnPrev").disabled = stage === 0;
