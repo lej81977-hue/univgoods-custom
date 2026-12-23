@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>부산대학교 방문을 환영합니다 · Welcome to Pusan National University</title>
+<meta name="description" content="부산대학교 방문을 환영합니다. 한국어 · English · 日本語 · Français · Deutsch 환영 인사와 산지니가 반갑게 인사하는 환영 영상.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://sanjinimall.com/welcome.html">
+<meta name="theme-color" content="#EAF6FF">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+
+<!-- Open Graph -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="유니브굿즈">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="부산대학교 방문을 환영합니다 · Welcome to Pusan National University">
+<meta property="og:description" content="산지니가 반갑게 인사드려요. 한국어 · English · 日本語 · Français · Deutsch 로 보는 부산대 환영 인사와 산지니 환영 영상.">
+<meta property="og:url" content="https://sanjinimall.com/welcome.html">
+<meta property="og:image" content="https://sanjinimall.com/assets/img/welcome-og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="부산대학교 방문을 환영합니다 — 시계탑 앞 산지니 탈인형">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="부산대학교 방문을 환영합니다 · Welcome to Pusan National University">
+<meta name="twitter:description" content="산지니가 반갑게 인사드려요. 한국어 · English · 日本語 · Français · Deutsch 환영 인사와 산지니 환영 영상.">
+<meta name="twitter:image" content="https://sanjinimall.com/assets/img/welcome-og.jpg">
+
+<style>
+  :root {
+    --ink: #14335A;
+    --blue: #2F9BE3;
+    --blue-deep: #1B7FD0;
+    --mint: #35B7A9;
+    --yellow: #FFD23F;
+    --slate: #3F5E7E;
+    --muted: #7190AE;
+    --sky: #EAF6FF;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    color: var(--ink);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", "Malgun Gothic", "Hiragino Sans", "Yu Gothic UI", "Segoe UI", "Helvetica Neue", Arial, "Liberation Sans", "Noto Sans", "DejaVu Sans", sans-serif;
+    background-color: #F3FAFF;
+    background-image:
+      radial-gradient(38rem 38rem at 106% -10%, rgba(47, 155, 227, .17), transparent 62%),
+      radial-gradient(28rem 28rem at -14% 36%, rgba(53, 183, 169, .14), transparent 62%),
+      radial-gradient(32rem 32rem at 104% 98%, rgba(255, 210, 63, .20), transparent 62%),
+      linear-gradient(180deg, #EAF6FF 0%, #F5FAFF 46%, #FFFFFF 100%);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .page {
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: calc(22px + env(safe-area-inset-top)) 20px calc(26px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  /* 언어 선택 */
+  .langs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    max-width: 280px;      /* 폰에서는 3+2 로 균형 있게 줄바꿈 */
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 680px) {
+    .langs { max-width: none; }
+  }
+  .lang {
+    appearance: none;
+    -webkit-appearance: none;
+    margin: 0;
+    border: 1.5px solid rgba(47, 155, 227, .30);
+    background: rgba(255, 255, 255, .74);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: .01em;
+    line-height: 1;
+    min-height: 36px;
+    padding: 9px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .08s ease;
+  }
+  .lang:hover { background: #fff; border-color: rgba(47, 155, 227, .6); }
+  .lang:active { transform: scale(.97); }
+  .lang[aria-pressed="true"] {
+    background: linear-gradient(135deg, #2F9BE3, #1B7FD0);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 6px 14px -6px rgba(27, 127, 208, .75);
+  }
+  .lang:focus-visible { outline: 2.5px solid var(--ink); outline-offset: 2px; }
+
+  /* 인사 문안 */
+  .hero { margin-top: 20px; }
+  h1 {
+    margin: 0;
+    font-size: clamp(28px, 8.4vw, 38px);
+    line-height: 1.24;
+    font-weight: 800;
+    letter-spacing: -.015em;
+    color: var(--ink);
+    white-space: pre-line;
+    word-break: keep-all;
+    text-wrap: balance;
+  }
+  .sub {
+    margin: 12px 0 0;
+    font-size: 15.5px;
+    line-height: 1.6;
+    font-weight: 500;
+    color: var(--slate);
+    word-break: keep-all;
+    text-wrap: balance;
+  }
+
+  .dots {
+    display: flex;
+    gap: 8px;
+    margin: 18px 0 0;
+  }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; display: block; }
+  .dots i:nth-child(1) { background: var(--blue); }
+  .dots i:nth-child(2) { background: var(--mint); }
+  .dots i:nth-child(3) { background: var(--yellow); }
+
+  /* 영상 카드 */
+  .stage { margin-top: 16px; width: 100%; display: flex; justify-content: center; }
+  .video-card {
+    width: min(100%, 404px);
+    padding: 6px;
+    border-radius: 30px;
+    background: #fff;
+    box-shadow: 0 24px 44px -20px rgba(20, 51, 90, .45), 0 4px 14px rgba(20, 51, 90, .10);
+  }
+  .video-inner {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 9 / 16;
+    border-radius: 24px;
+    overflow: hidden;
+    background: var(--sky);
+  }
+  .video-inner video {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: var(--sky);
+  }
+
+  .foot {
+    margin-top: 20px;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: .02em;
+    color: var(--muted);
+    text-decoration: none;
+    border-radius: 8px;
+    padding: 4px 8px;
+  }
+  .foot:hover { color: var(--blue-deep); text-decoration: underline; }
+  .foot:focus-visible { outline: 2.5px solid var(--ink); outline-offset: 2px; }
+
+  /* 데스크톱: 한 화면에 들어오도록 영상 높이를 뷰포트에 맞춤 */
+  @media (min-width: 720px) and (min-height: 620px) {
+    .video-card { width: min(100%, calc((100dvh - 340px) * 0.5625 + 12px)); }
+    h1 { font-size: 38px; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <nav aria-label="Language">
+    <ul class="langs">
+      <li><button type="button" class="lang" data-lang="ko" lang="ko" aria-pressed="true">한국어</button></li>
+      <li><button type="button" class="lang" data-lang="en" lang="en" aria-pressed="false">English</button></li>
+      <li><button type="button" class="lang" data-lang="ja" lang="ja" aria-pressed="false">日本語</button></li>
+      <li><button type="button" class="lang" data-lang="fr" lang="fr" aria-pressed="false">Français</button></li>
+      <li><button type="button" class="lang" data-lang="de" lang="de" aria-pressed="false">Deutsch</button></li>
+    </ul>
+  </nav>
+
+  <header class="hero">
+    <h1 id="headline">부산대학교
+방문을 환영합니다</h1>
+    <p class="sub" id="subline">산지니가 반갑게 인사드려요. 부산에서 좋은 시간 보내세요!</p>
+  </header>
+
+  <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <section class="stage" aria-label="Sanjini welcome video">
+    <div class="video-card">
+      <div class="video-inner">
+        <video id="video" width="720" height="1280" autoplay muted loop playsinline preload="metadata"
+               poster="assets/img/welcome-ko-poster.jpg" src="assets/video/welcome-ko.mp4"
+               aria-label="부산대학교 방문을 환영합니다 — 시계탑 앞 산지니 탈인형과 학위복 입은 산지니 인형이 인사하는 환영 영상">
+          <p>부산대학교 방문을 환영합니다. Welcome to Pusan National University.</p>
+        </video>
+      </div>
+    </div>
+  </section>
+
+  <a class="foot" href="https://sanjinimall.com" rel="noopener">유니브굿즈 · sanjinimall.com</a>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var LANGS = ['ko', 'en', 'ja', 'fr', 'de'];
+  var I18N = {
+    ko: {
+      title: '부산대학교 방문을 환영합니다 · Welcome to Pusan National University',
+      headline: '부산대학교\n방문을 환영합니다',
+      subline: '산지니가 반갑게 인사드려요. 부산에서 좋은 시간 보내세요!',
+      video: 'assets/video/welcome-ko.mp4',
+      poster: 'assets/img/welcome-ko-poster.jpg',
+      alt: '부산대학교 방문을 환영합니다 — 시계탑 앞 산지니 탈인형과 학위복 입은 산지니 인형이 인사하는 환영 영상'
+    },
+    en: {
+      title: 'Welcome to Pusan National University · 부산대학교 방문을 환영합니다',
+      headline: 'Welcome to\nPusan National University',
+      subline: 'Sanjini is happy to see you. Enjoy your stay in Busan!',
+      video: 'assets/video/welcome-en.mp4',
+      poster: 'assets/img/welcome-en-poster.jpg',
+      alt: 'Welcome to Pusan National University — Sanjini mascots greeting you in front of the campus clock tower'
+    },
+    ja: {
+      title: '釜山大学校へようこそ · Welcome to Pusan National University',
+      headline: '釜山大学校へ\nようこそ',
+      subline: 'サンジニがお出迎えします。釜山でのひとときをお楽しみください。',
+      video: 'assets/video/welcome-ja.mp4',
+      poster: 'assets/img/welcome-ja-poster.jpg',
+      alt: '釜山大学校へようこそ — 時計塔の前に立つサンジニの着ぐるみと、学位服を着たサンジニのぬいぐるみの歓迎映像'
+    },
+    fr: {
+      title: 'Bienvenue à l’Université nationale de Pusan · Welcome to Pusan National University',
+      headline: 'Bienvenue à\nl’Université nationale de Pusan',
+      subline: 'Sanjini est ravi de vous accueillir. Bon séjour à Busan !',
+      video: 'assets/video/welcome-fr.mp4',
+      poster: 'assets/img/welcome-fr-poster.jpg',
+      alt: 'Bienvenue à l’Université nationale de Pusan — les mascottes Sanjini vous accueillent devant la tour de l’horloge du campus'
+    },
+    de: {
+      title: 'Willkommen an der Nationaluniversität Pusan · Welcome to Pusan National University',
+      headline: 'Willkommen an der\nNationaluniversität Pusan',
+      subline: 'Sanjini freut sich auf Sie. Genießen Sie Ihre Zeit in Busan!',
+      video: 'assets/video/welcome-de.mp4',
+      poster: 'assets/img/welcome-de-poster.jpg',
+      alt: 'Willkommen an der Nationaluniversität Pusan — die Sanjini-Maskottchen begrüßen Sie vor dem Uhrenturm des Campus'
+    }
+  };
+
+  var h1 = document.getElementById('headline');
+  var subline = document.getElementById('subline');
+  var video = document.getElementById('video');
+  var btns = Array.prototype.slice.call(document.querySelectorAll('.lang'));
+  var loaded = 'ko';   // HTML에 기본으로 박혀 있는 영상
+
+  function pickLang() {
+    var q = '';
+    try { q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); } catch (e) {}
+    if (LANGS.indexOf(q) !== -1) return q;
+    var list = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || 'ko'];
+    for (var i = 0; i < list.length; i++) {
+      var code = String(list[i] || '').toLowerCase().split('-')[0];
+      if (LANGS.indexOf(code) !== -1) return code;
+    }
+    return 'ko';
+  }
+
+  function setLang(code, updateUrl) {
+    if (LANGS.indexOf(code) === -1) code = 'ko';
+    var d = I18N[code];
+    document.documentElement.lang = code;
+    document.title = d.title;
+    h1.textContent = d.headline;
+    subline.textContent = d.subline;
+    btns.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-lang') === code ? 'true' : 'false');
+    });
+    if (loaded !== code) {
+      loaded = code;
+      video.poster = d.poster;
+      video.src = d.video;
+      video.setAttribute('aria-label', d.alt);
+      try { video.load(); } catch (e) {}
+    }
+    try {
+      var p = video.play();
+      if (p && typeof p.catch === 'function') p.catch(function () {});
+    } catch (e) {}
+    if (updateUrl) {
+      try {
+        var url = new URL(location.href);
+        if (code === 'ko') url.searchParams.delete('lang');
+        else url.searchParams.set('lang', code);
+        var qs = url.searchParams.toString();
+        history.replaceState(null, '', url.pathname + (qs ? '?' + qs : '') + url.hash);
+      } catch (e) {}
+    }
+  }
+
+  btns.forEach(function (b) {
+    b.addEventListener('click', function () { setLang(b.getAttribute('data-lang'), true); });
+  });
+
+  setLang(pickLang(), false);
+})();
+</script>
+</body>
+</html>
