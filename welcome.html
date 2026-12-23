@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>부산대학교 방문을 환영합니다 · Welcome to Pusan National University</title>
-<meta name="description" content="부산대학교 방문을 환영합니다. 한국어 · English · 日本語 · Français · Deutsch 환영 인사와 산지니가 반갑게 인사하는 환영 영상.">
+<meta name="description" content="부산대학교 방문을 환영합니다. 한국어 · English · 日本語 · 中文 · Français · Deutsch · Русский 환영 인사와 산지니가 반갑게 인사하는 환영 영상.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://sanjinimall.com/welcome.html">
 <meta name="theme-color" content="#EAF6FF">
@@ -17,7 +17,7 @@
 <meta property="og:site_name" content="유니브굿즈">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="부산대학교 방문을 환영합니다 · Welcome to Pusan National University">
-<meta property="og:description" content="산지니가 반갑게 인사드려요. 한국어 · English · 日本語 · Français · Deutsch 로 보는 부산대 환영 인사와 산지니 환영 영상.">
+<meta property="og:description" content="산지니가 반갑게 인사드려요. 한국어 · English · 日本語 · 中文 · Français · Deutsch · Русский 로 보는 부산대 환영 인사와 산지니 환영 영상.">
 <meta property="og:url" content="https://sanjinimall.com/welcome.html">
 <meta property="og:image" content="https://sanjinimall.com/assets/img/welcome-og.jpg">
 <meta property="og:image:width" content="1200">
@@ -25,7 +25,7 @@
 <meta property="og:image:alt" content="부산대학교 방문을 환영합니다 — 시계탑 앞 산지니 탈인형">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="부산대학교 방문을 환영합니다 · Welcome to Pusan National University">
-<meta name="twitter:description" content="산지니가 반갑게 인사드려요. 한국어 · English · 日本語 · Français · Deutsch 환영 인사와 산지니 환영 영상.">
+<meta name="twitter:description" content="산지니가 반갑게 인사드려요. 한국어 · English · 日本語 · 中文 · Français · Deutsch · Русский 환영 인사와 산지니 환영 영상.">
 <meta name="twitter:image" content="https://sanjinimall.com/assets/img/welcome-og.jpg">
 
 <style>
@@ -91,13 +91,13 @@
     flex-wrap: wrap;
     justify-content: center;
     gap: 8px;
-    max-width: 280px;      /* 폰에서는 3+2 로 균형 있게 줄바꿈 */
+    max-width: 320px;      /* 폰에서는 7개를 4+3 으로 균형 있게 줄바꿈 */
     margin: 0;
     padding: 0;
     list-style: none;
   }
   @media (min-width: 680px) {
-    .langs { max-width: none; }
+    .langs { max-width: none; width: min(calc(100vw - 32px), 660px); }
   }
   .lang {
     appearance: none;
@@ -227,8 +227,10 @@
       <li><button type="button" class="lang" data-lang="ko" lang="ko" aria-pressed="true">한국어</button></li>
       <li><button type="button" class="lang" data-lang="en" lang="en" aria-pressed="false">English</button></li>
       <li><button type="button" class="lang" data-lang="ja" lang="ja" aria-pressed="false">日本語</button></li>
+      <li><button type="button" class="lang" data-lang="zh" lang="zh" aria-pressed="false">中文</button></li>
       <li><button type="button" class="lang" data-lang="fr" lang="fr" aria-pressed="false">Français</button></li>
       <li><button type="button" class="lang" data-lang="de" lang="de" aria-pressed="false">Deutsch</button></li>
+      <li><button type="button" class="lang" data-lang="ru" lang="ru" aria-pressed="false">Русский</button></li>
     </ul>
   </nav>
 
@@ -258,7 +260,7 @@
 <script>
 (function () {
   'use strict';
-  var LANGS = ['ko', 'en', 'ja', 'fr', 'de'];
+  var LANGS = ['ko', 'en', 'ja', 'zh', 'fr', 'de', 'ru'];
   var I18N = {
     ko: {
       title: '부산대학교 방문을 환영합니다 · Welcome to Pusan National University',
@@ -287,6 +289,15 @@
       alt: '釜山大学校へようこそ — 時計塔の前に立つサンジニの着ぐるみと、釜山大学校のシンボル・校訓・校色を紹介する歓迎映像',
       soundOn: '音声オン', soundOff: '音声オフ'
     },
+    zh: {
+      title: '欢迎来到釜山大学 · Welcome to Pusan National University',
+      headline: '欢迎来到\n釜山大学',
+      subline: '热烈欢迎您的到来。\n祝您在釜山度过美好时光！',
+      video: 'assets/video/welcome-zh.mp4',
+      poster: 'assets/img/welcome-zh-poster.jpg',
+      alt: '欢迎来到釜山大学 — 钟楼前迎接访客的吉祥物，以及釜山大学校徽、校训和校色的介绍视频',
+      soundOn: '开启声音', soundOff: '关闭声音'
+    },
     fr: {
       title: 'Bienvenue à l’Université nationale de Pusan · Welcome to Pusan National University',
       headline: 'Bienvenue à\nl’Université nationale de Pusan',
@@ -304,6 +315,15 @@
       poster: 'assets/img/welcome-de-poster.jpg',
       alt: 'Willkommen an der Nationaluniversität Pusan — die Sanjini-Maskottchen vor dem Uhrenturm, die Symbole, der Leitspruch und die Farben der Universität',
       soundOn: 'Ton an', soundOff: 'Ton aus'
+    },
+    ru: {
+      title: 'Добро пожаловать в Пусанский национальный университет · Welcome to Pusan National University',
+      headline: 'Добро пожаловать\nв Пусанский национальный университет',
+      subline: 'Мы рады приветствовать вас.\nПриятного пребывания в Пусане!',
+      video: 'assets/video/welcome-ru.mp4',
+      poster: 'assets/img/welcome-ru-poster.jpg',
+      alt: 'Добро пожаловать в Пусанский национальный университет — талисманы перед университетской башней с часами, эмблема, девиз и цвета университета',
+      soundOn: 'Включить звук', soundOff: 'Выключить звук'
     }
   };
 
