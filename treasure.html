@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>산지니 보물찾기 · 유니브굿즈</title>
+<meta name="description" content="부산대 곳곳에 미니 산지니가 숨어 있어요. 인스타그램 @univ.goods 힌트를 따라가서 찾고, 카드의 QR을 찍어 유니브굿즈 매장에서 확인해 보세요!">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://sanjinimall.com/treasure.html">
+<meta name="theme-color" content="#EAF6FF">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+
+<!-- Open Graph -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="산지니 보물찾기 · 유니브굿즈">
+<meta property="og:description" content="부산대 곳곳에 미니 산지니가 숨어 있어요. 힌트를 따라가서 찾아보세요!">
+<meta property="og:url" content="https://sanjinimall.com/treasure.html">
+<meta property="og:image" content="https://sanjinimall.com/assets/img/treasure-og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="산지니가 캠퍼스에 숨었어요 — 시계탑 앞 산지니 탈인형 두 마리">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="산지니 보물찾기 · 유니브굿즈">
+<meta name="twitter:description" content="부산대 곳곳에 미니 산지니가 숨어 있어요. 힌트를 따라가서 찾아보세요!">
+<meta name="twitter:image" content="https://sanjinimall.com/assets/img/treasure-og.jpg">
+
+<style>
+  :root {
+    --ink: #14335A;
+    --blue: #2F9BE3;
+    --blue-deep: #1B7FD0;
+    --mint: #35B7A9;
+    --yellow: #FFD23F;
+    --slate: #3F5E7E;
+    --muted: #7190AE;
+    --sky: #EAF6FF;
+    --paper: #FFFFFF;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    color: var(--ink);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", "Malgun Gothic", "Hiragino Sans", "Yu Gothic UI", "Segoe UI", "Helvetica Neue", Arial, "Liberation Sans", "Noto Sans", "DejaVu Sans", sans-serif;
+    background-color: #F3FAFF;
+    background-image:
+      radial-gradient(38rem 38rem at 106% -10%, rgba(47, 155, 227, .17), transparent 62%),
+      radial-gradient(28rem 28rem at -14% 36%, rgba(53, 183, 169, .14), transparent 62%),
+      radial-gradient(32rem 32rem at 104% 98%, rgba(255, 210, 63, .20), transparent 62%),
+      linear-gradient(180deg, #EAF6FF 0%, #F5FAFF 46%, #FFFFFF 100%);
+    background-repeat: no-repeat;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .page {
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+    padding: calc(26px + env(safe-area-inset-top)) 18px calc(30px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 30px;
+  }
+
+  /* ---------- 머리말 ---------- */
+  .intro {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+    animation: rise .55s cubic-bezier(.2, .7, .2, 1) both;
+  }
+  .eyebrow {
+    margin: 0;
+    color: var(--blue);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .24em;
+    line-height: 1;
+    text-indent: .24em;
+  }
+  .rule {
+    display: block;
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--yellow);
+  }
+  .title {
+    margin: 0;
+    color: var(--ink);
+    font-size: clamp(29px, 8.6vw, 46px);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -.025em;
+    word-break: keep-all;
+  }
+  .lead {
+    margin: 2px 0 0;
+    max-width: 24em;
+    color: var(--slate);
+    font-size: clamp(14.5px, 3.9vw, 17px);
+    font-weight: 600;
+    line-height: 1.6;
+    letter-spacing: -.005em;
+    word-break: keep-all;
+  }
+
+  /* ---------- 히어로 사진 ---------- */
+  .hero {
+    width: 100%;
+    margin: 10px 0 0;
+    animation: rise .6s cubic-bezier(.2, .7, .2, 1) .08s both;
+  }
+  .hero__frame {
+    position: relative;
+    border-radius: 24px;
+    background: #fff;
+    padding: 8px;
+    box-shadow: 0 0 0 1px rgba(20, 51, 90, .04), 0 26px 44px -24px rgba(20, 51, 90, .42), 0 4px 14px rgba(20, 51, 90, .08);
+    transform: rotate(-.6deg);
+  }
+  .hero__frame::after {
+    /* 노란 테이프 한 조각 — 사진을 앨범에 붙인 느낌 */
+    content: "";
+    position: absolute;
+    top: -11px;
+    left: 50%;
+    width: 92px;
+    height: 24px;
+    margin-left: -46px;
+    border-radius: 3px;
+    background: rgba(255, 210, 63, .82);
+    box-shadow: 0 2px 4px rgba(20, 51, 90, .12);
+    transform: rotate(-2.4deg);
+  }
+  .hero__frame img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 18px;
+  }
+  .hero figcaption {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: .01em;
+    line-height: 1.5;
+    text-align: center;
+    word-break: keep-all;
+  }
+
+  /* ---------- 찾는 방법 ---------- */
+  .how {
+    width: 100%;
+    animation: rise .55s cubic-bezier(.2, .7, .2, 1) .16s both;
+  }
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 10px;
+    margin: 0 0 18px;
+  }
+  .section-title {
+    margin: 0;
+    font-size: clamp(20px, 5.4vw, 24px);
+    font-weight: 800;
+    letter-spacing: -.02em;
+    line-height: 1.3;
+    color: var(--ink);
+    word-break: keep-all;
+  }
+  .stamp {
+    display: inline-block;
+    padding: 3px 9px 4px;
+    border-radius: 8px;
+    background: var(--yellow);
+    color: var(--ink);
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    line-height: 1.1;
+    transform: rotate(-2deg);
+  }
+
+  .steps {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .step {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 0 0 22px 0;
+  }
+  .step:last-child { padding-bottom: 0; }
+  /* 이어지는 점선 길 */
+  .step::before {
+    content: "";
+    position: absolute;
+    left: 25px;
+    top: 52px;
+    bottom: 2px;
+    width: 0;
+    border-left: 2.5px dashed rgba(53, 183, 169, .45);
+  }
+  .step:last-child::before { display: none; }
+  .step__no {
+    flex: 0 0 auto;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--ink);
+    color: #fff;
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1;
+    box-shadow: 0 0 0 4px #fff, 0 0 0 6px rgba(47, 155, 227, .22), 0 8px 14px -8px rgba(20, 51, 90, .5);
+  }
+  .step:nth-child(2) .step__no { background: var(--blue-deep); }
+  .step:nth-child(3) .step__no { background: #1E9E90; }
+  .step:nth-child(4) .step__no { background: var(--ink); }
+  .step__body {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-top: 5px;
+  }
+  .step__text {
+    margin: 0;
+    color: var(--ink);
+    font-size: clamp(15.5px, 4.1vw, 17.5px);
+    font-weight: 600;
+    line-height: 1.58;
+    letter-spacing: -.008em;
+    word-break: keep-all;
+  }
+  .step__text b { font-weight: 800; }
+  .nb { white-space: nowrap; }
+  .step__text a {
+    color: var(--blue-deep);
+    font-weight: 800;
+    text-decoration: underline;
+    text-decoration-color: rgba(47, 155, 227, .45);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+  .step__text a:hover { text-decoration-color: var(--blue-deep); }
+  .step__text a:focus-visible { outline: 2.5px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+  .step__hint {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.5;
+    word-break: keep-all;
+  }
+
+  /* ---------- 혜택 안내 (확정되면 이 문단만 고치면 됩니다) ---------- */
+  .perk {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 20px;
+    border: 2px dashed rgba(20, 51, 90, .20);
+    border-radius: 20px;
+    background: linear-gradient(135deg, #FFF8DC 0%, #FFF1BB 100%);
+    box-shadow: 0 10px 22px -18px rgba(20, 51, 90, .45);
+  }
+  .perk__tag {
+    flex: 0 0 auto;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .perk__text {
+    margin: 0;
+    color: var(--ink);
+    font-size: clamp(15px, 4vw, 17px);
+    font-weight: 700;
+    line-height: 1.5;
+    letter-spacing: -.01em;
+    word-break: keep-all;
+  }
+
+  /* ---------- 주의 안내 ---------- */
+  .care {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .care li {
+    position: relative;
+    padding-left: 20px;
+    color: var(--slate);
+    font-size: clamp(13.5px, 3.6vw, 15px);
+    font-weight: 500;
+    line-height: 1.6;
+    word-break: keep-all;
+  }
+  .care li::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: .62em;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--mint);
+  }
+
+  /* ---------- QR + 이동 링크 ---------- */
+  .go {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .go__primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 50px;
+    padding: 14px 26px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #2F9BE3, #1B7FD0);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -.005em;
+    line-height: 1.2;
+    text-decoration: none;
+    box-shadow: 0 14px 24px -12px rgba(27, 127, 208, .7);
+    transition: transform .08s ease, box-shadow .18s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .go__primary:hover { box-shadow: 0 16px 26px -12px rgba(27, 127, 208, .85); }
+  .go__primary:active { transform: scale(.98); }
+  .go__primary:focus-visible { outline: 2.5px solid var(--ink); outline-offset: 3px; }
+  .go__primary small {
+    font-size: 12px;
+    font-weight: 600;
+    opacity: .88;
+  }
+
+  .go__links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+  }
+  .go__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 9px 15px;
+    border: 1.5px solid rgba(47, 155, 227, .30);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .74);
+    color: var(--ink);
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: .01em;
+    line-height: 1;
+    text-decoration: none;
+    transition: background .18s ease, border-color .18s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .go__link:hover { background: #fff; border-color: rgba(47, 155, 227, .6); }
+  .go__link:focus-visible { outline: 2.5px solid var(--ink); outline-offset: 2px; }
+
+  .share {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 4px;
+    padding: 10px 14px 10px 10px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, .72);
+    border: 1px solid rgba(47, 155, 227, .16);
+  }
+  .share img {
+    display: block;
+    width: 64px;
+    height: 64px;
+    border-radius: 8px;
+    background: #fff;
+  }
+  .share p {
+    margin: 0;
+    text-align: left;
+    color: var(--slate);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.5;
+    word-break: keep-all;
+  }
+  .share p b { display: block; color: var(--ink); font-size: 13px; font-weight: 800; }
+
+  .sign {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: .02em;
+    line-height: 1.4;
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  /* ---------- 데스크톱 ---------- */
+  @media (min-width: 880px) {
+    .page {
+      max-width: 980px;
+      padding: calc(48px + env(safe-area-inset-top)) 32px calc(48px + env(safe-area-inset-bottom));
+      gap: 40px;
+    }
+    .top {
+      width: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+      align-items: center;
+      gap: 46px;
+    }
+    .intro {
+      align-items: flex-start;
+      text-align: left;
+      gap: 14px;
+      order: 1;
+    }
+    .intro .rule { margin-left: 0; }
+    .lead { margin-top: 4px; }
+    .hero { order: 2; margin-top: 0; }
+    .hero figcaption { text-align: right; padding-right: 6px; }
+    .how {
+      max-width: 800px;
+    }
+    .steps {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 34px;
+      row-gap: 26px;
+    }
+    .step { padding-bottom: 0; }
+    .step::before { display: none; }
+    .perk { padding: 22px 26px; }
+    .care {
+      max-width: 720px;
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: center;
+      column-gap: 28px;
+      row-gap: 8px;
+      text-align: left;
+    }
+    .care li { flex: 0 1 auto; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .intro, .hero, .how { animation: none; }
+    .go__primary, .go__link { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="top">
+    <header class="intro">
+      <p class="eyebrow">SANJINI TREASURE HUNT</p>
+      <span class="rule" aria-hidden="true"></span>
+      <h1 class="title">산지니가<br>캠퍼스에 숨었어요</h1>
+      <p class="lead">부산대 곳곳에 미니 산지니가 숨어 있어요.<br>힌트를 따라가서 찾아보세요!</p>
+    </header>
+
+    <figure class="hero">
+      <div class="hero__frame">
+        <img src="assets/img/treasure-mascots.png?v=20261224" width="915" height="580"
+             alt="부산대 시계탑 앞에 선 산지니 탈인형 두 마리 — P점퍼를 입은 산지니와 학사모를 쓴 산지니">
+      </div>
+      <figcaption>부산대 시계탑 앞, 산지니가 기다리고 있어요</figcaption>
+    </figure>
+  </div>
+
+  <section class="how" aria-labelledby="howTitle">
+    <div class="section-head">
+      <h2 class="section-title" id="howTitle">찾는 방법</h2>
+      <span class="stamp">4 STEPS</span>
+    </div>
+    <ol class="steps">
+      <li class="step">
+        <span class="step__no" aria-hidden="true">1</span>
+        <div class="step__body">
+          <p class="step__text">인스타그램 <a href="https://www.instagram.com/univ.goods/" target="_blank" rel="noopener">@univ.goods</a> <span class="nb">스토리·릴스에서</span> 힌트를 확인해요.</p>
+        </div>
+      </li>
+      <li class="step">
+        <span class="step__no" aria-hidden="true">2</span>
+        <div class="step__body">
+          <p class="step__text">힌트가 가리키는 곳에서 숨은 <b class="nb">산지니(또는 산지니 카드)</b>를 찾아요.</p>
+        </div>
+      </li>
+      <li class="step">
+        <span class="step__no" aria-hidden="true">3</span>
+        <div class="step__body">
+          <p class="step__text">카드에 있는 <b>QR을 찍어요.</b></p>
+          <span class="step__hint">QR을 찍으면 지금 보고 있는 이 안내 페이지가 열려요.</span>
+        </div>
+      </li>
+      <li class="step">
+        <span class="step__no" aria-hidden="true">4</span>
+        <div class="step__body">
+          <p class="step__text">찾은 걸 가지고 <b>유니브굿즈 매장</b>에 오세요.<br>확인하고 혜택을 드려요.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <!-- 혜택 문구: 아직 확정 전입니다. 내용이 정해지면 아래 문단의 글자만 고치면 됩니다. -->
+  <section class="perk" aria-label="혜택 안내">
+    <span class="perk__tag">혜택 안내</span>
+    <p class="perk__text">찾아오신 분께 드리는 혜택은 매장에서 안내해 드려요.</p>
+  </section>
+
+  <ul class="care" aria-label="알아두세요">
+    <li>화단·계단 같은 위험한 곳에는 두지 않았어요. 사람들이 지나다니는 곳만 찾아보세요.</li>
+    <li>찾은 산지니는 소중히 다뤄 주세요.</li>
+  </ul>
+
+  <nav class="go" aria-label="매장과 채널 안내">
+    <a class="go__primary" href="way.html">매장 가는 길 <small>부산대 정문에서 도보 10분</small></a>
+    <div class="go__links">
+      <a class="go__link" href="https://www.instagram.com/univ.goods/" target="_blank" rel="noopener">인스타그램 @univ.goods</a>
+      <a class="go__link" href="index.html">산지니몰 홈</a>
+    </div>
+    <div class="share">
+      <img src="assets/img/treasure-qr.png?v=20261224" width="64" height="64" alt="이 안내 페이지로 연결되는 QR 코드" loading="lazy">
+      <p><b>공유용 QR</b>찍으면 이 안내 페이지가 열려요. 친구에게도 알려 주세요!</p>
+    </div>
+  </nav>
+
+  <footer>
+    <p class="sign">산지니 보물찾기 · 유니브굿즈 · 부산대학교</p>
+  </footer>
+</main>
+</body>
+</html>
