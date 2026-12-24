@@ -153,7 +153,7 @@
       "show.welcome.flag": "캐릭터 인형 · 웰컴 토퍼 · 학교 로고 스티커 · 홍보 영상 제작",
       "show.welcome.c1": "투명 아크릴 웰컴 박스 — 캐릭터 인형 · 조화 · 흰 랩핑",
       "show.welcome.c2": "Welcome 토퍼 — QR로 7개 언어 환영 페이지 연결",
-      "show.welcome.c3": "학교 로고 스티커 · 교표 설명 카드",
+      "show.welcome.c3": "학교 로고 스티커 · 심벌 설명 카드",
       "show.welcome.c4": "기관 방문객 · 국제 교류 행사 선물로 주문제작",
 
       "moq.t": "수량과 견적 안내",
@@ -427,7 +427,7 @@
       "show.welcome.flag": "Mascot plush · Welcome topper · university logo sticker · promo video production",
       "show.welcome.c1": "Clear acrylic welcome box — mascot plush, flowers, white wrapping",
       "show.welcome.c2": "Welcome topper — QR to the 7-language welcome page",
-      "show.welcome.c3": "University logo sticker · emblem guide card",
+      "show.welcome.c3": "University logo sticker · symbol guide card",
       "show.welcome.c4": "Made to order as gifts for visiting delegations and international exchange events",
 
       "moq.t": "Quantities and quotes",
