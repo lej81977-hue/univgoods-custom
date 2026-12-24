@@ -149,8 +149,8 @@
       "show.sanjini.c6": "스마트스토어 공지에서 신청 방법 보기",
 
       "show.welcome.t": "웰컴 기프트", "show.welcome.tag": "방문객 선물 · 주문제작",
-      "show.welcome.lead": "방문객에게 건네는 첫인사. 박스를 여는 순간 학교가 먼저 반깁니다.",
-      "show.welcome.flag": "캐릭터 인형 · Welcome 토퍼 · 학교 로고 스티커",
+      "show.welcome.lead": "방문객에게 건네는 첫인사. 산지니가 반깁니다.",
+      "show.welcome.flag": "캐릭터 인형 · 웰컴 토퍼 · 학교 로고 스티커 · 홍보 영상 제작",
       "show.welcome.c1": "투명 아크릴 웰컴 박스 — 캐릭터 인형 · 조화 · 흰 랩핑",
       "show.welcome.c2": "Welcome 토퍼 — QR로 7개 언어 환영 페이지 연결",
       "show.welcome.c3": "학교 로고 스티커 · 교표 설명 카드",
@@ -423,8 +423,8 @@
       "show.sanjini.c6": "See how to apply in the Smart Store notice",
 
       "show.welcome.t": "Welcome gift", "show.welcome.tag": "Visitor gift · made to order",
-      "show.welcome.lead": "A first hello for a visitor. Open the box and the university greets them first.",
-      "show.welcome.flag": "Mascot plush · Welcome topper · university logo sticker",
+      "show.welcome.lead": "A first hello for a visitor. Sanjini greets them.",
+      "show.welcome.flag": "Mascot plush · Welcome topper · university logo sticker · promo video production",
       "show.welcome.c1": "Clear acrylic welcome box — mascot plush, flowers, white wrapping",
       "show.welcome.c2": "Welcome topper — QR to the 7-language welcome page",
       "show.welcome.c3": "University logo sticker · emblem guide card",

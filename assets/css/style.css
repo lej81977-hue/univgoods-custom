@@ -443,6 +443,19 @@ html[lang="en"] .hero__title { font-size: clamp(24px, 2.3vw, 30px); line-height:
   background: var(--mint-50); border: 1px solid var(--mint-200);
   border-radius: 999px; padding: 2px 9px;
 }
+/* 2026-12-24: 웰컴 기프트 플래그 — 홍보 영상(welcome.html)으로 바로 가는 링크 */
+.reel__flag--link {
+  display: inline-flex; align-items: center; gap: 4px;
+  min-height: 34px; padding: 6px 12px; border-radius: 14px;
+  text-decoration: underline; text-underline-offset: 3px;
+  transition: background .15s ease, border-color .15s ease;
+}
+.reel__flag--link::after {
+  content: "\2197"; flex: none; font-size: 12px; line-height: 1;
+  text-decoration: none; display: inline-block;
+}
+.reel__flag--link:hover,
+.reel__flag--link:focus-visible { background: var(--mint-100); border-color: var(--mint); }
 .reel__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 12px; }
 .reel__acts .reel__cta { margin-top: 0; }
 
