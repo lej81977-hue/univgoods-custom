@@ -47,6 +47,7 @@
       "reel.open.sanjini": "산지니 탈인형 대여 안내 영상 열기",
       "reel.live.sanjini": "대여 안내 영상",
       "reel.rental": "대여 · 기부 안내 보기",
+      "reel.open.welcome": "웰컴 기프트 제작 사례 영상 열기",
 
       "rd.kicker": "상품 구성",
       "rd.compose": "이렇게 구성됩니다",
@@ -91,6 +92,7 @@
       "rd.rentalKick": "탈인형 대여",
       "rd.rental": "대여 · 기부 안내",
       "rd.note.sanjini": "실제 대여 안내문과 포스터로 만든 영상입니다. 일정과 재고는 1688-0147로 문의해 주세요.",
+      "rd.note.welcome": "실제 제작한 웰컴 기프트 세트 영상입니다. 실제 납품 시 색상과 구성은 달라질 수 있습니다.",
 
       "show.gown.t": "학사 · 석사 · 박사 학위복", "show.gown.tag": "제작 · 대여 · 케어",
       "show.gown.spec": "학위복 · 학위모 · 후드 · 숄 / 제작 · 대여 · 케어",
@@ -145,6 +147,14 @@
       "show.sanjini.c4": "평일 09:30~18:30 사전 협의한 교내 지정 장소에서 픽업·반납",
       "show.sanjini.c5": "대중교통 이동 불가, 화물·승합차 적재, 탈인형 최대 길이 약 85cm, 보조요원 배치 권장",
       "show.sanjini.c6": "스마트스토어 공지에서 신청 방법 보기",
+
+      "show.welcome.t": "웰컴 기프트", "show.welcome.tag": "방문객 선물 · 주문제작",
+      "show.welcome.lead": "방문객에게 건네는 첫인사. 박스를 여는 순간 학교가 먼저 반깁니다.",
+      "show.welcome.flag": "캐릭터 인형 · Welcome 토퍼 · 학교 로고 스티커",
+      "show.welcome.c1": "투명 아크릴 웰컴 박스 — 캐릭터 인형 · 조화 · 흰 랩핑",
+      "show.welcome.c2": "Welcome 토퍼 — QR로 7개 언어 환영 페이지 연결",
+      "show.welcome.c3": "학교 로고 스티커 · 교표 설명 카드",
+      "show.welcome.c4": "기관 방문객 · 국제 교류 행사 선물로 주문제작",
 
       "moq.t": "수량과 견적 안내",
       "moq.d": "학위복·학교 점퍼·단체 굿즈는 수량과 재질, 인쇄·자수 방식에 따라 견적이 달라집니다. 소량 행사와 유학생 기념품은 적은 수량도 가능합니다. 희망 수량과 납기를 알려 주시면 시안과 견적을 함께 안내드립니다.",
@@ -311,6 +321,7 @@
       "reel.open.sanjini": "Open the Sanjini mascot rental guide video",
       "reel.live.sanjini": "Rental guide video",
       "reel.rental": "See rental & donation details",
+      "reel.open.welcome": "Open the welcome gift production video",
 
       "rd.kicker": "What goes in",
       "rd.compose": "What goes in",
@@ -355,6 +366,7 @@
       "rd.rentalKick": "Mascot rental",
       "rd.rental": "Rental & donation",
       "rd.note.sanjini": "Made from the actual rental notice and poster. For dates and availability, call 1688-0147.",
+      "rd.note.welcome": "Footage of the welcome gift set we produced. Colours and contents may vary in actual deliveries.",
 
       "show.gown.t": "Bachelor's, master's & doctoral gowns", "show.gown.tag": "Made · rented · care",
       "show.gown.spec": "Gown · cap · hood · stole / made, rented & cared for",
@@ -409,6 +421,14 @@
       "show.sanjini.c4": "Pick-up and return at an agreed on-campus spot, weekdays 09:30–18:30",
       "show.sanjini.c5": "No public transport: carry it in a van or truck, costume length about 85 cm, an assistant is recommended",
       "show.sanjini.c6": "See how to apply in the Smart Store notice",
+
+      "show.welcome.t": "Welcome gift", "show.welcome.tag": "Visitor gift · made to order",
+      "show.welcome.lead": "A first hello for a visitor. Open the box and the university greets them first.",
+      "show.welcome.flag": "Mascot plush · Welcome topper · university logo sticker",
+      "show.welcome.c1": "Clear acrylic welcome box — mascot plush, flowers, white wrapping",
+      "show.welcome.c2": "Welcome topper — QR to the 7-language welcome page",
+      "show.welcome.c3": "University logo sticker · emblem guide card",
+      "show.welcome.c4": "Made to order as gifts for visiting delegations and international exchange events",
 
       "moq.t": "Quantities and quotes",
       "moq.d": "Prices for gowns, jackets and group goods depend on quantity, material and the print or embroidery method. Small event orders and student favours are fine too. Send the quantity and the date you need, and we reply with a design and a quote together.",

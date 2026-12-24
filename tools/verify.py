@@ -627,18 +627,19 @@ def run(pw):
 
     # 상품 안내 · 쇼케이스
     report("showcase_cards", page.evaluate("() => document.querySelectorAll('.reel').length"))
-    check("showcase_six_cards", page.evaluate("() => document.querySelectorAll('.reel').length") == 6)
-    # 2026-12-14 사용자 요청: 대표 상품 6장을 데스크톱 3열 × 2줄로
+    # 2026-12-24 사용자 요청: 7번째 카드 '웰컴 기프트' 추가
+    check("showcase_seven_cards", page.evaluate("() => document.querySelectorAll('.reel').length") == 7)
+    # 2026-12-14 사용자 요청: 대표 상품 6장을 데스크톱 3열 × 2줄로 (2026-12-24 웰컴 기프트를 더해 3열 × 3줄, 마지막 줄 1장)
     report("showcase_grid", page.evaluate("""() => { const g = document.querySelector('.showcase');
         const cs = getComputedStyle(g);
         const cards = Array.from(g.querySelectorAll('.reel'));
         const rows = new Set(cards.map(c => Math.round(c.getBoundingClientRect().top)));
         return { cols: cs.gridTemplateColumns.split(' ').length, rows: rows.size, cards: cards.length }; }"""))
-    check("showcase_grid_three_by_two", page.evaluate("""() => { const g = document.querySelector('.showcase');
+    check("showcase_grid_three_columns", page.evaluate("""() => { const g = document.querySelector('.showcase');
         const cs = getComputedStyle(g);
         const cards = Array.from(g.querySelectorAll('.reel'));
         const rows = new Set(cards.map(c => Math.round(c.getBoundingClientRect().top)));
-        return cs.gridTemplateColumns.split(' ').length === 3 && rows.size === 2 && cards.length === 6; }"""))
+        return cs.gridTemplateColumns.split(' ').length === 3 && rows.size === 3 && cards.length === 7; }"""))
     report("showcase_titles", page.evaluate("() => Array.from(document.querySelectorAll('.reel__h')).map(e => e.innerText)"))
     # 2026-12-14 사용자 요청: '과잠' 표기를 지우고 '학교 점퍼'로 통일
     check("jacket_wording_unified", page.evaluate("""() => { const r = document.querySelectorAll('.reel')[1];
@@ -1035,7 +1036,7 @@ def run(pw):
     report("showcase_ctas", page.evaluate("""() => Array.from(document.querySelectorAll('.reel__cta'))
         .map(b => b.innerText.replace(/\\s+/g, ' ').trim())"""))
     check("showcase_cta_case_label", page.evaluate("""() => { const b = Array.from(document.querySelectorAll('.reel__cta'));
-        return b.length === 6 && [0, 1, 2, 3, 5].every(x => b[x].innerText.indexOf('실제 납품 사례 보기') >= 0)
+        return b.length === 7 && [0, 1, 2, 3, 5, 6].every(x => b[x].innerText.indexOf('실제 납품 사례 보기') >= 0)
             && b[4].innerText.indexOf('대여 · 기부 안내 보기') >= 0; }"""))
     # 2026-12-14 사용자 요청: '실제 납품 사례 보기' 옆 화살표 제거 (KO/EN 모두)
     report("showcase_cta_texts", page.evaluate("""() => Array.from(document.querySelectorAll('.reel__cta'))
@@ -1093,6 +1094,37 @@ def run(pw):
     check("sanjini_card_copy", sj["title"] == "산지니 탈인형 대여" and sj["tag"] == "대여 · 발전재단 기부"
           and sj["cta"] == "대여 · 기부 안내 보기" and "발전재단" in sj["flag"]
           and sj["label"] == "대여 안내 영상")
+
+    # 07 웰컴 기프트(2026-12-24 추가): 실제 제작한 회전 영상(1280×1280, 무음 루프)이 카드에서 바로 재생되는지
+    page.wait_for_function("""() => { const v = document.querySelector('.reel:nth-child(7) .reel__video');
+        return v && v.readyState >= 1 && v.videoWidth > 0; }""", timeout=20000)
+    wg = page.evaluate("""() => { const card = document.querySelector('.reel:nth-child(7)');
+        const v = card.querySelector('.reel__video');
+        const r = v.getBoundingClientRect(); const m = card.querySelector('.reel__media').getBoundingClientRect();
+        return { readyState: v.readyState, videoWidth: v.videoWidth, videoHeight: v.videoHeight,
+                 paused: v.paused, muted: v.muted, loop: v.loop, autoplay: v.autoplay,
+                 src: (v.currentSrc || '').split('/').pop(),
+                 poster: (v.poster || '').split('/').pop(),
+                 box: [Math.round(r.width), Math.round(r.height)],
+                 media: [Math.round(m.width), Math.round(m.height)],
+                 item: card.getAttribute('data-item'),
+                 title: card.querySelector('.reel__h').innerText.trim(),
+                 tag: card.querySelector('.reel__tag').innerText.trim(),
+                 flag: card.querySelector('.reel__flag').innerText.trim(),
+                 aria: card.querySelector('.reel__media').getAttribute('aria-label'),
+                 label: card.querySelector('.reel__open').innerText.trim(),
+                 items: Array.from(card.querySelectorAll('.reel__detail .rd__list li')).map(li => li.textContent.trim()),
+                 note: card.querySelector('.reel__detail .rd__note').textContent.trim(),
+                 cta: card.querySelector('.reel__cta').innerText.trim() }; }""")
+    report("welcome_card", wg)
+    check("welcome_card_video", wg["src"].startswith("welcome-gift-set.mp4")
+          and wg["poster"].startswith("welcome-gift-set-poster.jpg")
+          and wg["videoWidth"] == 1280 and wg["videoHeight"] == 1280
+          and wg["muted"] and wg["loop"] and wg["autoplay"])
+    check("welcome_card_copy", wg["title"] == "웰컴 기프트" and wg["tag"] == "방문객 선물 · 주문제작"
+          and wg["item"] == "웰컴 기프트" and "웰컴 기프트" in wg["aria"]
+          and wg["label"] == "실제 제작 사례" and wg["cta"] == "실제 납품 사례 보기"
+          and len(wg["items"]) == 4 and "환영" in wg["items"][1] and "색상" in wg["note"])
 
     report("moq_text", page.inner_text(".moq h3"))
 
@@ -1843,6 +1875,21 @@ def run(pw):
             && r.querySelector('.reel__tag').innerText.trim() === 'Printing · made to order'
             && r.querySelectorAll('.reel__detail .rd__list li').length === 4
             && !!k6 && k6.innerText.indexOf('plaque') >= 0; }"""))
+    # 2026-12-24: 7번째 카드 웰컴 기프트 EN 문구
+    en_welcome = page.evaluate("""() => { const r = document.querySelectorAll('.reel')[6];
+        return { title: r.querySelector('.reel__h').innerText.trim(),
+                 tag: r.querySelector('.reel__tag').innerText.trim(),
+                 label: r.querySelector('.reel__open').innerText.trim(),
+                 aria: r.querySelector('.reel__media').getAttribute('aria-label'),
+                 items: Array.from(r.querySelectorAll('.reel__detail .rd__list li')).map(li => li.textContent.trim()),
+                 note: r.querySelector('.reel__detail .rd__note').textContent.trim(),
+                 hangul: (r.innerText.match(/[\\uAC00-\\uD7A3]/g) || []).length }; }""")
+    report("en_welcome_copy", en_welcome)
+    check("en_welcome_copy_ok", en_welcome["title"] == "Welcome gift"
+          and en_welcome["tag"] == "Visitor gift · made to order"
+          and en_welcome["label"] == "Actual production footage"
+          and en_welcome["aria"] == "Open the welcome gift production video"
+          and len(en_welcome["items"]) == 4 and en_welcome["hangul"] == 0)
     # 2026-12-15: 사진 두 장 갤러리 문구도 영문으로 (카드 라벨 · 모달 썸네일 구성 전체 / 포장 완료)
     en_gallery_card = page.evaluate("""() => { const r = document.querySelectorAll('.reel')[2];
         const imgs = Array.from(r.querySelectorAll('.reel__photo'));
@@ -2030,9 +2077,9 @@ def run(pw):
     cta_en = page.evaluate("""() => Array.from(document.querySelectorAll('.reel__cta'))
         .map(b => b.innerText.replace(/\\s+/g, ' ').trim())""")
     report("showcase_cta_texts_en", cta_en)
-    check("showcase_cta_no_arrow_en", len(cta_en) == 6
-          and cta_en.count("See delivery cases") == 5
-          and cta_en[-2] == "See rental & donation details")
+    check("showcase_cta_no_arrow_en", len(cta_en) == 7
+          and cta_en.count("See delivery cases") == 6
+          and cta_en[-3] == "See rental & donation details")
     arrow_en = page.evaluate("""() => {
         const re = /[\u2190-\u21FF\u25B6\u25B8\u203A\u00BB\u27A1\u27F6]/;
         const t = document.body.innerText;
@@ -2227,6 +2274,32 @@ def run(pw):
           and sj_modal["video"]["src"].startswith("sanjini-mascot.mp4")
           and sj_modal["video"]["w"] == 720 and sj_modal["video"]["controls"] is True)
     page.screenshot(path=OUT + "/verify-showcase-modal-sanjini.png")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+
+    # 07 웰컴 기프트 모달: 영상이 컨트롤·음소거로 재생되고 구성 4줄·안내문이 보이는지
+    page.click(".reel:nth-child(7) .reel__media")
+    page.wait_for_timeout(800)
+    wg_modal = page.evaluate("""() => {
+        const card = document.querySelector('#reelDetail');
+        const v = document.querySelector('#reelMedia video');
+        return { open: !document.getElementById('reelModal').hidden,
+                 title: document.getElementById('reelTitle').innerText.trim(),
+                 tag: document.getElementById('reelTag').innerText.trim(),
+                 items: Array.from(card.querySelectorAll('.rd__list li')).map(li => li.innerText.trim()),
+                 note: card.querySelector('.rd__note') ? card.querySelector('.rd__note').innerText.trim() : '',
+                 video: v ? { readyState: v.readyState, w: v.videoWidth, h: v.videoHeight,
+                              controls: v.controls, muted: v.muted, paused: v.paused,
+                              src: (v.currentSrc || '').split('/').pop() } : null }; }""")
+    report("welcome_modal", wg_modal)
+    check("welcome_modal_content", wg_modal["open"] is True and wg_modal["title"] == "웰컴 기프트"
+          and wg_modal["tag"] == "방문객 선물 · 주문제작" and len(wg_modal["items"]) == 4
+          and "환영" in wg_modal["items"][1] and "색상" in wg_modal["note"])
+    check("welcome_modal_video", wg_modal["video"] is not None
+          and wg_modal["video"]["src"].startswith("welcome-gift-set.mp4")
+          and wg_modal["video"]["w"] == 1280 and wg_modal["video"]["h"] == 1280
+          and wg_modal["video"]["controls"] is True and wg_modal["video"]["readyState"] >= 1)
+    page.screenshot(path=OUT + "/verify-showcase-modal-welcome.png")
     page.keyboard.press("Escape")
     page.wait_for_timeout(300)
 
